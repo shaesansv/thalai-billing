@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ThemeProvider, CssBaseline, Box } from '@mui/material';
 import { theme } from './theme/theme';
-import { Navbar, type NavTab } from './components/Navbar';
+import { Sidebar, TopHeader, type NavTab } from './components/Navbar';
 import { LoginPage } from './components/LoginPage';
 import { type ParticularSubTab } from './components/ParticularsPage';
 import {
@@ -67,6 +67,9 @@ function App() {
   const [selectedCustomerName, setSelectedCustomerName] = useState<string>(() => {
     return localStorage.getItem('dheeksha_active_customer') || '';
   });
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   const [particularInitialSubTab, setParticularInitialSubTab] = useState<ParticularSubTab>(() => {
     return (localStorage.getItem('dheeksha_particular_subtab') as ParticularSubTab) || 'Select Customer';
@@ -165,62 +168,81 @@ function App() {
       <Box
         sx={{
           minHeight: '100vh',
-          backgroundColor: '#F8F9FD',
+          backgroundColor: '#F4F7F6',
           display: 'flex',
-          flexDirection: 'column',
+          flexDirection: 'row',
           width: '100%',
         }}
       >
-        <Navbar
+        <Sidebar
           activeTab={activeTab}
           activeMasterSubSection={masterSubSection}
+          collapsed={sidebarCollapsed}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
           onSelectTab={handleSelectTab}
           onSelectMasterSubSection={handleSelectMasterSubSection}
-          onNavigateDefault={() => {
-            handleSelectTab('Masters');
-            handleSelectMasterSubSection('Company Details');
-          }}
           onLogout={handleLogout}
         />
 
-        <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
-          {activeTab === 'Masters' && (
-            <MastersPage
-              activeSubSection={masterSubSection}
-              onSelectSubSection={handleSelectMasterSubSection}
-              companySubView={companySubView}
-              onSetCompanySubView={handleSetCompanySubView}
-            />
-          )}
+        <Box
+          sx={{
+            flexGrow: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            minHeight: '100vh',
+          }}
+        >
+          <TopHeader
+            activeTab={activeTab}
+            activeMasterSubSection={masterSubSection}
+            collapsed={sidebarCollapsed}
+            onOpenMobileMenu={() => setMobileMenuOpen(true)}
+            onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+            onLogout={handleLogout}
+          />
 
-          {activeTab === 'Accounts' && (
-            <AccountsSectionPage
-              activeSubTab={accountsSubTab}
-              onSelectSubTab={handleSelectAccountsSubTab}
-              customerSubView={customerSubView}
-              onSetCustomerSubView={handleSetCustomerSubView}
-              selectedCustomerName={selectedCustomerName}
-              particularInitialSubTab={particularInitialSubTab}
-              onSelectCustomerForParticular={handleCustomerSelectedForParticular}
-            />
-          )}
+          <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
+            {activeTab === 'Masters' && (
+              <MastersPage
+                activeSubSection={masterSubSection}
+                onSelectSubSection={handleSelectMasterSubSection}
+                companySubView={companySubView}
+                onSetCompanySubView={handleSetCompanySubView}
+              />
+            )}
 
-          {activeTab === 'GST Sales' && (
-            <GstSalesSectionPage
-              activeSubTab={gstSalesSubTab}
-              onSelectSubTab={handleSelectGstSalesSubTab}
-              selectedCustomerName={selectedCustomerName}
-              onSelectCustomerForBill={handleCustomerSelectedForParticular}
-            />
-          )}
+            {activeTab === 'Accounts' && (
+              <AccountsSectionPage
+                activeSubTab={accountsSubTab}
+                onSelectSubTab={handleSelectAccountsSubTab}
+                customerSubView={customerSubView}
+                onSetCustomerSubView={handleSetCustomerSubView}
+                selectedCustomerName={selectedCustomerName}
+                particularInitialSubTab={particularInitialSubTab}
+                onSelectCustomerForParticular={handleCustomerSelectedForParticular}
+              />
+            )}
 
-          {activeTab === 'GST Reports' && <GstReportsPage />}
+            {activeTab === 'GST Sales' && (
+              <GstSalesSectionPage
+                activeSubTab={gstSalesSubTab}
+                onSelectSubTab={handleSelectGstSalesSubTab}
+                selectedCustomerName={selectedCustomerName}
+                onSelectCustomerForBill={handleCustomerSelectedForParticular}
+              />
+            )}
 
-          {activeTab === 'Reports' && <ReportsPage />}
+            {activeTab === 'GST Reports' && <GstReportsPage />}
 
-          {activeTab === 'Maintenance' && <MaintenancePage />}
+            {activeTab === 'Reports' && <ReportsPage />}
 
-          {activeTab === 'Settings' && <SettingsPage />}
+            {activeTab === 'Maintenance' && <MaintenancePage />}
+
+            {activeTab === 'Settings' && <SettingsPage />}
+          </Box>
         </Box>
       </Box>
     </ThemeProvider>
