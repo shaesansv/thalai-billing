@@ -294,6 +294,26 @@ export const ProductsPage: FC = () => {
                 value={formData.rateUm}
                 onChange={(e) => setFormData({ ...formData, rateUm: e.target.value })}
                 sx={COMPACT_FIELD_SX}
+                slotProps={{
+                  select: {
+                    MenuProps: {
+                      variant: 'menu',
+                      anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
+                      transformOrigin: { vertical: 'top', horizontal: 'left' },
+                      slotProps: {
+                        paper: {
+                          sx: {
+                            mt: 0.5,
+                            maxHeight: 240,
+                            borderRadius: '10px',
+                            border: '1px solid #E2E8F0',
+                            boxShadow: '0 10px 25px rgba(15, 23, 42, 0.1)',
+                          },
+                        },
+                      },
+                    },
+                  },
+                }}
               >
                 {RATE_UM_OPTIONS.map((um) => (
                   <MenuItem key={um} value={um}>
