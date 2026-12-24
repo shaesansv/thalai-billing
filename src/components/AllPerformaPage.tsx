@@ -592,13 +592,13 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
               width: 44,
               height: 44,
               borderRadius: '10px',
-              backgroundColor: '#EFF6FF',
+              backgroundColor: '#F0FDF4',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <AccountBalanceWalletRoundedIcon sx={{ fontSize: 26, color: '#0B4DB7' }} />
+            <AccountBalanceWalletRoundedIcon sx={{ fontSize: 26, color: '#15803D' }} />
           </Box>
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '20px' }}>
@@ -641,7 +641,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
               onClick={onAddNewPerforma}
               startIcon={<AddRoundedIcon />}
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 color: '#FFFFFF',
                 fontWeight: 700,
                 fontSize: '13.5px',
@@ -649,7 +649,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                 borderRadius: '8px',
                 px: 2.5,
                 '&:hover': {
-                  backgroundColor: '#083B8D',
+                  backgroundColor: '#166534',
                 },
               }}
             >
@@ -684,7 +684,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
             </CardContent>
           </Card>
 
-          <Card elevation={0} sx={{ border: '1px solid #BFDBFE', borderRadius: '10px', backgroundColor: '#EFF6FF' }}>
+          <Card elevation={0} sx={{ border: '1px solid #BBF7D0', borderRadius: '10px', backgroundColor: '#F0FDF4' }}>
             <CardContent sx={{ p: '16px !important' }}>
               <Typography sx={{ fontSize: '11.5px', fontWeight: 700, color: '#1E40AF', textTransform: 'uppercase' }}>
                 Total Advance Received
@@ -700,7 +700,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
               <Typography sx={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
                 Total Cases
               </Typography>
-              <Typography sx={{ fontSize: '22px', fontWeight: 800, color: '#0B4DB7', mt: 0.5 }}>
+              <Typography sx={{ fontSize: '22px', fontWeight: 800, color: '#15803D', mt: 0.5 }}>
                 {summary.totalRequiredCases || 0}
               </Typography>
             </CardContent>
@@ -942,7 +942,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={9} sx={{ textAlign: 'center', py: 6 }}>
-                    <CircularProgress size={30} sx={{ color: '#0B4DB7' }} />
+                    <CircularProgress size={30} sx={{ color: '#15803D' }} />
                   </TableCell>
                 </TableRow>
               ) : performas.length === 0 ? (
@@ -960,7 +960,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                   return (
                     <TableRow key={p._id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                       <TableCell>
-                        <Typography sx={{ fontWeight: 800, color: '#0B4DB7', fontSize: '13.5px' }}>
+                        <Typography sx={{ fontWeight: 800, color: '#15803D', fontSize: '13.5px' }}>
                           {p.performaNumber}
                         </Typography>
                       </TableCell>
@@ -975,7 +975,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                           </Typography>
                         )}
                       </TableCell>
-                      <TableCell sx={{ textAlign: 'right', fontWeight: 800, color: '#0B4DB7' }}>
+                      <TableCell sx={{ textAlign: 'right', fontWeight: 800, color: '#15803D' }}>
                         ₹{performaVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right', fontWeight: 700, color: '#0F172A' }}>
@@ -993,7 +993,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                       <TableCell sx={{ textAlign: 'center' }}>
                         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
                           <Tooltip title="View Details">
-                            <IconButton size="small" onClick={() => handleOpenViewModal(p._id)} sx={{ color: '#0B4DB7' }}>
+                            <IconButton size="small" onClick={() => handleOpenViewModal(p._id)} sx={{ color: '#15803D' }}>
                               <VisibilityRoundedIcon sx={{ fontSize: 18 }} />
                             </IconButton>
                           </Tooltip>
@@ -1004,8 +1004,8 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                               onClick={() => handleOpenEditModal(p)}
                               sx={{
                                 color: '#2563EB',
-                                backgroundColor: '#EFF6FF',
-                                '&:hover': { backgroundColor: '#DBEAFE' },
+                                backgroundColor: '#F0FDF4',
+                                '&:hover': { backgroundColor: '#DCFCE7' },
                               }}
                             >
                               <ModeEditOutlineRoundedIcon sx={{ fontSize: 18 }} />
@@ -1081,7 +1081,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
         <DialogContent sx={{ p: 3, backgroundColor: '#F8FAFC' }}>
           {viewLoading || !selectedPerformaForView ? (
             <Box sx={{ py: 6, textAlign: 'center' }}>
-              <CircularProgress size={30} sx={{ color: '#0B4DB7' }} />
+              <CircularProgress size={30} sx={{ color: '#15803D' }} />
             </Box>
           ) : (
             <Box>
@@ -1122,7 +1122,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: '#64748B' }}>Packing Charge:</span>
-                      <strong style={{ color: selectedPerformaForView.packingAmount ? '#0B4DB7' : undefined }}>
+                      <strong style={{ color: selectedPerformaForView.packingAmount ? '#15803D' : undefined }}>
                         {selectedPerformaForView.packingAmount ? `+ ₹${selectedPerformaForView.packingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : (selectedPerformaForView.packing ? `${selectedPerformaForView.packing}%` : '-')}
                       </strong>
                     </Box>
@@ -1134,8 +1134,8 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 0.5, borderTop: '1px solid #EEF2F6', mb: 0.5 }}>
-                    <span style={{ fontSize: '12.5px', color: '#0B4DB7', fontWeight: 800 }}>Performa Total Value:</span>
-                    <strong style={{ color: '#0B4DB7', fontSize: '14px', fontWeight: 900 }}>₹{(selectedPerformaForView.totalAllocatedAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
+                    <span style={{ fontSize: '12.5px', color: '#15803D', fontWeight: 800 }}>Performa Total Value:</span>
+                    <strong style={{ color: '#15803D', fontSize: '14px', fontWeight: 900 }}>₹{(selectedPerformaForView.totalAllocatedAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</strong>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.5, pt: 0.5, borderTop: '1px solid #EEF2F6' }}>
                     <span style={{ fontSize: '12.5px', color: '#475569' }}>Current Status:</span>
@@ -1196,7 +1196,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                       <TableBody>
                         {selectedPerformaForView.customerBills.map((bill: any, idx: number) => (
                           <TableRow key={idx}>
-                            <TableCell sx={{ fontWeight: 700, color: '#0B4DB7' }}>{bill.billNo || '-'}</TableCell>
+                            <TableCell sx={{ fontWeight: 700, color: '#15803D' }}>{bill.billNo || '-'}</TableCell>
                             <TableCell sx={{ fontSize: '12.5px' }}>{bill.date || '-'}</TableCell>
                             <TableCell sx={{ fontSize: '12.5px' }}>{bill.companyName || bill.company || '-'}</TableCell>
                             <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{bill.caseCount || bill.cases || 0}</TableCell>
@@ -1297,7 +1297,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                   handleOpenPrintModal(selectedPerformaForView);
                 }}
                 startIcon={<PrintOutlinedIcon sx={{ fontSize: 18 }} />}
-                sx={{ backgroundColor: '#0B4DB7', textTransform: 'none', fontWeight: 700 }}
+                sx={{ backgroundColor: '#15803D', textTransform: 'none', fontWeight: 700 }}
               >
                 Print Performa
               </Button>
@@ -1331,7 +1331,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
         <DialogContent sx={{ p: 3, backgroundColor: '#F8FAFC' }}>
           {editLoading ? (
             <Box sx={{ py: 6, textAlign: 'center' }}>
-              <CircularProgress size={30} sx={{ color: '#0B4DB7' }} />
+              <CircularProgress size={30} sx={{ color: '#15803D' }} />
             </Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
@@ -1451,7 +1451,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                     placeholder="e.g. 2.5% or 3"
                     helperText={editPackingVal > 0 ? `+ ₹${editPackingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : 'Supports decimal (%)'}
                     slotProps={{
-                      formHelperText: { sx: { color: '#0B4DB7', fontWeight: 600 } },
+                      formHelperText: { sx: { color: '#15803D', fontWeight: 600 } },
                     }}
                   />
                   <TextField
@@ -1476,18 +1476,18 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                     Allocated Products & Quantities
                   </Typography>
                   <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                    <Chip label={`Cases: ${editTotalCases}`} sx={{ fontWeight: 800, backgroundColor: '#EFF6FF', color: '#0B4DB7' }} />
+                    <Chip label={`Cases: ${editTotalCases}`} sx={{ fontWeight: 800, backgroundColor: '#F0FDF4', color: '#15803D' }} />
                     <Chip label={`Subtotal: ₹${editSubtotalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#F1F5F9', color: '#475569' }} />
                     {editDiscountVal > 0 && (
                       <Chip label={`Discount: -₹${editDiscountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#FEF2F2', color: '#DC2626' }} />
                     )}
                     {editPackingVal > 0 && (
-                      <Chip label={`Packing: +₹${editPackingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#EFF6FF', color: '#0B4DB7' }} />
+                      <Chip label={`Packing: +₹${editPackingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#F0FDF4', color: '#15803D' }} />
                     )}
                     {editTaxVal > 0 && (
                       <Chip label={`Tax: +₹${editTaxVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#F0FDF4', color: '#166534' }} />
                     )}
-                    <Chip label={`Net Total: ₹${editFinalTotalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 900, backgroundColor: '#DBEAFE', color: '#1E40AF' }} />
+                    <Chip label={`Net Total: ₹${editFinalTotalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 900, backgroundColor: '#DCFCE7', color: '#1E40AF' }} />
                   </Box>
                 </Box>
 
@@ -1569,7 +1569,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
                     disableElevation
                     onClick={handleAddProductToEditList}
                     startIcon={<AddRoundedIcon />}
-                    sx={{ backgroundColor: '#0B4DB7', textTransform: 'none', fontWeight: 700, height: '40px' }}
+                    sx={{ backgroundColor: '#15803D', textTransform: 'none', fontWeight: 700, height: '40px' }}
                   >
                     Add
                   </Button>
@@ -1666,7 +1666,7 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
             disableElevation
             onClick={handleSaveEditPerforma}
             disabled={editLoading}
-            sx={{ backgroundColor: '#0B4DB7', textTransform: 'none', fontWeight: 700, px: 3 }}
+            sx={{ backgroundColor: '#15803D', textTransform: 'none', fontWeight: 700, px: 3 }}
           >
             {editLoading ? 'Saving...' : 'Save Changes'}
           </Button>

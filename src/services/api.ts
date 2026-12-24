@@ -1,5 +1,5 @@
 /**
- * Centralized API Service for Dheeksha Trade
+ * Centralized API Service for Thalai Trade
  * Automatically resolves and normalizes backend base URL from Vite environment variables.
  */
 
@@ -44,7 +44,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   const url = `${API_BASE_URL}${normalizedEndpoint}`;
 
   // Retrieve auth token if stored
-  const token = typeof window !== 'undefined' ? localStorage.getItem('dheeksha_auth_token') : null;
+  const token = typeof window !== 'undefined' ? localStorage.getItem('thalai_auth_token') : null;
 
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',

@@ -7,6 +7,7 @@ export interface ICompany extends Document {
   avatarBg?: string;
   avatarColor?: string;
   address: string;
+  customerName?: string;
   street?: string;
   additionalAddress?: string;
   place?: string;
@@ -34,9 +35,10 @@ const CompanySchema: Schema = new Schema(
     slNo: { type: String, trim: true },
     name: { type: String, required: true, trim: true },
     avatarLetter: { type: String, trim: true },
-    avatarBg: { type: String, default: '#DBEAFE' },
-    avatarColor: { type: String, default: '#0B4DB7' },
+    avatarBg: { type: String, default: '#DCFCE7' },
+    avatarColor: { type: String, default: '#15803D' },
     address: { type: String, required: true, trim: true },
+    customerName: { type: String, trim: true, default: '' },
     street: { type: String, trim: true, default: '' },
     additionalAddress: { type: String, trim: true, default: '' },
     place: { type: String, trim: true, default: '' },

@@ -12,16 +12,16 @@ export const connectDB = async (retryCount = 0): Promise<void> => {
   let uri =
     process.env.MONGODB_URI ||
     process.env.MONGO_URI ||
-    'mongodb+srv://heamanthprabhu59_db_user:Heamanth007@cluster0.txhuc3s.mongodb.net/dheeksha_trade?retryWrites=true&w=majority&appName=Cluster0';
+    'mongodb+srv://heamanthprabhu59_db_user:Heamanth007@cluster0.txhuc3s.mongodb.net/thalai_trade?retryWrites=true&w=majority&appName=Cluster0';
 
   // Strip accidental angle brackets from Atlas connection strings if present
   if (uri.includes('<') && uri.includes('>')) {
     uri = uri.replace(/<([^>]+)>/g, '$1');
   }
 
-  // Ensure DB name is explicitly set to dheeksha_trade
+  // Ensure DB name is explicitly set to thalai_trade
   if (uri.includes('cluster0.txhuc3s.mongodb.net/?')) {
-    uri = uri.replace('cluster0.txhuc3s.mongodb.net/?', 'cluster0.txhuc3s.mongodb.net/dheeksha_trade?');
+    uri = uri.replace('cluster0.txhuc3s.mongodb.net/?', 'cluster0.txhuc3s.mongodb.net/thalai_trade?');
   }
 
   try {

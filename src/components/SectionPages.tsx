@@ -92,9 +92,9 @@ export const AccountsSectionPage: FC<AccountsSectionPageProps> = ({
                 borderRadius: '8px',
                 fontSize: '13.5px',
                 fontWeight: isActive ? 700 : 500,
-                color: isActive ? '#0B4DB7' : '#475569',
-                backgroundColor: isActive ? '#EFF6FF' : 'transparent',
-                border: isActive ? '1px solid #BFDBFE' : '1px solid transparent',
+                color: isActive ? '#15803D' : '#475569',
+                backgroundColor: isActive ? '#F0FDF4' : 'transparent',
+                border: isActive ? '1px solid #BBF7D0' : '1px solid transparent',
               }}
             >
               {sub}
@@ -183,9 +183,9 @@ export const GstSalesSectionPage: FC<GstSalesSectionPageProps> = ({
                 borderRadius: '8px',
                 fontSize: '13.5px',
                 fontWeight: isActive ? 700 : 500,
-                color: isActive ? '#0B4DB7' : '#475569',
-                backgroundColor: isActive ? '#EFF6FF' : 'transparent',
-                border: isActive ? '1px solid #BFDBFE' : '1px solid transparent',
+                color: isActive ? '#15803D' : '#475569',
+                backgroundColor: isActive ? '#F0FDF4' : 'transparent',
+                border: isActive ? '1px solid #BBF7D0' : '1px solid transparent',
               }}
             >
               {sub}
@@ -285,10 +285,10 @@ export const GstReportsPage: FC = () => {
             >
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <AssessmentOutlinedIcon sx={{ color: '#0B4DB7' }} />
+                  <AssessmentOutlinedIcon sx={{ color: '#15803D' }} />
                   <Typography variant="h3">{report.title}</Typography>
                 </Box>
-                <Chip label={report.tag} size="small" sx={{ backgroundColor: '#EFF6FF', color: '#0B4DB7', fontWeight: 600 }} />
+                <Chip label={report.tag} size="small" sx={{ backgroundColor: '#F0FDF4', color: '#15803D', fontWeight: 600 }} />
               </Box>
               <Typography variant="body2">{report.description}</Typography>
             </Paper>
@@ -331,7 +331,7 @@ export const MaintenancePage: FC = () => {
         <Grid size={{ xs: 12, md: 6 }}>
           <Paper sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
-              <BuildOutlinedIcon sx={{ color: '#0B4DB7' }} />
+              <BuildOutlinedIcon sx={{ color: '#15803D' }} />
               <Typography variant="h3">Backend API Health</Typography>
             </Box>
             <Typography variant="body2" sx={{ mb: 2 }}>
@@ -366,10 +366,10 @@ export const MaintenancePage: FC = () => {
               variant="outlined"
               color="warning"
               onClick={() => {
-                localStorage.removeItem('dheeksha_active_tab');
-                localStorage.removeItem('dheeksha_master_sub');
-                localStorage.removeItem('dheeksha_accounts_sub');
-                localStorage.removeItem('dheeksha_gst_sales_sub');
+                localStorage.removeItem('thalai_active_tab');
+                localStorage.removeItem('thalai_master_sub');
+                localStorage.removeItem('thalai_accounts_sub');
+                localStorage.removeItem('thalai_gst_sales_sub');
               }}
             >
               Reset UI Preferences
@@ -392,8 +392,8 @@ interface DaybookEntry {
   creditAmount: string;
 }
 
-const DAYBOOK_STORAGE_KEY = 'dheeksha_reports_daybook';
-const DAYBOOK_ACCOUNTS_KEY = 'dheeksha_daybook_accounts';
+const DAYBOOK_STORAGE_KEY = 'thalai_reports_daybook';
+const DAYBOOK_ACCOUNTS_KEY = 'thalai_daybook_accounts';
 
 const EMPTY_DAYBOOK_FORM: Omit<DaybookEntry, 'id'> = {
   date: new Date().toISOString().slice(0, 10),
@@ -409,7 +409,7 @@ function loadDaybookAccounts(): string[] {
   try {
     const savedRaw = localStorage.getItem(DAYBOOK_ACCOUNTS_KEY);
     const saved: string[] = savedRaw ? JSON.parse(savedRaw) : baseAccounts;
-    const ledgerRaw = localStorage.getItem('dheeksha_master_ledger');
+    const ledgerRaw = localStorage.getItem('thalai_master_ledger');
     const ledgerItems: Array<{ accountName?: string }> = ledgerRaw ? JSON.parse(ledgerRaw) : [];
     const ledgerNames = ledgerItems.map((l) => (l.accountName || '').trim()).filter(Boolean);
     return Array.from(new Set([...saved, ...ledgerNames]));
@@ -484,12 +484,12 @@ export const ReportsPage: FC = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
           <Typography
             onClick={() => setViewMode('list')}
-            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#15803D' } }}
           >
             Reports › Daybook Entry
           </Typography>
           <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
             {editingId ? 'Edit Daybook Entry' : 'Add Daybook Entry'}
           </Typography>
         </Box>
@@ -606,8 +606,8 @@ export const ReportsPage: FC = () => {
                   px: 1.75,
                   py: 1.1,
                   borderRadius: '8px',
-                  border: '1px solid #BFDBFE',
-                  backgroundColor: '#EFF6FF',
+                  border: '1px solid #BBF7D0',
+                  backgroundColor: '#F0FDF4',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -616,7 +616,7 @@ export const ReportsPage: FC = () => {
                 <Typography sx={{ fontSize: '13.5px', fontWeight: 600, color: '#1E293B' }}>
                   Entry Balance:
                 </Typography>
-                <Typography sx={{ fontSize: '15px', fontWeight: 700, color: '#0B4DB7' }}>
+                <Typography sx={{ fontSize: '15px', fontWeight: 700, color: '#15803D' }}>
                   ₹{Math.abs(formBalance).toFixed(2)} {formBalance >= 0 ? 'Dr' : 'Cr'}
                 </Typography>
               </Paper>
@@ -670,9 +670,9 @@ export const ReportsPage: FC = () => {
             borderRadius: '8px',
             fontSize: '13.5px',
             fontWeight: 700,
-            color: '#0B4DB7',
-            backgroundColor: '#EFF6FF',
-            border: '1px solid #BFDBFE',
+            color: '#15803D',
+            backgroundColor: '#F0FDF4',
+            border: '1px solid #BBF7D0',
           }}
         >
           Daybook Entry
@@ -726,7 +726,7 @@ export const ReportsPage: FC = () => {
           <Grid size={{ xs: 12, sm: 4 }}>
             <Paper sx={{ p: 2, borderRadius: '10px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
               <Typography variant="body2">Total Debit</Typography>
-              <Typography variant="h3" sx={{ color: '#0B4DB7', mt: 0.5 }}>
+              <Typography variant="h3" sx={{ color: '#15803D', mt: 0.5 }}>
                 ₹{totalDebit.toFixed(2)}
               </Typography>
             </Paper>
@@ -740,9 +740,9 @@ export const ReportsPage: FC = () => {
             </Paper>
           </Grid>
           <Grid size={{ xs: 12, sm: 4 }}>
-            <Paper sx={{ p: 2, borderRadius: '10px', border: '1px solid #BFDBFE', backgroundColor: '#EFF6FF', boxShadow: 'none' }}>
+            <Paper sx={{ p: 2, borderRadius: '10px', border: '1px solid #BBF7D0', backgroundColor: '#F0FDF4', boxShadow: 'none' }}>
               <Typography variant="body2">Balance Amt</Typography>
-              <Typography variant="h3" sx={{ color: '#0B4DB7', mt: 0.5 }}>
+              <Typography variant="h3" sx={{ color: '#15803D', mt: 0.5 }}>
                 ₹{Math.abs(totalBalance).toFixed(2)} {totalBalance >= 0 ? 'Dr' : 'Cr'}
               </Typography>
             </Paper>
@@ -779,7 +779,7 @@ export const ReportsPage: FC = () => {
                     <TableCell>{item.details || '-'}</TableCell>
                     <TableCell align="right">{item.debitAmount ? `₹${item.debitAmount}` : '-'}</TableCell>
                     <TableCell align="right">{item.creditAmount ? `₹${item.creditAmount}` : '-'}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 700, color: '#0B4DB7' }}>
+                    <TableCell align="right" sx={{ fontWeight: 700, color: '#15803D' }}>
                       ₹{Math.abs(item.runningBalance).toFixed(2)} {item.runningBalance >= 0 ? 'Dr' : 'Cr'}
                     </TableCell>
                     <TableCell align="right">
@@ -793,7 +793,7 @@ export const ReportsPage: FC = () => {
                           setNewAccountInput('');
                           setViewMode('form');
                         }}
-                        sx={{ color: '#0B4DB7' }}
+                        sx={{ color: '#15803D' }}
                       >
                         <EditOutlinedIcon fontSize="small" />
                       </IconButton>
@@ -817,7 +817,7 @@ export const ReportsPage: FC = () => {
 };
 
 /* ==================== SETTINGS SECTION ==================== */
-const SETTINGS_STORAGE_KEY = 'dheeksha_app_settings';
+const SETTINGS_STORAGE_KEY = 'thalai_app_settings';
 
 export const SettingsPage: FC = () => {
   const [settings, setSettings] = useState(() => {
@@ -860,7 +860,7 @@ export const SettingsPage: FC = () => {
     <Box sx={COMPACT_FORM_CONTAINER_SX}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-          <SettingsOutlinedIcon sx={{ fontSize: 28, color: '#0B4DB7' }} />
+          <SettingsOutlinedIcon sx={{ fontSize: 28, color: '#15803D' }} />
           <Box>
             <Typography variant="h2">Settings</Typography>
             <Typography variant="body2" sx={{ mt: 0.25 }}>

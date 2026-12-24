@@ -33,7 +33,7 @@ export const COMPACT_FIELD_SX = {
     '& fieldset': { borderColor: '#E2E8F0' },
     '&:hover fieldset': { borderColor: '#CBD5E1' },
     '&.Mui-focused': { backgroundColor: '#FFFFFF' },
-    '&.Mui-focused fieldset': { borderColor: '#0B4DB7' },
+    '&.Mui-focused fieldset': { borderColor: '#15803D' },
   },
   '& input[type=number]': {
     MozAppearance: 'textfield',

@@ -86,7 +86,7 @@ interface ParticularsPageProps {
 
 export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName, initialSubTab }) => {
   const [activeSubTab, setActiveSubTab] = useState<ParticularSubTab>(() => {
-    return initialSubTab || (localStorage.getItem('dheeksha_particular_subtab') as ParticularSubTab) || 'Select Customer';
+    return initialSubTab || (localStorage.getItem('thalai_particular_subtab') as ParticularSubTab) || 'Select Customer';
   });
 
   // Live Dropdown options
@@ -259,14 +259,14 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
   useEffect(() => {
     if (initialSubTab) {
       setActiveSubTab(initialSubTab);
-      localStorage.setItem('dheeksha_particular_subtab', initialSubTab);
+      localStorage.setItem('thalai_particular_subtab', initialSubTab);
     }
   }, [initialSubTab]);
 
   // Persist activeSubTab whenever it changes
   useEffect(() => {
     if (activeSubTab) {
-      localStorage.setItem('dheeksha_particular_subtab', activeSubTab);
+      localStorage.setItem('thalai_particular_subtab', activeSubTab);
     }
   }, [activeSubTab]);
 
@@ -1067,14 +1067,14 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                 sx={{
                   fontSize: '14px',
                   fontWeight: isActive ? 700 : 600,
-                  color: isActive ? '#0B4DB7' : '#475569',
-                  backgroundColor: isActive && tab === 'Add Credit' ? '#EFF6FF' : 'transparent',
+                  color: isActive ? '#15803D' : '#475569',
+                  backgroundColor: isActive && tab === 'Add Credit' ? '#F0FDF4' : 'transparent',
                   px: isActive && tab === 'Add Credit' ? 1.5 : 0.5,
                   py: isActive && tab === 'Add Credit' ? 0.6 : 0,
                   borderRadius: '6px',
                   transition: 'all 0.15s ease',
                   '&:hover': {
-                    color: '#0B4DB7',
+                    color: '#15803D',
                   },
                 }}
               >
@@ -1090,7 +1090,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                     left: 0,
                     right: 0,
                     height: '2.5px',
-                    backgroundColor: '#0B4DB7',
+                    backgroundColor: '#15803D',
                     borderTopLeftRadius: '2px',
                     borderTopRightRadius: '2px',
                   }}
@@ -1116,7 +1116,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
         >
           <Box
             sx={{
-              backgroundColor: '#0B4DB7',
+              backgroundColor: '#15803D',
               px: { xs: 2, sm: 3 },
               py: 1.6,
               minHeight: '52px',
@@ -1178,13 +1178,13 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                       setCurrentCustomerName(val.name);
                       setFilterCustomer(val.name);
                       setAddCreditCustomerName(val.name);
-                      localStorage.setItem('dheeksha_active_customer', val.name);
+                      localStorage.setItem('thalai_active_customer', val.name);
                     } else {
                       setSelectedCustomerId('');
                       setCurrentCustomerName('');
                       setFilterCustomer('');
                       setAddCreditCustomerName('');
-                      localStorage.removeItem('dheeksha_active_customer');
+                      localStorage.removeItem('thalai_active_customer');
                     }
                   }}
                   renderInput={(params) => (
@@ -1206,7 +1206,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                             borderColor: '#94A3B8',
                           },
                           '&.Mui-focused fieldset': {
-                            borderColor: '#0B4DB7',
+                            borderColor: '#15803D',
                             borderWidth: '1.5px',
                           },
                         },
@@ -1221,7 +1221,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                     disableElevation
                     onClick={handleSelectCustomerClick}
                     sx={{
-                      backgroundColor: '#0B4DB7',
+                      backgroundColor: '#15803D',
                       color: '#FFFFFF',
                       fontSize: '13.5px',
                       fontWeight: 700,
@@ -1231,7 +1231,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                       borderRadius: '6px',
                       lineHeight: 1.3,
                       '&:hover': {
-                        backgroundColor: '#083B8D',
+                        backgroundColor: '#166534',
                       },
                     }}
                   >
@@ -1269,7 +1269,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
           >
             <Box
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 px: 2.2,
                 py: 1.4,
                 minHeight: '48px',
@@ -1306,7 +1306,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                     onChange={(_, val) => {
                       const name = val ? val.name : '';
                       setCurrentCustomerName(name);
-                      localStorage.setItem('dheeksha_active_customer', name);
+                      localStorage.setItem('thalai_active_customer', name);
                       if (val) {
                         setSelectedCustomerId(val.id);
                         setFilterCustomer(val.name);
@@ -1335,7 +1335,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                               borderColor: '#94A3B8',
                             },
                             '&.Mui-focused fieldset': {
-                              borderColor: '#0B4DB7',
+                              borderColor: '#15803D',
                               borderWidth: '1.5px',
                             },
                           },
@@ -1406,7 +1406,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                               borderColor: '#94A3B8',
                             },
                             '&.Mui-focused fieldset': {
-                              borderColor: '#0B4DB7',
+                              borderColor: '#15803D',
                               borderWidth: '1.5px',
                             },
                           },
@@ -1592,7 +1592,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                       py: 0.7,
                       fontSize: '13px',
                       fontWeight: 700,
-                      color: '#0B4DB7',
+                      color: '#15803D',
                       textAlign: 'right',
                     }}
                   >
@@ -1655,7 +1655,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
           >
             <Box
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 px: 2.2,
                 py: 1.4,
                 minHeight: '48px',
@@ -1715,7 +1715,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                           borderColor: '#94A3B8',
                         },
                         '&.Mui-focused fieldset': {
-                          borderColor: '#0B4DB7',
+                          borderColor: '#15803D',
                           borderWidth: '1.5px',
                         },
                       },
@@ -1807,7 +1807,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                 disableElevation
                 onClick={handleAddProductRow}
                 sx={{
-                  backgroundColor: '#0B4DB7',
+                  backgroundColor: '#15803D',
                   color: '#FFFFFF',
                   minWidth: '36px',
                   width: '36px',
@@ -1815,7 +1815,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                   p: 0,
                   borderRadius: '6px',
                   '&:hover': {
-                    backgroundColor: '#083B8D',
+                    backgroundColor: '#166534',
                   },
                 }}
               >
@@ -2138,7 +2138,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                               borderRight: '1px solid #E2E8F0',
                               fontWeight: 700,
                               fontSize: '13px',
-                              color: isEditing ? '#0B4DB7' : '#0F172A',
+                              color: isEditing ? '#15803D' : '#0F172A',
                               py: isEditing ? 0.8 : 1.2,
                             }}
                           >
@@ -2190,13 +2190,13 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                                     size="small"
                                     onClick={() => handleStartEditRow(row)}
                                     sx={{
-                                      backgroundColor: '#EFF6FF',
-                                      color: '#0B4DB7',
+                                      backgroundColor: '#F0FDF4',
+                                      color: '#15803D',
                                       borderRadius: '5px',
                                       width: '26px',
                                       height: '26px',
                                       p: 0,
-                                      '&:hover': { backgroundColor: '#DBEAFE' },
+                                      '&:hover': { backgroundColor: '#DCFCE7' },
                                     }}
                                   >
                                     <ModeEditOutlineRoundedIcon sx={{ fontSize: 15 }} />
@@ -2383,7 +2383,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
           >
             <Box
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 px: { xs: 2, sm: 3 },
                 py: 1.5,
                 display: 'flex',
@@ -2447,7 +2447,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                     if (val && val.id !== 'ALL') {
                       setCurrentCustomerName(val.name);
                       setSelectedCustomerId(val.id);
-                      localStorage.setItem('dheeksha_active_customer', val.name);
+                      localStorage.setItem('thalai_active_customer', val.name);
                     }
                     fetchAccounts(selectedName);
                   }}
@@ -2563,7 +2563,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                   {accountLoading ? (
                     <TableRow>
                       <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
-                        <CircularProgress size={32} sx={{ color: '#0B4DB7' }} />
+                        <CircularProgress size={32} sx={{ color: '#15803D' }} />
                       </TableCell>
                     </TableRow>
                   ) : accountDetails.length === 0 ? (
@@ -2591,7 +2591,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                           <TableCell sx={{ py: 1.6, px: { xs: 1.5, sm: 2.5 }, fontSize: '13.5px', fontWeight: 500, color: '#475569', borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
                             {row.date}
                           </TableCell>
-                          <TableCell sx={{ py: 1.6, px: { xs: 1.5, sm: 2.5 }, fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7', borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
+                          <TableCell sx={{ py: 1.6, px: { xs: 1.5, sm: 2.5 }, fontSize: '13.5px', fontWeight: 700, color: '#15803D', borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
                             {row.customerName}
                           </TableCell>
                           <TableCell sx={{ py: 1.6, px: { xs: 2, sm: 2.5 }, fontSize: '13.5px', fontWeight: 600, color: '#0F172A', borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
@@ -2665,7 +2665,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
         >
           <Box
             sx={{
-              backgroundColor: '#0B4DB7',
+              backgroundColor: '#15803D',
               px: { xs: 2, sm: 3 },
               py: 1.5,
               display: 'flex',
@@ -2729,7 +2729,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                   if (val && val.id !== 'ALL') {
                     setCurrentCustomerName(val.name);
                     setSelectedCustomerId(val.id);
-                    localStorage.setItem('dheeksha_active_customer', val.name);
+                    localStorage.setItem('thalai_active_customer', val.name);
                   }
                   fetchParticulars(selectedName);
                 }}
@@ -2862,7 +2862,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                 {particularLoading ? (
                   <TableRow>
                     <TableCell colSpan={11} align="center" sx={{ py: 6 }}>
-                      <CircularProgress size={32} sx={{ color: '#0B4DB7' }} />
+                      <CircularProgress size={32} sx={{ color: '#15803D' }} />
                     </TableCell>
                   </TableRow>
                 ) : particularDetails.length === 0 ? (
@@ -2895,7 +2895,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                         <TableCell align="center" sx={{ py: 1.4, px: 1.5, fontSize: '13px', fontWeight: 700, color: '#0F172A', borderBottom: isLast ? 'none' : '1px solid #EEF2F6', borderRight: '1px solid #EEF2F6' }}>
                           {row.billNo}
                         </TableCell>
-                        <TableCell align="center" sx={{ py: 1.4, px: 1.5, fontSize: '13px', fontWeight: 700, color: '#0B4DB7', borderBottom: isLast ? 'none' : '1px solid #EEF2F6', borderRight: '1px solid #EEF2F6' }}>
+                        <TableCell align="center" sx={{ py: 1.4, px: 1.5, fontSize: '13px', fontWeight: 700, color: '#15803D', borderBottom: isLast ? 'none' : '1px solid #EEF2F6', borderRight: '1px solid #EEF2F6' }}>
                           {row.customerName}
                         </TableCell>
                         <TableCell align="center" sx={{ py: 1.4, px: 1.5, fontSize: '13px', fontWeight: 600, color: '#0F172A', borderBottom: isLast ? 'none' : '1px solid #EEF2F6', borderRight: '1px solid #EEF2F6' }}>
@@ -2947,13 +2947,13 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                                 size="small"
                                 onClick={() => handleOpenBillPrint(row, false)}
                                 sx={{
-                                  backgroundColor: '#0B4DB7',
+                                  backgroundColor: '#15803D',
                                   color: '#FFFFFF',
                                   borderRadius: '4px',
                                   width: '24px',
                                   height: '22px',
                                   p: 0,
-                                  '&:hover': { backgroundColor: '#083B8D' },
+                                  '&:hover': { backgroundColor: '#166534' },
                                 }}
                               >
                                 <VisibilityRoundedIcon sx={{ fontSize: 14 }} />
@@ -3085,7 +3085,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
           >
             <Box
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 px: { xs: 2.5, sm: 3.5 },
                 py: 2,
                 minHeight: '52px',
@@ -3163,7 +3163,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                             borderColor: '#94A3B8',
                           },
                           '&.Mui-focused fieldset': {
-                            borderColor: '#0B4DB7',
+                            borderColor: '#15803D',
                             borderWidth: '1.5px',
                           },
                         },
@@ -3222,7 +3222,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                             borderColor: '#94A3B8',
                           },
                           '&.Mui-focused fieldset': {
-                            borderColor: '#0B4DB7',
+                            borderColor: '#15803D',
                             borderWidth: '1.5px',
                           },
                         },
@@ -3366,7 +3366,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                   onClick={handleAddCreditSubmit}
                   disabled={creditLoading}
                   sx={{
-                    backgroundColor: '#0B4DB7',
+                    backgroundColor: '#15803D',
                     color: '#FFFFFF',
                     height: '42px',
                     fontSize: '14px',
@@ -3375,7 +3375,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                     borderRadius: '6px',
                     px: 3.5,
                     '&:hover': {
-                      backgroundColor: '#083B8D',
+                      backgroundColor: '#166534',
                     },
                   }}
                 >
@@ -3418,7 +3418,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            backgroundColor: '#0B4DB7',
+            backgroundColor: '#15803D',
             color: '#FFFFFF',
             py: 1.5,
             px: 2.5,
@@ -3567,13 +3567,13 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
               target="_blank"
               rel="noopener noreferrer"
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 color: '#FFFFFF',
                 textTransform: 'none',
                 fontWeight: 700,
                 fontSize: '12.5px',
                 borderRadius: '6px',
-                '&:hover': { backgroundColor: '#083B8D' },
+                '&:hover': { backgroundColor: '#166534' },
               }}
             >
               Download
@@ -3661,7 +3661,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <ModeEditOutlineRoundedIcon sx={{ color: '#0B4DB7', fontSize: 24 }} />
+            <ModeEditOutlineRoundedIcon sx={{ color: '#15803D', fontSize: 24 }} />
             <Typography sx={{ fontSize: '18px', fontWeight: 800, color: '#0F172A' }}>
               Edit Bill #{editBillForm.billNo} {editBillForm.customerName ? `- ${editBillForm.customerName}` : ''}
             </Typography>
@@ -3973,7 +3973,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
               <Typography sx={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>
                 Updated Net Total
               </Typography>
-              <Typography sx={{ fontSize: '18px', fontWeight: 900, color: '#0B4DB7' }}>
+              <Typography sx={{ fontSize: '18px', fontWeight: 900, color: '#15803D' }}>
                 ₹ {parseFloat(editFinalTotal).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
               </Typography>
             </Box>
@@ -3990,13 +3990,13 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
             onClick={handleSaveEditParticular}
             disabled={editBillLoading}
             sx={{
-              backgroundColor: '#0B4DB7',
+              backgroundColor: '#15803D',
               color: '#FFFFFF',
               fontWeight: 700,
               textTransform: 'none',
               px: 3,
               borderRadius: '6px',
-              '&:hover': { backgroundColor: '#083B8D' },
+              '&:hover': { backgroundColor: '#166534' },
             }}
           >
             {editBillLoading ? 'Saving...' : 'Save Bill Changes'}

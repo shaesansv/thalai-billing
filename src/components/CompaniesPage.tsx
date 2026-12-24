@@ -17,13 +17,14 @@ import {
   TextField,
   Grid,
   Divider,
+  MenuItem,
 } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ModeEditOutlineRoundedIcon from '@mui/icons-material/ModeEditOutlineRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
-import { CompaniesApi } from '../services/api';
+import { CompaniesApi, CustomersApi } from '../services/api';
 import { printCompaniesListDirectly } from '../utils/printUtils';
 import {
   COMPACT_FORM_CONTAINER_SX,
@@ -40,6 +41,7 @@ export interface Company {
   avatarBg?: string;
   avatarColor?: string;
   address: string;
+  customerName?: string;
   street?: string;
   additionalAddress?: string;
   place?: string;
@@ -73,6 +75,7 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
   const [openEditModal, setOpenEditModal] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
   const [editFormData, setEditFormData] = useState({
+    customerName: '',
     name: '',
     street: '',
     additionalAddress: '',
@@ -95,6 +98,7 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
     ifsc: '',
   });
   const [editLoading, setEditLoading] = useState(false);
+  const [customerOptions, setCustomerOptions] = useState<string[]>([]);
 
   const fetchCompanies = async () => {
     try {
@@ -110,11 +114,19 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
 
   useEffect(() => {
     fetchCompanies();
+    CustomersApi.getAll()
+      .then((res) => {
+        if (Array.isArray(res)) {
+          setCustomerOptions(res.map((c: any) => c.name).filter(Boolean));
+        }
+      })
+      .catch((err) => console.error('Failed to fetch customers:', err));
   }, []);
 
   const handleOpenEdit = (company: Company) => {
     setEditingCompany(company);
     setEditFormData({
+      customerName: company.customerName || '',
       name: company.name || '',
       street: company.street || '',
       additionalAddress: company.additionalAddress || '',
@@ -158,6 +170,7 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
     try {
       setEditLoading(true);
       await CompaniesApi.update(id, {
+        customerName: editFormData.customerName.trim(),
         name: editFormData.name.trim(),
         street: editFormData.street.trim(),
         additionalAddress: editFormData.additionalAddress.trim(),
@@ -223,13 +236,13 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
               fontWeight: 600,
               color: '#64748B',
               cursor: 'pointer',
-              '&:hover': { color: '#0B4DB7' },
+              '&:hover': { color: '#15803D' },
             }}
           >
             Company Details
           </Typography>
           <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
             Edit Company Details
           </Typography>
         </Box>
@@ -240,6 +253,25 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
           </Typography>
 
           <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Select Customer
+              </Typography>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                value={editFormData.customerName}
+                onChange={(e) => setEditFormData({ ...editFormData, customerName: e.target.value })}
+              >
+                <MenuItem value="">Select Customer</MenuItem>
+                {customerOptions.map((cust) => (
+                  <MenuItem key={cust} value={cust}>
+                    {cust}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Company Name *
@@ -481,13 +513,13 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
               onClick={handleSaveEdit}
               disabled={editLoading}
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 color: '#FFFFFF',
                 fontWeight: 700,
                 textTransform: 'none',
                 px: 2.5,
                 borderRadius: '6px',
-                '&:hover': { backgroundColor: '#083B8D' },
+                '&:hover': { backgroundColor: '#166534' },
               }}
             >
               {editLoading ? 'Saving...' : 'Save Changes'}
@@ -617,7 +649,7 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
             onClick={onAddCompany}
             startIcon={<AddRoundedIcon sx={{ fontSize: 19 }} />}
             sx={{
-              backgroundColor: '#0B4DB7',
+              backgroundColor: '#15803D',
               color: '#FFFFFF',
               height: '38px',
               px: 2,
@@ -627,9 +659,9 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
               textTransform: 'none',
               letterSpacing: '-0.01em',
               whiteSpace: 'nowrap',
-              boxShadow: '0 1px 2px rgba(11, 77, 183, 0.15)',
+              boxShadow: '0 1px 2px rgba(21, 128, 61, 0.15)',
               '&:hover': {
-                backgroundColor: '#083B8D',
+                backgroundColor: '#166534',
               },
             }}
           >
@@ -729,7 +761,7 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={5} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={32} sx={{ color: '#0B4DB7' }} />
+                    <CircularProgress size={32} sx={{ color: '#15803D' }} />
                   </TableCell>
                 </TableRow>
               ) : filteredCompanies.length === 0 ? (
@@ -756,13 +788,13 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
               fontWeight: 600,
               color: '#64748B',
               cursor: 'pointer',
-              '&:hover': { color: '#0B4DB7' },
+              '&:hover': { color: '#15803D' },
             }}
           >
             Company Details
           </Typography>
           <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
             Edit Company Details
           </Typography>
         </Box>
@@ -773,6 +805,25 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
           </Typography>
 
           <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Select Customer
+              </Typography>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                value={editFormData.customerName}
+                onChange={(e) => setEditFormData({ ...editFormData, customerName: e.target.value })}
+              >
+                <MenuItem value="">Select Customer</MenuItem>
+                {customerOptions.map((cust) => (
+                  <MenuItem key={cust} value={cust}>
+                    {cust}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Company Name *
@@ -1014,13 +1065,13 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
               onClick={handleSaveEdit}
               disabled={editLoading}
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 color: '#FFFFFF',
                 fontWeight: 700,
                 textTransform: 'none',
                 px: 2.5,
                 borderRadius: '6px',
-                '&:hover': { backgroundColor: '#083B8D' },
+                '&:hover': { backgroundColor: '#166534' },
               }}
             >
               {editLoading ? 'Saving...' : 'Save Changes'}
@@ -1069,8 +1120,8 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
                               width: 32,
                               height: 32,
                               borderRadius: '50%',
-                              backgroundColor: company.avatarBg || '#DBEAFE',
-                              color: company.avatarColor || '#0B4DB7',
+                              backgroundColor: company.avatarBg || '#DCFCE7',
+                              color: company.avatarColor || '#15803D',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -1145,9 +1196,9 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
                                 p: 0.7,
                                 transition: 'all 0.15s ease',
                                 '&:hover': {
-                                  color: '#0B4DB7',
-                                  backgroundColor: '#EFF6FF',
-                                  borderColor: '#BFDBFE',
+                                  color: '#15803D',
+                                  backgroundColor: '#F0FDF4',
+                                  borderColor: '#BBF7D0',
                                 },
                               }}
                             >

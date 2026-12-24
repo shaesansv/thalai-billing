@@ -228,8 +228,8 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
       const deletedCust = customers.find((c) => (c._id || c.id) === id);
       await CustomersApi.delete(id);
       setCustomers((prev) => prev.filter((c) => (c._id || c.id) !== id));
-      if (deletedCust && localStorage.getItem('dheeksha_active_customer') === deletedCust.name) {
-        localStorage.removeItem('dheeksha_active_customer');
+      if (deletedCust && localStorage.getItem('thalai_active_customer') === deletedCust.name) {
+        localStorage.removeItem('thalai_active_customer');
       }
     } catch (err) {
       console.error('Failed to delete customer:', err);
@@ -404,8 +404,8 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
                 borderColor: '#CBD5E1',
               },
               '&:focus-within': {
-                borderColor: '#0B4DB7',
-                boxShadow: '0 0 0 2px rgba(11, 77, 183, 0.1)',
+                borderColor: '#15803D',
+                boxShadow: '0 0 0 2px rgba(21, 128, 61, 0.1)',
               },
             }}
           >
@@ -471,7 +471,7 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
               onClick={onAddNewCustomer}
               startIcon={<AddRoundedIcon sx={{ fontSize: 20 }} />}
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 color: '#FFFFFF',
                 height: '40px',
                 px: 2.4,
@@ -481,9 +481,9 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
                 textTransform: 'none',
                 letterSpacing: '-0.01em',
                 whiteSpace: 'nowrap',
-                boxShadow: '0 2px 4px rgba(11, 77, 183, 0.2)',
+                boxShadow: '0 2px 4px rgba(21, 128, 61, 0.2)',
                 '&:hover': {
-                  backgroundColor: '#083B8D',
+                  backgroundColor: '#166534',
                 },
               }}
             >
@@ -526,8 +526,8 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
               width: 44,
               height: 44,
               borderRadius: '10px',
-              backgroundColor: '#EFF6FF',
-              color: '#0B4DB7',
+              backgroundColor: '#F0FDF4',
+              color: '#15803D',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -712,13 +712,13 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
           sx={{
             fontWeight: 600,
             fontSize: '13px',
-            backgroundColor: statusFilter === 'ALL' ? '#0B4DB7' : '#FFFFFF',
+            backgroundColor: statusFilter === 'ALL' ? '#15803D' : '#FFFFFF',
             color: statusFilter === 'ALL' ? '#FFFFFF' : '#475569',
             border: '1px solid',
-            borderColor: statusFilter === 'ALL' ? '#0B4DB7' : '#E2E8F0',
+            borderColor: statusFilter === 'ALL' ? '#15803D' : '#E2E8F0',
             cursor: 'pointer',
             '&:hover': {
-              backgroundColor: statusFilter === 'ALL' ? '#083B8D' : '#F1F5F9',
+              backgroundColor: statusFilter === 'ALL' ? '#166534' : '#F1F5F9',
             },
           }}
         />
@@ -926,7 +926,7 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={7} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={32} sx={{ color: '#0B4DB7' }} />
+                    <CircularProgress size={32} sx={{ color: '#15803D' }} />
                   </TableCell>
                 </TableRow>
               ) : filteredCustomers.length === 0 ? (
@@ -995,8 +995,8 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
                               width: 36,
                               height: 36,
                               borderRadius: '50%',
-                              backgroundColor: customer.avatarBg || '#DBEAFE',
-                              color: customer.avatarColor || '#0B4DB7',
+                              backgroundColor: customer.avatarBg || '#DCFCE7',
+                              color: customer.avatarColor || '#15803D',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -1016,7 +1016,7 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
                                   color: '#0F172A',
                                   letterSpacing: '-0.01em',
                                   '&:hover': {
-                                    color: '#0B4DB7',
+                                    color: '#15803D',
                                     textDecoration: 'underline',
                                   },
                                 }}
@@ -1031,7 +1031,7 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
                                     height: '19px',
                                     fontSize: '10.5px',
                                     fontWeight: 800,
-                                    backgroundColor: '#EFF6FF',
+                                    backgroundColor: '#F0FDF4',
                                     color: '#1D4ED8',
                                   }}
                                 />
@@ -1197,12 +1197,12 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
                                 fontSize: '11.5px',
                                 fontWeight: 700,
                                 textTransform: 'none',
-                                color: '#0B4DB7',
-                                borderColor: '#BFDBFE',
-                                backgroundColor: '#EFF6FF',
+                                color: '#15803D',
+                                borderColor: '#BBF7D0',
+                                backgroundColor: '#F0FDF4',
                                 borderRadius: '6px',
                                 '&:hover': {
-                                  backgroundColor: '#DBEAFE',
+                                  backgroundColor: '#DCFCE7',
                                   borderColor: '#93C5FD',
                                 },
                               }}
@@ -1269,9 +1269,9 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
                                 p: 0.7,
                                 transition: 'all 0.15s ease',
                                 '&:hover': {
-                                  color: '#0B4DB7',
-                                  backgroundColor: '#EFF6FF',
-                                  borderColor: '#BFDBFE',
+                                  color: '#15803D',
+                                  backgroundColor: '#F0FDF4',
+                                  borderColor: '#BBF7D0',
                                 },
                               }}
                             >
@@ -1460,7 +1460,7 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
                           borderColor: '#94A3B8',
                         },
                         '&.Mui-focused fieldset': {
-                          borderColor: '#0B4DB7',
+                          borderColor: '#15803D',
                           borderWidth: '1.5px',
                         },
                       },
@@ -1603,13 +1603,13 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
             onClick={handleSaveEdit}
             disabled={editLoading}
             sx={{
-              backgroundColor: '#0B4DB7',
+              backgroundColor: '#15803D',
               color: '#FFFFFF',
               fontWeight: 700,
               textTransform: 'none',
               px: 2.5,
               borderRadius: '6px',
-              '&:hover': { backgroundColor: '#083B8D' },
+              '&:hover': { backgroundColor: '#166534' },
             }}
           >
             {editLoading ? 'Saving...' : 'Save Changes'}

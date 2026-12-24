@@ -1,7 +1,7 @@
 {
-  "name": "dheeksha-trade-backend",
+  "name": "thalai-trade-backend",
   "version": "1.0.0",
-  "description": "Backend API Server for Dheeksha Trade application",
+  "description": "Backend API Server for Thalai Trade application",
   "main": "dist/index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only index.ts",
@@ -13,7 +13,7 @@
     "express",
     "typescript",
     "mongodb",
-    "dheeksha-trade"
+    "thalai-trade"
   ],
   "author": "",
   "license": "ISC",

@@ -123,11 +123,11 @@ interface AgentItem {
 }
 
 const STORAGE_KEYS = {
-  tax: 'dheeksha_master_tax',
-  setup: 'dheeksha_master_setup',
-  ledger: 'dheeksha_master_ledger',
-  transport: 'dheeksha_master_transport',
-  agent: 'dheeksha_master_agent',
+  tax: 'thalai_master_tax',
+  setup: 'thalai_master_setup',
+  ledger: 'thalai_master_ledger',
+  transport: 'thalai_master_transport',
+  agent: 'thalai_master_agent',
 };
 
 function loadStored<T>(key: string, fallback: T): T {
@@ -175,12 +175,12 @@ export const MastersPage: FC<MastersPageProps> = ({
                 whiteSpace: 'nowrap',
                 fontSize: '13.5px',
                 fontWeight: isActive ? 700 : 500,
-                color: isActive ? '#0B4DB7' : '#475569',
-                backgroundColor: isActive ? '#EFF6FF' : 'transparent',
-                border: isActive ? '1px solid #BFDBFE' : '1px solid transparent',
+                color: isActive ? '#15803D' : '#475569',
+                backgroundColor: isActive ? '#F0FDF4' : 'transparent',
+                border: isActive ? '1px solid #BBF7D0' : '1px solid transparent',
                 '&:hover': {
-                  backgroundColor: isActive ? '#EFF6FF' : '#F8FAFC',
-                  color: '#0B4DB7',
+                  backgroundColor: isActive ? '#F0FDF4' : '#F8FAFC',
+                  color: '#15803D',
                 },
               }}
             >
@@ -327,12 +327,12 @@ const TaxMasterView: FC = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
           <Typography
             onClick={() => setViewMode('list')}
-            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#15803D' } }}
           >
             Tax Master
           </Typography>
           <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
             {editingId ? 'Edit Tax Master' : 'Add Tax Master'}
           </Typography>
         </Box>
@@ -486,7 +486,7 @@ const TaxMasterView: FC = () => {
                 <TableCell>{item.localSales || '-'}</TableCell>
                 <TableCell>{item.interStateSales || '-'}</TableCell>
                 <TableCell align="right">
-                  <IconButton size="small" onClick={() => handleEdit(item)} sx={{ color: '#0B4DB7' }}>
+                  <IconButton size="small" onClick={() => handleEdit(item)} sx={{ color: '#15803D' }}>
                     <EditOutlinedIcon fontSize="small" />
                   </IconButton>
                   <IconButton size="small" onClick={() => handleDelete(item.id)} sx={{ color: '#DC2626' }}>
@@ -733,12 +733,12 @@ const LedgerMasterView: FC = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
           <Typography
             onClick={() => setViewMode('list')}
-            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#15803D' } }}
           >
             Ledger Master
           </Typography>
           <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
             {editingId ? 'Edit Ledger' : 'Add Ledger'}
           </Typography>
         </Box>
@@ -1063,7 +1063,7 @@ const LedgerMasterView: FC = () => {
                         setForm({ ...EMPTY_LEDGER_FORM, ...rest });
                         setViewMode('form');
                       }}
-                      sx={{ color: '#0B4DB7' }}
+                      sx={{ color: '#15803D' }}
                     >
                       <EditOutlinedIcon fontSize="small" />
                     </IconButton>
@@ -1086,7 +1086,7 @@ const LedgerMasterView: FC = () => {
 };
 
 /* -------------------- TRANSPORT MASTER -------------------- */
-const TRANSPORT_OPTIONS_KEY = 'dheeksha_master_transport_options';
+const TRANSPORT_OPTIONS_KEY = 'thalai_master_transport_options';
 
 const TransportMasterView: FC = () => {
   const [items, setItems] = useState<TransportItem[]>(() =>
@@ -1153,12 +1153,12 @@ const TransportMasterView: FC = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
           <Typography
             onClick={() => setViewMode('list')}
-            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#15803D' } }}
           >
             Transport Master
           </Typography>
           <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
             {editingId ? 'Edit Transport' : 'Add Transport'}
           </Typography>
         </Box>
@@ -1332,7 +1332,7 @@ const TransportMasterView: FC = () => {
                         setNewTransportInput('');
                         setViewMode('form');
                       }}
-                      sx={{ color: '#0B4DB7' }}
+                      sx={{ color: '#15803D' }}
                     >
                       <EditOutlinedIcon fontSize="small" />
                     </IconButton>
@@ -1390,12 +1390,12 @@ const AgentMasterView: FC = () => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
           <Typography
             onClick={() => setViewMode('list')}
-            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#15803D' } }}
           >
             Agent Master
           </Typography>
           <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
             {editingId ? 'Edit Agent' : 'Add Agent'}
           </Typography>
         </Box>
@@ -1540,7 +1540,7 @@ const AgentMasterView: FC = () => {
                         });
                         setViewMode('form');
                       }}
-                      sx={{ color: '#0B4DB7' }}
+                      sx={{ color: '#15803D' }}
                     >
                       <EditOutlinedIcon fontSize="small" />
                     </IconButton>

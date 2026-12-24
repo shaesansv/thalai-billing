@@ -43,8 +43,8 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
       });
 
       if (res && res.token) {
-        localStorage.setItem('dheeksha_auth_token', res.token);
-        localStorage.setItem('dheeksha_auth_user', JSON.stringify(res.user || { username: username.trim(), role: 'admin' }));
+        localStorage.setItem('thalai_auth_token', res.token);
+        localStorage.setItem('thalai_auth_user', JSON.stringify(res.user || { username: username.trim(), role: 'admin' }));
         onLoginSuccess(res.user || { username: username.trim(), role: 'admin' });
       }
     } catch (err: any) {
@@ -52,11 +52,11 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
       // Fallback offline verification if server is unreachable or initial run
       if (
         (username.trim().toLowerCase() === 'admin' && (password === 'admin123' || password === 'admin')) ||
-        (username.trim().toLowerCase() === 'dheeksha' && (password === 'dheeksha123' || password === 'admin123'))
+        (username.trim().toLowerCase() === 'thalai' && (password === 'thalai123' || password === 'admin123'))
       ) {
         const fallbackUser = { username: username.trim().toLowerCase(), role: 'admin' };
-        localStorage.setItem('dheeksha_auth_token', 'local-admin-token');
-        localStorage.setItem('dheeksha_auth_user', JSON.stringify(fallbackUser));
+        localStorage.setItem('thalai_auth_token', 'local-admin-token');
+        localStorage.setItem('thalai_auth_user', JSON.stringify(fallbackUser));
         onLoginSuccess(fallbackUser);
       } else {
         setErrorMsg(err.message || 'Invalid username or password. Default: admin / admin123');
@@ -112,16 +112,16 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path
               d="M12 2L4 5.5V11.5C4 16.6 7.4 21.3 12 22.5C16.6 21.3 20 16.6 20 11.5V5.5L12 2Z"
-              stroke="#0B4DB7"
+              stroke="#15803D"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
               fill="#E0E7FF"
             />
-            <circle cx="12" cy="10" r="2.2" stroke="#0B4DB7" strokeWidth="1.8" />
+            <circle cx="12" cy="10" r="2.2" stroke="#15803D" strokeWidth="1.8" />
             <path
               d="M8.5 16C8.5 14.35 10.07 13 12 13C13.93 13 15.5 14.35 15.5 16"
-              stroke="#0B4DB7"
+              stroke="#15803D"
               strokeWidth="1.8"
               strokeLinecap="round"
             />
@@ -196,9 +196,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 borderColor: '#CBD5E1',
               },
               '&:focus-within': {
-                borderColor: '#0B4DB7',
+                borderColor: '#15803D',
                 backgroundColor: '#FFFFFF',
-                boxShadow: '0 0 0 2px rgba(11, 77, 183, 0.12)',
+                boxShadow: '0 0 0 2px rgba(21, 128, 61, 0.12)',
               },
             }}
           >
@@ -257,9 +257,9 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 borderColor: '#CBD5E1',
               },
               '&:focus-within': {
-                borderColor: '#0B4DB7',
+                borderColor: '#15803D',
                 backgroundColor: '#FFFFFF',
-                boxShadow: '0 0 0 2px rgba(11, 77, 183, 0.12)',
+                boxShadow: '0 0 0 2px rgba(21, 128, 61, 0.12)',
               },
             }}
           >

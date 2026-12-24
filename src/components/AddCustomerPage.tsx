@@ -50,8 +50,8 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
         gst: formData.gstin.trim() || 'N/A',
         address: formData.billingAddress.trim(),
         avatarLetter: formData.fullName.trim().charAt(0).toUpperCase(),
-        avatarBg: '#DBEAFE',
-        avatarColor: '#0B4DB7',
+        avatarBg: '#DCFCE7',
+        avatarColor: '#15803D',
       });
       if (onSubmitSuccess) {
         onSubmitSuccess();
@@ -145,9 +145,9 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
                   height: '42px',
                   transition: 'all 0.15s ease',
                   '&:focus-within': {
-                    borderColor: '#0B4DB7',
+                    borderColor: '#15803D',
                     backgroundColor: '#FFFFFF',
-                    boxShadow: '0 0 0 3px rgba(11, 77, 183, 0.1)',
+                    boxShadow: '0 0 0 3px rgba(21, 128, 61, 0.1)',
                   },
                 }}
               >
@@ -193,9 +193,9 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
                   height: '42px',
                   transition: 'all 0.15s ease',
                   '&:focus-within': {
-                    borderColor: '#0B4DB7',
+                    borderColor: '#15803D',
                     backgroundColor: '#FFFFFF',
-                    boxShadow: '0 0 0 3px rgba(11, 77, 183, 0.1)',
+                    boxShadow: '0 0 0 3px rgba(21, 128, 61, 0.1)',
                   },
                 }}
               >
@@ -241,9 +241,9 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
                   height: '42px',
                   transition: 'all 0.15s ease',
                   '&:focus-within': {
-                    borderColor: '#0B4DB7',
+                    borderColor: '#15803D',
                     backgroundColor: '#FFFFFF',
-                    boxShadow: '0 0 0 3px rgba(11, 77, 183, 0.1)',
+                    boxShadow: '0 0 0 3px rgba(21, 128, 61, 0.1)',
                   },
                 }}
               >
@@ -289,9 +289,9 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
                   height: '42px',
                   transition: 'all 0.15s ease',
                   '&:focus-within': {
-                    borderColor: '#0B4DB7',
+                    borderColor: '#15803D',
                     backgroundColor: '#FFFFFF',
-                    boxShadow: '0 0 0 3px rgba(11, 77, 183, 0.1)',
+                    boxShadow: '0 0 0 3px rgba(21, 128, 61, 0.1)',
                   },
                 }}
               >
@@ -362,11 +362,11 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
                 borderRadius: '8px',
                 fontSize: '13.5px',
                 fontWeight: 700,
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 color: '#FFFFFF',
                 textTransform: 'none',
                 '&:hover': {
-                  backgroundColor: '#083B8D',
+                  backgroundColor: '#166534',
                 },
               }}
             >

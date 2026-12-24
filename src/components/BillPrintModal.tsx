@@ -51,11 +51,11 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
             body * {
               visibility: hidden !important;
             }
-            .dheeksha-printable-section,
-            .dheeksha-printable-section * {
+            .thalai-printable-section,
+            .thalai-printable-section * {
               visibility: visible !important;
             }
-            .dheeksha-printable-section {
+            .thalai-printable-section {
               position: absolute !important;
               left: 0 !important;
               top: 0 !important;
@@ -66,7 +66,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
-            .dheeksha-no-print {
+            .thalai-no-print {
               display: none !important;
             }
             @page {
@@ -93,14 +93,14 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
       >
         {/* Modal Top Bar */}
         <Box
-          className="dheeksha-no-print"
+          className="thalai-no-print"
           sx={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             px: 3,
             py: 1.8,
-            backgroundColor: '#0B4DB7',
+            backgroundColor: '#15803D',
             color: '#FFFFFF',
           }}
         >
@@ -108,7 +108,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
             <Typography sx={{ fontSize: '16px', fontWeight: 800 }}>
               Bill Preview - #{bill.billNo || 'New'}
             </Typography>
-            <Typography sx={{ fontSize: '12px', color: '#DBEAFE', fontWeight: 500 }}>
+            <Typography sx={{ fontSize: '12px', color: '#DCFCE7', fontWeight: 500 }}>
               {bill.customerName} | {bill.companyName}
             </Typography>
           </Box>
@@ -179,7 +179,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
           }}
         >
           <Box
-            className="dheeksha-printable-section"
+            className="thalai-printable-section"
             sx={{
               backgroundColor: '#FFFFFF',
               boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
@@ -194,7 +194,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
 
         {/* Modal Bottom Actions */}
         <DialogActions
-          className="dheeksha-no-print"
+          className="thalai-no-print"
           sx={{
             px: 3,
             py: 1.5,
@@ -251,7 +251,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
               onClick={handleTriggerPrint}
               startIcon={<PrintOutlinedIcon sx={{ fontSize: '18px !important' }} />}
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 color: '#FFFFFF',
                 fontSize: '13px',
                 fontWeight: 700,
@@ -260,7 +260,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
                 py: 0.8,
                 borderRadius: '6px',
                 '&:hover': {
-                  backgroundColor: '#083B8D',
+                  backgroundColor: '#166534',
                 },
               }}
             >
