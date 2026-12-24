@@ -1,8 +1,8 @@
-# Dheeksha Trade - VPS Deployment Guide (Ubuntu)
+# Thalai Trade - VPS Deployment Guide (Ubuntu)
 
-Target Domain / Subdomain: `dheeksha-trade.gemshine.tech`  
+Target Domain / Subdomain: `thalai-trade.gemshine.tech`  
 Backend Port: `5004`  
-Database: Local MongoDB on VPS (`mongodb://127.0.0.1:27017/dheeksha_trade`)
+Database: Local MongoDB on VPS (`mongodb://127.0.0.1:27017/thalai_trade`)
 
 ---
 
@@ -13,12 +13,12 @@ Database: Local MongoDB on VPS (`mongodb://127.0.0.1:27017/dheeksha_trade`)
                                  │
                                  ▼
                      [ Nginx Reverse Proxy ] (Ports 80 & 443 SSL)
-                     (dheeksha-trade.gemshine.tech)
+                     (thalai-trade.gemshine.tech)
                                  │
             ┌────────────────────┴────────────────────┐
             │                                         │
      Static Frontend                           Backend API
-    (/var/www/dheeksha-trade/dist)       (http://127.0.0.1:5004/api)
+    (/var/www/thalai-trade/dist)       (http://127.0.0.1:5004/api)
                                                       │
                                            ┌──────────┴──────────┐
                                            ▼                     ▼
@@ -89,18 +89,18 @@ MongoDB will now run on `127.0.0.1:27017` and start automatically on boot.
 ## 📂 Step 3: Clone Project & Prepare Web Directory
 
 ```bash
-sudo mkdir -p /var/www/dheeksha-trade
-sudo chown -R $USER:$USER /var/www/dheeksha-trade
-cd /var/www/dheeksha-trade
+sudo mkdir -p /var/www/thalai-trade
+sudo chown -R $USER:$USER /var/www/thalai-trade
+cd /var/www/thalai-trade
 
-git clone https://github.com/gemshineinfotechdevelopment/dheeksha-trade.git .
+git clone https://github.com/gemshineinfotechdevelopment/thalai-trade.git .
 ```
 
 ---
 
 ## ⚙️ Step 4: Configure Environment Files
 
-### 4.1 Frontend `.env` (in `/var/www/dheeksha-trade`):
+### 4.1 Frontend `.env` (in `/var/www/thalai-trade`):
 ```bash
 nano .env
 ```
@@ -110,7 +110,7 @@ VITE_API_URL=/api
 ```
 *(Save: `Ctrl + O` -> `Enter`, Exit: `Ctrl + X`)*
 
-### 4.2 Backend `server/.env` (in `/var/www/dheeksha-trade/server`):
+### 4.2 Backend `server/.env` (in `/var/www/thalai-trade/server`):
 ```bash
 nano server/.env
 ```
@@ -118,8 +118,8 @@ Paste the following:
 ```env
 PORT=5004
 NODE_ENV=production
-MONGODB_URI=mongodb://127.0.0.1:27017/dheeksha_trade
-CORS_ORIGIN=https://dheeksha-trade.gemshine.tech
+MONGODB_URI=mongodb://127.0.0.1:27017/thalai_trade
+CORS_ORIGIN=https://thalai-trade.gemshine.tech
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
@@ -130,9 +130,9 @@ CLOUDINARY_API_SECRET=your_api_secret
 
 ## 🔨 Step 5: Install Dependencies & Build Application
 
-From the root directory `/var/www/dheeksha-trade`:
+From the root directory `/var/www/thalai-trade`:
 ```bash
-cd /var/www/dheeksha-trade
+cd /var/www/thalai-trade
 
 # Install Frontend & Backend Dependencies
 npm install
@@ -153,7 +153,7 @@ npm --prefix server run seed
 
 Start the Node API server on port 5004:
 ```bash
-cd /var/www/dheeksha-trade
+cd /var/www/thalai-trade
 pm2 start ecosystem.config.cjs
 pm2 save
 pm2 startup
@@ -163,7 +163,7 @@ pm2 startup
 Check status:
 ```bash
 pm2 status
-pm2 logs dheeksha-trade-api --lines 20
+pm2 logs thalai-trade-api --lines 20
 ```
 
 ---
@@ -173,14 +173,14 @@ pm2 logs dheeksha-trade-api --lines 20
 ### 7.1 DNS Record (Hostinger / Cloudflare / Domain Registrar)
 Add an **A Record** in your DNS management for `gemshine.tech`:
 - **Type**: `A`
-- **Name / Host**: `dheeksha-trade`
+- **Name / Host**: `thalai-trade`
 - **Points to / Value**: `YOUR_VPS_IP`
 - **TTL**: `Auto` or `300`
 
 ### 7.2 Configure Nginx:
 ```bash
-sudo cp /var/www/dheeksha-trade/nginx/dheeksha-trade.conf /etc/nginx/sites-available/dheeksha-trade
-sudo ln -sf /etc/nginx/sites-available/dheeksha-trade /etc/nginx/sites-enabled/
+sudo cp /var/www/thalai-trade/nginx/thalai-trade.conf /etc/nginx/sites-available/thalai-trade
+sudo ln -sf /etc/nginx/sites-available/thalai-trade /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl restart nginx
 ```
@@ -199,7 +199,7 @@ sudo ufw --force enable
 ### 8.2 SSL Certificate:
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d dheeksha-trade.gemshine.tech
+sudo certbot --nginx -d thalai-trade.gemshine.tech
 ```
 Follow prompts, enter your email, and accept terms. Certbot will configure SSL and automatic renewal automatically.
 
@@ -209,7 +209,7 @@ Follow prompts, enter your email, and accept terms. Certbot will configure SSL a
 
 Whenever you push new changes to GitHub:
 ```bash
-cd /var/www/dheeksha-trade
+cd /var/www/thalai-trade
 bash deploy.sh
 ```
 This single command pulls new code, installs dependencies, builds frontend & backend, and reloads PM2 with zero hassle.

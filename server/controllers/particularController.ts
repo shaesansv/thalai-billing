@@ -301,7 +301,7 @@ export const uploadParticularPdf = async (req: Request, res: Response, next: Nex
 
         const cloudRes = await uploadToCloudinary(
           pdfData,
-          'dheeksha_trade/bills',
+          'thalai_trade/bills',
           pdfName || `Bill-${existingParticular.billNo || 'receipt'}`
         );
 

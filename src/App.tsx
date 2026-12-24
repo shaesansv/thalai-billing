@@ -22,11 +22,11 @@ import {
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    return Boolean(localStorage.getItem('dheeksha_auth_token'));
+    return Boolean(localStorage.getItem('thalai_auth_token'));
   });
 
   const [activeTab, setActiveTab] = useState<NavTab>(() => {
-    const saved = localStorage.getItem('dheeksha_active_tab') as NavTab;
+    const saved = localStorage.getItem('thalai_active_tab') as NavTab;
     const validTabs: NavTab[] = [
       'Masters',
       'Accounts',
@@ -40,39 +40,39 @@ function App() {
   });
 
   const [masterSubSection, setMasterSubSection] = useState<MasterSubSection>(() => {
-    const saved = localStorage.getItem('dheeksha_master_sub') as MasterSubSection;
+    const saved = localStorage.getItem('thalai_master_sub') as MasterSubSection;
     return MASTER_SUB_SECTIONS.includes(saved) ? saved : 'Company Details';
   });
 
   const [accountsSubTab, setAccountsSubTab] = useState<AccountsSubTab>(() => {
-    const saved = localStorage.getItem('dheeksha_accounts_sub') as AccountsSubTab;
+    const saved = localStorage.getItem('thalai_accounts_sub') as AccountsSubTab;
     const valid: AccountsSubTab[] = ['Customers', 'All Customers', 'Particulars'];
     return valid.includes(saved) ? saved : 'Customers';
   });
 
   const [gstSalesSubTab, setGstSalesSubTab] = useState<GstSalesSubTab>(() => {
-    const saved = localStorage.getItem('dheeksha_gst_sales_sub') as GstSalesSubTab;
+    const saved = localStorage.getItem('thalai_gst_sales_sub') as GstSalesSubTab;
     const valid: GstSalesSubTab[] = ['Performa', 'All Performa'];
     return valid.includes(saved) ? saved : 'Performa';
   });
 
   const [companySubView, setCompanySubView] = useState<'list' | 'add'>(() => {
-    return (localStorage.getItem('dheeksha_company_subview') as 'list' | 'add') || 'list';
+    return (localStorage.getItem('thalai_company_subview') as 'list' | 'add') || 'list';
   });
 
   const [customerSubView, setCustomerSubView] = useState<'list' | 'add'>(() => {
-    return (localStorage.getItem('dheeksha_customer_subview') as 'list' | 'add') || 'list';
+    return (localStorage.getItem('thalai_customer_subview') as 'list' | 'add') || 'list';
   });
 
   const [selectedCustomerName, setSelectedCustomerName] = useState<string>(() => {
-    return localStorage.getItem('dheeksha_active_customer') || '';
+    return localStorage.getItem('thalai_active_customer') || '';
   });
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
   const [particularInitialSubTab, setParticularInitialSubTab] = useState<ParticularSubTab>(() => {
-    return (localStorage.getItem('dheeksha_particular_subtab') as ParticularSubTab) || 'Select Customer';
+    return (localStorage.getItem('thalai_particular_subtab') as ParticularSubTab) || 'Select Customer';
   });
 
   const handleLoginSuccess = () => {
@@ -80,77 +80,77 @@ function App() {
   };
 
   const handleLogout = () => {
-    localStorage.removeItem('dheeksha_auth_token');
-    localStorage.removeItem('dheeksha_auth_user');
-    localStorage.removeItem('dheeksha_active_tab');
-    localStorage.removeItem('dheeksha_master_sub');
-    localStorage.removeItem('dheeksha_accounts_sub');
-    localStorage.removeItem('dheeksha_gst_sales_sub');
-    localStorage.removeItem('dheeksha_company_subview');
-    localStorage.removeItem('dheeksha_customer_subview');
-    localStorage.removeItem('dheeksha_particular_subtab');
-    localStorage.removeItem('dheeksha_active_customer');
+    localStorage.removeItem('thalai_auth_token');
+    localStorage.removeItem('thalai_auth_user');
+    localStorage.removeItem('thalai_active_tab');
+    localStorage.removeItem('thalai_master_sub');
+    localStorage.removeItem('thalai_accounts_sub');
+    localStorage.removeItem('thalai_gst_sales_sub');
+    localStorage.removeItem('thalai_company_subview');
+    localStorage.removeItem('thalai_customer_subview');
+    localStorage.removeItem('thalai_particular_subtab');
+    localStorage.removeItem('thalai_active_customer');
     setIsAuthenticated(false);
   };
 
   const handleSelectTab = (tab: NavTab) => {
     setActiveTab(tab);
-    localStorage.setItem('dheeksha_active_tab', tab);
+    localStorage.setItem('thalai_active_tab', tab);
   };
 
   const handleSelectMasterSubSection = (sub: MasterSubSection) => {
     setMasterSubSection(sub);
-    localStorage.setItem('dheeksha_master_sub', sub);
+    localStorage.setItem('thalai_master_sub', sub);
     if (sub === 'Company Details') {
       setCompanySubView('list');
-      localStorage.setItem('dheeksha_company_subview', 'list');
+      localStorage.setItem('thalai_company_subview', 'list');
     }
   };
 
   const handleSelectAccountsSubTab = (sub: AccountsSubTab) => {
     setAccountsSubTab(sub);
-    localStorage.setItem('dheeksha_accounts_sub', sub);
+    localStorage.setItem('thalai_accounts_sub', sub);
     if (sub === 'Particulars') {
       setSelectedCustomerName('');
-      localStorage.removeItem('dheeksha_active_customer');
+      localStorage.removeItem('thalai_active_customer');
       setParticularInitialSubTab('Select Customer');
-      localStorage.setItem('dheeksha_particular_subtab', 'Select Customer');
+      localStorage.setItem('thalai_particular_subtab', 'Select Customer');
     }
     if (sub === 'Customers') {
       setCustomerSubView('list');
-      localStorage.setItem('dheeksha_customer_subview', 'list');
+      localStorage.setItem('thalai_customer_subview', 'list');
     }
   };
 
   const handleSelectGstSalesSubTab = (sub: GstSalesSubTab) => {
     setGstSalesSubTab(sub);
-    localStorage.setItem('dheeksha_gst_sales_sub', sub);
+    localStorage.setItem('thalai_gst_sales_sub', sub);
     if (sub === 'Performa') {
       setSelectedCustomerName('');
-      localStorage.removeItem('dheeksha_active_customer');
+      localStorage.removeItem('thalai_active_customer');
     }
   };
 
   const handleSetCompanySubView = (view: 'list' | 'add') => {
     setCompanySubView(view);
-    localStorage.setItem('dheeksha_company_subview', view);
+    localStorage.setItem('thalai_company_subview', view);
   };
 
   const handleSetCustomerSubView = (view: 'list' | 'add') => {
     setCustomerSubView(view);
-    localStorage.setItem('dheeksha_customer_subview', view);
+    localStorage.setItem('thalai_customer_subview', view);
   };
 
   const handleCustomerSelectedForParticular = (customerName: string, subTab?: ParticularSubTab) => {
     setSelectedCustomerName(customerName);
-    localStorage.setItem('dheeksha_active_customer', customerName);
+    localStorage.setItem('thalai_active_customer', customerName);
     const targetSubTab = subTab || 'Account Details';
     setParticularInitialSubTab(targetSubTab);
-    localStorage.setItem('dheeksha_particular_subtab', targetSubTab);
+    localStorage.setItem('thalai_particular_subtab', targetSubTab);
     setActiveTab('Accounts');
-    localStorage.setItem('dheeksha_active_tab', 'Accounts');
+    localStorage.setItem('thalai_active_tab', 'Accounts');
     setAccountsSubTab('Particulars');
-    localStorage.setItem('dheeksha_accounts_sub', 'Particulars');
+    localStorage.setItem('thalai_accounts_sub', 'Particulars');
   };
 
   if (!isAuthenticated) {

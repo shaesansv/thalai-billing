@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Dheeksha Trade VPS Deployment / Update Script
+# Thalai Trade VPS Deployment / Update Script
 # Usage on VPS: bash deploy.sh
 # ==============================================================================
 

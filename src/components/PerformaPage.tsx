@@ -98,7 +98,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
 }) => {
   // Subtab Navigation
   const [activeSubTab, setActiveSubTab] = useState<PerformaSubTab>(() => {
-    return initialSubTab || (localStorage.getItem('dheeksha_performa_subtab') as PerformaSubTab) || 'Create Performa';
+    return initialSubTab || (localStorage.getItem('thalai_performa_subtab') as PerformaSubTab) || 'Create Performa';
   });
 
   // Master Dropdown Data
@@ -218,14 +218,14 @@ export const PerformaPage: FC<PerformaPageProps> = ({
   useEffect(() => {
     if (initialSubTab) {
       setActiveSubTab(initialSubTab);
-      localStorage.setItem('dheeksha_performa_subtab', initialSubTab);
+      localStorage.setItem('thalai_performa_subtab', initialSubTab);
     }
   }, [initialSubTab]);
 
   // Persist activeSubTab on change
   useEffect(() => {
     if (activeSubTab) {
-      localStorage.setItem('dheeksha_performa_subtab', activeSubTab);
+      localStorage.setItem('thalai_performa_subtab', activeSubTab);
     }
   }, [activeSubTab]);
 
@@ -843,7 +843,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
   if (loadingInitial) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '60vh' }}>
-        <CircularProgress sx={{ color: '#0B4DB7' }} />
+        <CircularProgress sx={{ color: '#15803D' }} />
       </Box>
     );
   }
@@ -878,21 +878,21 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 sx={{
                   fontSize: '14.5px',
                   fontWeight: isActive ? 800 : 600,
-                  color: isActive ? '#0B4DB7' : '#64748B',
+                  color: isActive ? '#15803D' : '#64748B',
                   px: 0.5,
                   transition: 'all 0.15s ease',
                   display: 'flex',
                   alignItems: 'center',
                   gap: 0.8,
                   '&:hover': {
-                    color: '#0B4DB7',
+                    color: '#15803D',
                   },
                 }}
               >
                 {tab === 'Create Performa' ? (
-                  <ReceiptLongRoundedIcon sx={{ fontSize: 18, color: isActive ? '#0B4DB7' : '#94A3B8' }} />
+                  <ReceiptLongRoundedIcon sx={{ fontSize: 18, color: isActive ? '#15803D' : '#94A3B8' }} />
                 ) : (
-                  <ListAltRoundedIcon sx={{ fontSize: 18, color: isActive ? '#0B4DB7' : '#94A3B8' }} />
+                  <ListAltRoundedIcon sx={{ fontSize: 18, color: isActive ? '#15803D' : '#94A3B8' }} />
                 )}
                 {tab}
                 {tab === 'Customer Performa List' && selectedCustomer && (
@@ -903,8 +903,8 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                       height: '20px',
                       fontSize: '11px',
                       fontWeight: 700,
-                      backgroundColor: isActive ? '#DBEAFE' : '#F1F5F9',
-                      color: isActive ? '#0B4DB7' : '#64748B',
+                      backgroundColor: isActive ? '#DCFCE7' : '#F1F5F9',
+                      color: isActive ? '#15803D' : '#64748B',
                     }}
                   />
                 )}
@@ -919,7 +919,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     left: 0,
                     right: 0,
                     height: '2.5px',
-                    backgroundColor: '#0B4DB7',
+                    backgroundColor: '#15803D',
                     borderTopLeftRadius: '2px',
                     borderTopRightRadius: '2px',
                   }}
@@ -955,13 +955,13 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   width: 44,
                   height: 44,
                   borderRadius: '10px',
-                  backgroundColor: '#EFF6FF',
+                  backgroundColor: '#F0FDF4',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <ReceiptLongRoundedIcon sx={{ fontSize: 26, color: '#0B4DB7' }} />
+                <ReceiptLongRoundedIcon sx={{ fontSize: 26, color: '#15803D' }} />
               </Box>
               <Box>
                 <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '20px' }}>
@@ -991,13 +991,13 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   onClick={() => setActiveSubTab('Customer Performa List')}
                   startIcon={<ListAltRoundedIcon />}
                   sx={{
-                    borderColor: '#0B4DB7',
-                    color: '#0B4DB7',
+                    borderColor: '#15803D',
+                    color: '#15803D',
                     textTransform: 'none',
                     fontWeight: 700,
                     fontSize: '13px',
                     borderRadius: '8px',
-                    '&:hover': { backgroundColor: '#EFF6FF' },
+                    '&:hover': { backgroundColor: '#F0FDF4' },
                   }}
                 >
                   View Customer's Performas
@@ -1039,7 +1039,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
               }}
             >
               <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                <PersonOutlineRoundedIcon sx={{ color: '#0B4DB7', fontSize: 20 }} />
+                <PersonOutlineRoundedIcon sx={{ color: '#15803D', fontSize: 20 }} />
                 Customer Details
               </Typography>
 
@@ -1077,7 +1077,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     <Chip
                       label={selectedCustomer.idCode || 'CUSTOMER'}
                       size="small"
-                      sx={{ backgroundColor: '#DBEAFE', color: '#0B4DB7', fontWeight: 700, fontSize: '11px' }}
+                      sx={{ backgroundColor: '#DCFCE7', color: '#15803D', fontWeight: 700, fontSize: '11px' }}
                     />
                   </Box>
 
@@ -1117,12 +1117,12 @@ export const PerformaPage: FC<PerformaPageProps> = ({
 
                 {summaryLoading ? (
                   <Box sx={{ py: 3, textAlign: 'center' }}>
-                    <CircularProgress size={24} sx={{ color: '#0B4DB7' }} />
+                    <CircularProgress size={24} sx={{ color: '#15803D' }} />
                   </Box>
                 ) : (
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2, mb: 2 }}>
                     {/* 1. Total Receive Amount */}
-                    <Card elevation={0} sx={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: '10px' }}>
+                    <Card elevation={0} sx={{ backgroundColor: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '10px' }}>
                       <CardContent sx={{ p: '14px !important' }}>
                         <Typography sx={{ fontSize: '11px', fontWeight: 700, color: '#1E40AF', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                           Total Receive Amount
@@ -1221,7 +1221,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5, flexWrap: 'wrap', gap: 1.5 }}>
               <Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2 }}>
-                  <ReceiptLongRoundedIcon sx={{ color: '#0B4DB7', fontSize: 24 }} />
+                  <ReceiptLongRoundedIcon sx={{ color: '#15803D', fontSize: 24 }} />
                   <Typography variant="h6" sx={{ fontSize: '18px', fontWeight: 900, color: '#0F172A', letterSpacing: '-0.2px' }}>
                     Product Required
                   </Typography>
@@ -1229,11 +1229,11 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     label="Customer Requirement Entry"
                     size="small"
                     sx={{
-                      backgroundColor: '#EFF6FF',
-                      color: '#0B4DB7',
+                      backgroundColor: '#F0FDF4',
+                      color: '#15803D',
                       fontWeight: 700,
                       fontSize: '11px',
-                      border: '1px solid #DBEAFE',
+                      border: '1px solid #DCFCE7',
                     }}
                   />
                 </Box>
@@ -1277,12 +1277,12 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 p: 2.5,
                 mb: 2.5,
                 borderRadius: '10px',
-                border: '1.5px solid #BFDBFE',
+                border: '1.5px solid #BBF7D0',
                 backgroundColor: '#F0F7FF',
               }}
             >
               <Typography sx={{ fontSize: '12px', fontWeight: 800, color: '#1E40AF', mb: 1.5, display: 'flex', alignItems: 'center', gap: 1, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                <BusinessRoundedIcon sx={{ fontSize: 18, color: '#0B4DB7' }} />
+                <BusinessRoundedIcon sx={{ fontSize: 18, color: '#15803D' }} />
                 Company Selection (Type / Select Company First)
               </Typography>
 
@@ -1310,7 +1310,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     px: 2.5,
                     py: 1.2,
                     borderRadius: '8px',
-                    backgroundColor: productCompany ? '#DBEAFE' : '#E2E8F0',
+                    backgroundColor: productCompany ? '#DCFCE7' : '#E2E8F0',
                     border: `1.5px solid ${productCompany ? '#93C5FD' : '#CBD5E1'}`,
                     display: 'flex',
                     alignItems: 'center',
@@ -1323,8 +1323,8 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                       width: 10,
                       height: 10,
                       borderRadius: '50%',
-                      backgroundColor: productCompany ? '#0B4DB7' : '#94A3B8',
-                      boxShadow: productCompany ? '0 0 0 3px rgba(11, 77, 183, 0.25)' : 'none',
+                      backgroundColor: productCompany ? '#15803D' : '#94A3B8',
+                      boxShadow: productCompany ? '0 0 0 3px rgba(21, 128, 61, 0.25)' : 'none',
                     }}
                   />
                   <Box>
@@ -1385,7 +1385,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                           <Chip
                             label={option.companyName}
                             size="small"
-                            sx={{ height: '18px', fontSize: '10px', fontWeight: 600, backgroundColor: '#EFF6FF', color: '#0B4DB7' }}
+                            sx={{ height: '18px', fontSize: '10px', fontWeight: 600, backgroundColor: '#F0FDF4', color: '#15803D' }}
                           />
                         )}
                         {option.code && (
@@ -1446,7 +1446,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   onClick={handleAddProductRow}
                   startIcon={<AddRoundedIcon />}
                   sx={{
-                    backgroundColor: '#0B4DB7',
+                    backgroundColor: '#15803D',
                     color: '#FFFFFF',
                     fontWeight: 800,
                     fontSize: '13px',
@@ -1455,7 +1455,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     height: '40px',
                     px: 3,
                     '&:hover': {
-                      backgroundColor: '#083B8D',
+                      backgroundColor: '#166534',
                     },
                   }}
                 >
@@ -1548,9 +1548,9 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                               height: '24px',
                               fontSize: '12px',
                               fontWeight: 800,
-                              backgroundColor: '#EFF6FF',
-                              color: '#0B4DB7',
-                              border: '1px solid #BFDBFE',
+                              backgroundColor: '#F0FDF4',
+                              color: '#15803D',
+                              border: '1px solid #BBF7D0',
                             }}
                           />
                         </Box>
@@ -1593,7 +1593,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                                 <TableCell sx={{ fontWeight: 700, color: '#0F172A', fontSize: '13.5px' }}>
                                   {row.productName}
                                 </TableCell>
-                                <TableCell sx={{ textAlign: 'center', fontWeight: 800, color: '#0B4DB7', fontSize: '13px' }}>
+                                <TableCell sx={{ textAlign: 'center', fontWeight: 800, color: '#15803D', fontSize: '13px' }}>
                                   {row.requiredCases} Cases
                                 </TableCell>
                                 <TableCell sx={{ textAlign: 'right', fontWeight: 600, color: '#334155', fontSize: '13px' }}>
@@ -1645,7 +1645,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#16A34A' }} />
                 <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
                   {productRows.length} items entered for{' '}
-                  <span style={{ color: '#0B4DB7', fontWeight: 800 }}>{selectedCustomer?.name || 'Selected Customer'}</span>
+                  <span style={{ color: '#15803D', fontWeight: 800 }}>{selectedCustomer?.name || 'Selected Customer'}</span>
                 </Typography>
               </Box>
 
@@ -1653,7 +1653,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 elevation={0}
                 sx={{
                   backgroundColor: '#FFFFFF',
-                  border: '1.5px solid #BFDBFE',
+                  border: '1.5px solid #BBF7D0',
                   borderRadius: '8px',
                   px: 2,
                   py: 0.8,
@@ -1665,7 +1665,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 <Typography sx={{ fontSize: '11px', fontWeight: 800, color: '#64748B', textTransform: 'uppercase' }}>
                   Case Total
                 </Typography>
-                <Typography sx={{ fontSize: '18px', fontWeight: 900, color: '#0B4DB7' }}>
+                <Typography sx={{ fontSize: '18px', fontWeight: 900, color: '#15803D' }}>
                   {totalRequiredCasesCount} Cases
                 </Typography>
               </Card>
@@ -1725,7 +1725,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     onChange={(e) => setPacking(e.target.value)}
                     helperText={packingVal > 0 ? `+ ₹${packingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })} (on discounted amt)` : 'Supports decimal (e.g. 2.5%)'}
                     slotProps={{
-                      formHelperText: { sx: { color: packingVal > 0 ? '#0B4DB7' : undefined, fontWeight: 600 } },
+                      formHelperText: { sx: { color: packingVal > 0 ? '#15803D' : undefined, fontWeight: 600 } },
                     }}
                   />
                 </Box>
@@ -1814,7 +1814,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                       <Typography sx={{ fontSize: '10.5px', color: '#475569', fontWeight: 700, textTransform: 'uppercase' }}>
                         Packing ({packing}%)
                       </Typography>
-                      <Typography sx={{ fontSize: '16px', fontWeight: 800, color: '#0B4DB7' }}>
+                      <Typography sx={{ fontSize: '16px', fontWeight: 800, color: '#15803D' }}>
                         + ₹{packingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </Typography>
                     </Box>
@@ -1834,10 +1834,10 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   <Box sx={{ height: '28px', width: '1px', backgroundColor: '#CBD5E1', display: { xs: 'none', sm: 'block' } }} />
 
                   <Box>
-                    <Typography sx={{ fontSize: '11px', color: '#0B4DB7', fontWeight: 800, textTransform: 'uppercase' }}>
+                    <Typography sx={{ fontSize: '11px', color: '#15803D', fontWeight: 800, textTransform: 'uppercase' }}>
                       Performa Total
                     </Typography>
-                    <Typography sx={{ fontSize: '20px', fontWeight: 900, color: '#0B4DB7' }}>
+                    <Typography sx={{ fontSize: '20px', fontWeight: 900, color: '#15803D' }}>
                       ₹{finalTotalAllocatedValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
                   </Box>
@@ -1866,7 +1866,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     disabled={submitLoading || productRows.length === 0 || !selectedCustomer}
                     startIcon={<CheckCircleOutlineRoundedIcon />}
                     sx={{
-                      backgroundColor: '#0B4DB7',
+                      backgroundColor: '#15803D',
                       color: '#FFFFFF',
                       fontWeight: 700,
                       fontSize: '14px',
@@ -1875,7 +1875,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                       px: 3,
                       py: 1,
                       '&:hover': {
-                        backgroundColor: '#083B8D',
+                        backgroundColor: '#166534',
                       },
                     }}
                   >
@@ -1913,14 +1913,14 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   width: 44,
                   height: 44,
                   borderRadius: '10px',
-                  backgroundColor: '#EFF6FF',
+                  backgroundColor: '#F0FDF4',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
                 }}
               >
-                <ListAltRoundedIcon sx={{ fontSize: 26, color: '#0B4DB7' }} />
+                <ListAltRoundedIcon sx={{ fontSize: 26, color: '#15803D' }} />
               </Box>
               <Box sx={{ flex: 1, maxWidth: '400px' }}>
                 <Autocomplete
@@ -1954,7 +1954,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 onClick={() => setActiveSubTab('Create Performa')}
                 startIcon={<AddRoundedIcon />}
                 sx={{
-                  backgroundColor: '#0B4DB7',
+                  backgroundColor: '#15803D',
                   color: '#FFFFFF',
                   fontWeight: 700,
                   fontSize: '13px',
@@ -1962,7 +1962,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   borderRadius: '8px',
                   px: 2,
                   '&:hover': {
-                    backgroundColor: '#083B8D',
+                    backgroundColor: '#166534',
                   },
                 }}
               >
@@ -1985,7 +1985,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 </CardContent>
               </Card>
 
-              <Card elevation={0} sx={{ border: '1px solid #BFDBFE', borderRadius: '10px', backgroundColor: '#EFF6FF' }}>
+              <Card elevation={0} sx={{ border: '1px solid #BBF7D0', borderRadius: '10px', backgroundColor: '#F0FDF4' }}>
                 <CardContent sx={{ p: '14px !important' }}>
                   <Typography sx={{ fontSize: '11px', fontWeight: 700, color: '#1E40AF', textTransform: 'uppercase' }}>
                     Total Cases Entered
@@ -2007,7 +2007,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 </CardContent>
               </Card>
 
-              <Card elevation={0} sx={{ border: '1px solid #BFDBFE', borderRadius: '10px', backgroundColor: '#EFF6FF' }}>
+              <Card elevation={0} sx={{ border: '1px solid #BBF7D0', borderRadius: '10px', backgroundColor: '#F0FDF4' }}>
                 <CardContent sx={{ p: '14px !important' }}>
                   <Typography sx={{ fontSize: '11px', fontWeight: 700, color: '#1D4ED8', textTransform: 'uppercase' }}>
                     Total Advance (₹)
@@ -2097,7 +2097,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   {customerPerformasLoading ? (
                     <TableRow>
                       <TableCell colSpan={10} sx={{ textAlign: 'center', py: 6 }}>
-                        <CircularProgress size={30} sx={{ color: '#0B4DB7' }} />
+                        <CircularProgress size={30} sx={{ color: '#15803D' }} />
                       </TableCell>
                     </TableRow>
                   ) : !selectedCustomer ? (
@@ -2118,7 +2118,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                           onClick={() => setActiveSubTab('Create Performa')}
                           startIcon={<AddRoundedIcon />}
                           sx={{
-                            backgroundColor: '#0B4DB7',
+                            backgroundColor: '#15803D',
                             textTransform: 'none',
                             fontWeight: 700,
                             borderRadius: '8px',
@@ -2138,7 +2138,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                         <TableRow key={p._id} hover sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
                           <TableCell sx={{ color: '#64748B' }}>{idx + 1}</TableCell>
                           <TableCell>
-                            <Typography sx={{ fontWeight: 800, color: '#0B4DB7', fontSize: '13.5px' }}>
+                            <Typography sx={{ fontWeight: 800, color: '#15803D', fontSize: '13.5px' }}>
                               {p.performaNumber}
                             </Typography>
                           </TableCell>
@@ -2193,9 +2193,9 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                                   size="small"
                                   onClick={() => handleOpenPrintModal(p)}
                                   sx={{
-                                    color: '#0B4DB7',
-                                    backgroundColor: '#EFF6FF',
-                                    '&:hover': { backgroundColor: '#DBEAFE' },
+                                    color: '#15803D',
+                                    backgroundColor: '#F0FDF4',
+                                    '&:hover': { backgroundColor: '#DCFCE7' },
                                   }}
                                 >
                                   <PrintOutlinedIcon sx={{ fontSize: 18 }} />
@@ -2261,7 +2261,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         <DialogContent sx={{ p: 3, backgroundColor: '#F8FAFC' }}>
           {viewLoading || !selectedPerformaForView ? (
             <Box sx={{ py: 6, textAlign: 'center' }}>
-              <CircularProgress size={30} sx={{ color: '#0B4DB7' }} />
+              <CircularProgress size={30} sx={{ color: '#15803D' }} />
             </Box>
           ) : (
             <Box>
@@ -2301,7 +2301,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     </Box>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: '#64748B' }}>Packing Charge:</span>
-                      <strong style={{ color: selectedPerformaForView.packingAmount ? '#0B4DB7' : undefined }}>
+                      <strong style={{ color: selectedPerformaForView.packingAmount ? '#15803D' : undefined }}>
                         {selectedPerformaForView.packingAmount ? `+ ₹${selectedPerformaForView.packingAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : (selectedPerformaForView.packing ? `${selectedPerformaForView.packing}%` : '-')}
                       </strong>
                     </Box>
@@ -2313,8 +2313,8 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     </Box>
 
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', gridColumn: 'span 2', pt: 0.8, borderTop: '1px solid #EEF2F6' }}>
-                      <span style={{ color: '#0B4DB7', fontWeight: 800 }}>Performa Total Value:</span>
-                      <strong style={{ color: '#0B4DB7', fontSize: '14.5px', fontWeight: 900 }}>
+                      <span style={{ color: '#15803D', fontWeight: 800 }}>Performa Total Value:</span>
+                      <strong style={{ color: '#15803D', fontSize: '14.5px', fontWeight: 900 }}>
                         ₹{(selectedPerformaForView.totalAllocatedAmount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                       </strong>
                     </Box>
@@ -2352,7 +2352,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                             <div style={{ fontSize: '11px', color: '#64748B' }}>Code: {prod.productSnapshot.productCode}</div>
                           )}
                         </TableCell>
-                        <TableCell sx={{ color: '#0B4DB7', fontWeight: 600 }}>
+                        <TableCell sx={{ color: '#15803D', fontWeight: 600 }}>
                           {prod.productSnapshot?.companyName || prod.companyName || selectedPerformaForView.companyName || '-'}
                         </TableCell>
                         <TableCell sx={{ textAlign: 'center', fontWeight: 800, color: '#0F172A' }}>
@@ -2388,7 +2388,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                       <TableBody>
                         {selectedPerformaForView.customerBills.map((bill: any, idx: number) => (
                           <TableRow key={idx}>
-                            <TableCell sx={{ fontWeight: 700, color: '#0B4DB7' }}>{bill.billNo || '-'}</TableCell>
+                            <TableCell sx={{ fontWeight: 700, color: '#15803D' }}>{bill.billNo || '-'}</TableCell>
                             <TableCell sx={{ fontSize: '12.5px' }}>{bill.date || '-'}</TableCell>
                             <TableCell sx={{ fontSize: '12.5px' }}>{bill.companyName || bill.company || '-'}</TableCell>
                             <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{bill.caseCount || bill.cases || 0}</TableCell>
@@ -2439,7 +2439,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                                         ? '#FEF2F2'
                                         : tx.rawType === 'ADVANCE_RECEIVED'
                                         ? '#DCFCE7'
-                                        : '#EFF6FF',
+                                        : '#F0FDF4',
                                     color:
                                       tx.rawType === 'PERFORMA_CONSUMED'
                                         ? '#991B1B'
@@ -2500,7 +2500,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   handleOpenPrintModal(selectedPerformaForView);
                 }}
                 startIcon={<PrintOutlinedIcon sx={{ fontSize: 18 }} />}
-                sx={{ backgroundColor: '#0B4DB7', textTransform: 'none', fontWeight: 700 }}
+                sx={{ backgroundColor: '#15803D', textTransform: 'none', fontWeight: 700 }}
               >
                 Print Performa
               </Button>
@@ -2534,7 +2534,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         <DialogContent sx={{ p: 3, backgroundColor: '#F8FAFC' }}>
           {editLoading ? (
             <Box sx={{ py: 6, textAlign: 'center' }}>
-              <CircularProgress size={30} sx={{ color: '#0B4DB7' }} />
+              <CircularProgress size={30} sx={{ color: '#15803D' }} />
             </Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
@@ -2630,7 +2630,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     placeholder="e.g. 2.5% or 3"
                     helperText={editPackingVal > 0 ? `+ ₹${editPackingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : 'Supports decimal (%)'}
                     slotProps={{
-                      formHelperText: { sx: { color: '#0B4DB7', fontWeight: 600 } },
+                      formHelperText: { sx: { color: '#15803D', fontWeight: 600 } },
                     }}
                   />
                   <TextField
@@ -2654,18 +2654,18 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     Allocated Products & Quantities
                   </Typography>
                   <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                    <Chip label={`Cases: ${editTotalCases}`} sx={{ fontWeight: 800, backgroundColor: '#EFF6FF', color: '#0B4DB7' }} />
+                    <Chip label={`Cases: ${editTotalCases}`} sx={{ fontWeight: 800, backgroundColor: '#F0FDF4', color: '#15803D' }} />
                     <Chip label={`Subtotal: ₹${editSubtotalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#F1F5F9', color: '#475569' }} />
                     {editDiscountVal > 0 && (
                       <Chip label={`Discount: -₹${editDiscountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#FEF2F2', color: '#DC2626' }} />
                     )}
                     {editPackingVal > 0 && (
-                      <Chip label={`Packing: +₹${editPackingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#EFF6FF', color: '#0B4DB7' }} />
+                      <Chip label={`Packing: +₹${editPackingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#F0FDF4', color: '#15803D' }} />
                     )}
                     {editTaxVal > 0 && (
                       <Chip label={`Tax: +₹${editTaxVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 700, backgroundColor: '#F0FDF4', color: '#166534' }} />
                     )}
-                    <Chip label={`Net Total: ₹${editFinalTotalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 900, backgroundColor: '#DBEAFE', color: '#1E40AF' }} />
+                    <Chip label={`Net Total: ₹${editFinalTotalAllocated.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`} sx={{ fontWeight: 900, backgroundColor: '#DCFCE7', color: '#1E40AF' }} />
                   </Box>
                 </Box>
 
@@ -2751,7 +2751,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
             disableElevation
             onClick={handleSaveEditPerforma}
             disabled={editLoading}
-            sx={{ backgroundColor: '#0B4DB7', textTransform: 'none', fontWeight: 700, px: 3 }}
+            sx={{ backgroundColor: '#15803D', textTransform: 'none', fontWeight: 700, px: 3 }}
           >
             {editLoading ? 'Saving...' : 'Save Changes'}
           </Button>

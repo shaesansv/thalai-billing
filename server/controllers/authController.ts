@@ -46,7 +46,7 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
     // If no admin exists in DB at all, auto seed and re-fetch
     if (!admin) {
       const totalAdmins = await Admin.countDocuments();
-      if (totalAdmins === 0 && (cleanUsername === 'admin' || cleanUsername === 'dheeksha')) {
+      if (totalAdmins === 0 && (cleanUsername === 'admin' || cleanUsername === 'thalai')) {
         admin = await Admin.create({
           username: cleanUsername,
           password: hashedPassword,

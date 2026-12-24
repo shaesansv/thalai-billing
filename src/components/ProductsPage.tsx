@@ -198,13 +198,13 @@ export const ProductsPage: FC = () => {
               fontWeight: 600,
               color: '#64748B',
               cursor: 'pointer',
-              '&:hover': { color: '#0B4DB7' },
+              '&:hover': { color: '#15803D' },
             }}
           >
             Product Master
           </Typography>
           <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
             {editingProduct ? 'Edit Product' : 'Add New Product'}
           </Typography>
         </Box>
@@ -339,7 +339,7 @@ export const ProductsPage: FC = () => {
         {/* Blue Header Banner */}
         <Box
           sx={{
-            backgroundColor: '#0B4DB7',
+            backgroundColor: '#15803D',
             px: { xs: 2, sm: 3 },
             py: 1.5,
             display: 'flex',
@@ -468,7 +468,7 @@ export const ProductsPage: FC = () => {
               startIcon={<AddRoundedIcon sx={{ fontSize: 18 }} />}
               sx={{
                 backgroundColor: '#FFFFFF',
-                color: '#0B4DB7',
+                color: '#15803D',
                 fontSize: '13px',
                 fontWeight: 700,
                 textTransform: 'none',
@@ -523,7 +523,7 @@ export const ProductsPage: FC = () => {
               {loading ? (
                 <TableRow>
                   <TableCell colSpan={8} align="center" sx={{ py: 6 }}>
-                    <CircularProgress size={32} sx={{ color: '#0B4DB7' }} />
+                    <CircularProgress size={32} sx={{ color: '#15803D' }} />
                   </TableCell>
                 </TableRow>
               ) : filteredProducts.length === 0 ? (
@@ -578,7 +578,7 @@ export const ProductsPage: FC = () => {
                                 border: '1px solid #E2E8F0',
                                 borderRadius: '6px',
                                 p: 0.7,
-                                '&:hover': { color: '#0B4DB7', backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
+                                '&:hover': { color: '#15803D', backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' },
                               }}
                             >
                               <ModeEditOutlineRoundedIcon sx={{ fontSize: 16 }} />

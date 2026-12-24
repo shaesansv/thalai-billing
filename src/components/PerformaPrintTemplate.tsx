@@ -137,7 +137,7 @@ export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ pe
 
   return (
     <div
-      className="dheeksha-performa-container"
+      className="thalai-performa-container"
       style={{
         width: '100%',
         maxWidth: '820px',
@@ -214,7 +214,7 @@ export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ pe
         <div>
           <div style={{ marginBottom: '6px' }}>
             <span style={{ color: '#64748B', fontWeight: 600 }}>Performa No: </span>
-            <span style={{ fontWeight: 800, color: '#0B4DB7', fontSize: '15px' }}>{performa.performaNumber}</span>
+            <span style={{ fontWeight: 800, color: '#15803D', fontSize: '15px' }}>{performa.performaNumber}</span>
           </div>
           <div style={{ marginBottom: '6px' }}>
             <span style={{ color: '#64748B', fontWeight: 600 }}>Date: </span>
@@ -317,7 +317,7 @@ export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ pe
                       <div style={{ fontSize: '10.5px', color: '#64748B' }}>Code: {item.productCode}</div>
                     )}
                   </td>
-                  <td style={{ padding: '7px 8px', color: '#0B4DB7', fontWeight: 600, border: '1px solid #CBD5E1', fontSize: '11.5px' }}>
+                  <td style={{ padding: '7px 8px', color: '#15803D', fontWeight: 600, border: '1px solid #CBD5E1', fontSize: '11.5px' }}>
                     {(item.companyName && item.companyName.trim()) || (item as any).productSnapshot?.companyName || performa.companyName || '-'}
                   </td>
                   <td style={{ padding: '7px 6px', textAlign: 'center', fontWeight: 800, color: '#0F172A', border: '1px solid #CBD5E1' }}>
@@ -389,10 +389,10 @@ export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ pe
               display: 'flex',
               justifyContent: 'space-between',
               paddingTop: '6px',
-              borderTop: '2px solid #0B4DB7',
+              borderTop: '2px solid #15803D',
               marginTop: '4px',
               fontSize: '13px',
-              color: '#0B4DB7',
+              color: '#15803D',
             }}
           >
             <span style={{ fontWeight: 800 }}>Total Value:</span>
@@ -424,7 +424,7 @@ export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ pe
                   <td style={{ padding: '4px 6px', textAlign: 'center', border: '1px solid #CBD5E1' }}>{bIdx + 1}</td>
                   <td style={{ padding: '4px 8px', fontWeight: 700, border: '1px solid #CBD5E1' }}>#{b.billNo}</td>
                   <td style={{ padding: '4px 8px', border: '1px solid #CBD5E1' }}>{b.date}</td>
-                  <td style={{ padding: '4px 8px', border: '1px solid #CBD5E1', color: '#0B4DB7' }}>{b.companyName || '-'}</td>
+                  <td style={{ padding: '4px 8px', border: '1px solid #CBD5E1', color: '#15803D' }}>{b.companyName || '-'}</td>
                   <td style={{ padding: '4px 6px', textAlign: 'center', border: '1px solid #CBD5E1' }}>{b.caseCount || '0'}</td>
                   <td style={{ padding: '4px 8px', textAlign: 'right', fontWeight: 700, border: '1px solid #CBD5E1' }}>₹ {formatCurrency(b.netTotal || parseFloat(b.total || b.amount || 0))}</td>
                 </tr>

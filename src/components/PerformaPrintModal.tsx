@@ -50,11 +50,11 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
             body * {
               visibility: hidden !important;
             }
-            .dheeksha-printable-performa,
-            .dheeksha-printable-performa * {
+            .thalai-printable-performa,
+            .thalai-printable-performa * {
               visibility: visible !important;
             }
-            .dheeksha-printable-performa {
+            .thalai-printable-performa {
               position: absolute !important;
               left: 0 !important;
               top: 0 !important;
@@ -65,7 +65,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
               -webkit-print-color-adjust: exact !important;
               print-color-adjust: exact !important;
             }
-            .dheeksha-no-print {
+            .thalai-no-print {
               display: none !important;
             }
             @page {
@@ -90,7 +90,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
         }}
       >
         <Box
-          className="dheeksha-no-print"
+          className="thalai-no-print"
           sx={{
             display: 'flex',
             alignItems: 'center',
@@ -175,7 +175,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
           }}
         >
           <Box
-            className="dheeksha-printable-performa"
+            className="thalai-printable-performa"
             sx={{
               backgroundColor: '#FFFFFF',
               boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
@@ -189,7 +189,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
         </DialogContent>
 
         <DialogActions
-          className="dheeksha-no-print"
+          className="thalai-no-print"
           sx={{
             px: 3,
             py: 1.5,
@@ -246,7 +246,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
               onClick={handleTriggerPrint}
               startIcon={<PrintOutlinedIcon sx={{ fontSize: '18px !important' }} />}
               sx={{
-                backgroundColor: '#0B4DB7',
+                backgroundColor: '#15803D',
                 color: '#FFFFFF',
                 fontSize: '13px',
                 fontWeight: 700,
@@ -255,7 +255,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
                 py: 0.8,
                 borderRadius: '6px',
                 '&:hover': {
-                  backgroundColor: '#083B8D',
+                  backgroundColor: '#166534',
                 },
               }}
             >
