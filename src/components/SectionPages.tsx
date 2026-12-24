@@ -826,7 +826,7 @@ export const SettingsPage: FC = () => {
       return raw
         ? JSON.parse(raw)
         : {
-            businessTitle: 'Dheeksha Trade',
+            businessTitle: 'Bala Harish Trade',
             defaultFinancialYear: '2026-2027',
             defaultRateType: 'Particular Rate',
             invoicePaperSize: 'A4',
@@ -837,7 +837,7 @@ export const SettingsPage: FC = () => {
           };
     } catch {
       return {
-        businessTitle: 'Dheeksha Trade',
+        businessTitle: 'Bala Harish Trade',
         defaultFinancialYear: '2026-2027',
         defaultRateType: 'Particular Rate',
         invoicePaperSize: 'A4',

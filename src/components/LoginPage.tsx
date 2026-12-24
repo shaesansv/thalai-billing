@@ -360,7 +360,7 @@ export const LoginPage: FC<LoginPageProps> = ({ onLoginSuccess }) => {
           }}
         >
           <Typography sx={{ fontSize: '12px', color: '#94A3B8', fontWeight: 500 }}>
-            Dheeksha Trade Billing & Management System
+            Bala Harish Trade Billing & Management System
           </Typography>
         </Box>
       </Paper>

@@ -177,7 +177,7 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
                 label="Company Name *"
                 value={formData.companyName}
                 onChange={handleChange('companyName')}
-                placeholder="e.g. Dheeksha Trade Pvt Ltd"
+                placeholder="e.g. Bala Harish Trade Pvt Ltd"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>

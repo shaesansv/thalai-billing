@@ -137,7 +137,7 @@ export const Navbar: FC<NavbarProps> = ({
             letterSpacing: '-0.01em',
           }}
         >
-          Dheeksha
+          Bala Harish
         </Typography>
       </Box>
 

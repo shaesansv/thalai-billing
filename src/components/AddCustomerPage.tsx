@@ -96,7 +96,7 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
             letterSpacing: '-0.01em',
           }}
         >
-          Enter the details below to register a new client profile into the Dheeksha platform.
+          Enter the details below to register a new client profile into the Bala Harish platform.
         </Typography>
       </Box>
 
