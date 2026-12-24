@@ -1,0 +1,230 @@
+import { useState } from 'react';
+import { ThemeProvider, CssBaseline, Box } from '@mui/material';
+import { theme } from './theme/theme';
+import { Navbar, type NavTab } from './components/Navbar';
+import { LoginPage } from './components/LoginPage';
+import { type ParticularSubTab } from './components/ParticularsPage';
+import {
+  MastersPage,
+  MASTER_SUB_SECTIONS,
+  type MasterSubSection,
+} from './components/MastersPage';
+import {
+  AccountsSectionPage,
+  GstSalesSectionPage,
+  GstReportsPage,
+  ReportsPage,
+  MaintenancePage,
+  SettingsPage,
+  type AccountsSubTab,
+  type GstSalesSubTab,
+} from './components/SectionPages';
+
+function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    return Boolean(localStorage.getItem('dheeksha_auth_token'));
+  });
+
+  const [activeTab, setActiveTab] = useState<NavTab>(() => {
+    const saved = localStorage.getItem('dheeksha_active_tab') as NavTab;
+    const validTabs: NavTab[] = [
+      'Masters',
+      'Accounts',
+      'GST Sales',
+      'GST Reports',
+      'Reports',
+      'Maintenance',
+      'Settings',
+    ];
+    return validTabs.includes(saved) ? saved : 'Masters';
+  });
+
+  const [masterSubSection, setMasterSubSection] = useState<MasterSubSection>(() => {
+    const saved = localStorage.getItem('dheeksha_master_sub') as MasterSubSection;
+    return MASTER_SUB_SECTIONS.includes(saved) ? saved : 'Company Details';
+  });
+
+  const [accountsSubTab, setAccountsSubTab] = useState<AccountsSubTab>(() => {
+    const saved = localStorage.getItem('dheeksha_accounts_sub') as AccountsSubTab;
+    const valid: AccountsSubTab[] = ['Customers', 'All Customers', 'Particulars'];
+    return valid.includes(saved) ? saved : 'Customers';
+  });
+
+  const [gstSalesSubTab, setGstSalesSubTab] = useState<GstSalesSubTab>(() => {
+    const saved = localStorage.getItem('dheeksha_gst_sales_sub') as GstSalesSubTab;
+    const valid: GstSalesSubTab[] = ['Performa', 'All Performa'];
+    return valid.includes(saved) ? saved : 'Performa';
+  });
+
+  const [companySubView, setCompanySubView] = useState<'list' | 'add'>(() => {
+    return (localStorage.getItem('dheeksha_company_subview') as 'list' | 'add') || 'list';
+  });
+
+  const [customerSubView, setCustomerSubView] = useState<'list' | 'add'>(() => {
+    return (localStorage.getItem('dheeksha_customer_subview') as 'list' | 'add') || 'list';
+  });
+
+  const [selectedCustomerName, setSelectedCustomerName] = useState<string>(() => {
+    return localStorage.getItem('dheeksha_active_customer') || '';
+  });
+
+  const [particularInitialSubTab, setParticularInitialSubTab] = useState<ParticularSubTab>(() => {
+    return (localStorage.getItem('dheeksha_particular_subtab') as ParticularSubTab) || 'Select Customer';
+  });
+
+  const handleLoginSuccess = () => {
+    setIsAuthenticated(true);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('dheeksha_auth_token');
+    localStorage.removeItem('dheeksha_auth_user');
+    localStorage.removeItem('dheeksha_active_tab');
+    localStorage.removeItem('dheeksha_master_sub');
+    localStorage.removeItem('dheeksha_accounts_sub');
+    localStorage.removeItem('dheeksha_gst_sales_sub');
+    localStorage.removeItem('dheeksha_company_subview');
+    localStorage.removeItem('dheeksha_customer_subview');
+    localStorage.removeItem('dheeksha_particular_subtab');
+    localStorage.removeItem('dheeksha_active_customer');
+    setIsAuthenticated(false);
+  };
+
+  const handleSelectTab = (tab: NavTab) => {
+    setActiveTab(tab);
+    localStorage.setItem('dheeksha_active_tab', tab);
+  };
+
+  const handleSelectMasterSubSection = (sub: MasterSubSection) => {
+    setMasterSubSection(sub);
+    localStorage.setItem('dheeksha_master_sub', sub);
+    if (sub === 'Company Details') {
+      setCompanySubView('list');
+      localStorage.setItem('dheeksha_company_subview', 'list');
+    }
+  };
+
+  const handleSelectAccountsSubTab = (sub: AccountsSubTab) => {
+    setAccountsSubTab(sub);
+    localStorage.setItem('dheeksha_accounts_sub', sub);
+    if (sub === 'Particulars') {
+      setSelectedCustomerName('');
+      localStorage.removeItem('dheeksha_active_customer');
+      setParticularInitialSubTab('Select Customer');
+      localStorage.setItem('dheeksha_particular_subtab', 'Select Customer');
+    }
+    if (sub === 'Customers') {
+      setCustomerSubView('list');
+      localStorage.setItem('dheeksha_customer_subview', 'list');
+    }
+  };
+
+  const handleSelectGstSalesSubTab = (sub: GstSalesSubTab) => {
+    setGstSalesSubTab(sub);
+    localStorage.setItem('dheeksha_gst_sales_sub', sub);
+    if (sub === 'Performa') {
+      setSelectedCustomerName('');
+      localStorage.removeItem('dheeksha_active_customer');
+    }
+  };
+
+  const handleSetCompanySubView = (view: 'list' | 'add') => {
+    setCompanySubView(view);
+    localStorage.setItem('dheeksha_company_subview', view);
+  };
+
+  const handleSetCustomerSubView = (view: 'list' | 'add') => {
+    setCustomerSubView(view);
+    localStorage.setItem('dheeksha_customer_subview', view);
+  };
+
+  const handleCustomerSelectedForParticular = (customerName: string, subTab?: ParticularSubTab) => {
+    setSelectedCustomerName(customerName);
+    localStorage.setItem('dheeksha_active_customer', customerName);
+    const targetSubTab = subTab || 'Account Details';
+    setParticularInitialSubTab(targetSubTab);
+    localStorage.setItem('dheeksha_particular_subtab', targetSubTab);
+    setActiveTab('Accounts');
+    localStorage.setItem('dheeksha_active_tab', 'Accounts');
+    setAccountsSubTab('Particulars');
+    localStorage.setItem('dheeksha_accounts_sub', 'Particulars');
+  };
+
+  if (!isAuthenticated) {
+    return (
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <LoginPage onLoginSuccess={handleLoginSuccess} />
+      </ThemeProvider>
+    );
+  }
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Box
+        sx={{
+          minHeight: '100vh',
+          backgroundColor: '#F8F9FD',
+          display: 'flex',
+          flexDirection: 'column',
+          width: '100%',
+        }}
+      >
+        <Navbar
+          activeTab={activeTab}
+          activeMasterSubSection={masterSubSection}
+          onSelectTab={handleSelectTab}
+          onSelectMasterSubSection={handleSelectMasterSubSection}
+          onNavigateDefault={() => {
+            handleSelectTab('Masters');
+            handleSelectMasterSubSection('Company Details');
+          }}
+          onLogout={handleLogout}
+        />
+
+        <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
+          {activeTab === 'Masters' && (
+            <MastersPage
+              activeSubSection={masterSubSection}
+              onSelectSubSection={handleSelectMasterSubSection}
+              companySubView={companySubView}
+              onSetCompanySubView={handleSetCompanySubView}
+            />
+          )}
+
+          {activeTab === 'Accounts' && (
+            <AccountsSectionPage
+              activeSubTab={accountsSubTab}
+              onSelectSubTab={handleSelectAccountsSubTab}
+              customerSubView={customerSubView}
+              onSetCustomerSubView={handleSetCustomerSubView}
+              selectedCustomerName={selectedCustomerName}
+              particularInitialSubTab={particularInitialSubTab}
+              onSelectCustomerForParticular={handleCustomerSelectedForParticular}
+            />
+          )}
+
+          {activeTab === 'GST Sales' && (
+            <GstSalesSectionPage
+              activeSubTab={gstSalesSubTab}
+              onSelectSubTab={handleSelectGstSalesSubTab}
+              selectedCustomerName={selectedCustomerName}
+              onSelectCustomerForBill={handleCustomerSelectedForParticular}
+            />
+          )}
+
+          {activeTab === 'GST Reports' && <GstReportsPage />}
+
+          {activeTab === 'Reports' && <ReportsPage />}
+
+          {activeTab === 'Maintenance' && <MaintenancePage />}
+
+          {activeTab === 'Settings' && <SettingsPage />}
+        </Box>
+      </Box>
+    </ThemeProvider>
+  );
+}
+
+export default App;

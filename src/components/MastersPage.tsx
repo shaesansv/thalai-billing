@@ -1,0 +1,1563 @@
+import { useState, type FC, type ReactNode } from 'react';
+import {
+  Box,
+  Typography,
+  Paper,
+  Button,
+  TextField,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  IconButton,
+  Grid,
+  MenuItem,
+  Switch,
+  FormControlLabel,
+} from '@mui/material';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
+import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
+import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
+import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
+import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
+import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
+import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
+import { CompaniesPage } from './CompaniesPage';
+import { AddCompanyPage } from './AddCompanyPage';
+import { ProductsPage } from './ProductsPage';
+import {
+  COMPACT_FORM_CONTAINER_SX,
+  COMPACT_FORM_PAPER_SX,
+  COMPACT_FIELD_SX,
+} from '../theme/formStyles';
+
+export type MasterSubSection =
+  | 'Company Details'
+  | 'Tax Master'
+  | 'Setup Details'
+  | 'Ledger Master'
+  | 'Product Master'
+  | 'Transport'
+  | 'Agent Master';
+
+export const MASTER_SUB_SECTIONS: MasterSubSection[] = [
+  'Company Details',
+  'Tax Master',
+  'Setup Details',
+  'Ledger Master',
+  'Product Master',
+  'Transport',
+  'Agent Master',
+];
+
+interface MastersPageProps {
+  activeSubSection: MasterSubSection;
+  onSelectSubSection: (sub: MasterSubSection) => void;
+  companySubView: 'list' | 'add';
+  onSetCompanySubView: (view: 'list' | 'add') => void;
+}
+
+const SUB_SECTION_ICONS: Record<MasterSubSection, ReactNode> = {
+  'Company Details': <BusinessRoundedIcon sx={{ fontSize: 18 }} />,
+  'Tax Master': <ReceiptLongRoundedIcon sx={{ fontSize: 18 }} />,
+  'Setup Details': <TuneRoundedIcon sx={{ fontSize: 18 }} />,
+  'Ledger Master': <AccountBalanceWalletRoundedIcon sx={{ fontSize: 18 }} />,
+  'Product Master': <Inventory2OutlinedIcon sx={{ fontSize: 18 }} />,
+  Transport: <LocalShippingOutlinedIcon sx={{ fontSize: 18 }} />,
+  'Agent Master': <SupportAgentRoundedIcon sx={{ fontSize: 18 }} />,
+};
+
+interface TaxItem {
+  id: string;
+  gstTaxRate: string;
+  cgst: string;
+  sgst: string;
+  igst: string;
+  taxDetails: string;
+  localSales: string;
+  interStateSales: string;
+}
+
+interface LedgerItem {
+  id: string;
+  accountName: string;
+  groupHead: string;
+  openingBalance: string;
+  balanceType: 'Debit' | 'Credit';
+  profitPercent: string;
+  gstPercent: string;
+  streetUnit: string;
+  addn1Factory: string;
+  addlAddr2: string;
+  place: string;
+  gstinNo: string;
+  aadharNo: string;
+  contactPerson: string;
+  transport: string;
+  mobileNo: string;
+  emailId: string;
+  stateName: string;
+  agentName: string;
+}
+
+interface TransportItem {
+  id: string;
+  transportId: string;
+  transport: string;
+  gstin: string;
+}
+
+interface AgentItem {
+  id: string;
+  agentName: string;
+  agentCode: string;
+  commissionPercent: string;
+  phone: string;
+  region: string;
+}
+
+const STORAGE_KEYS = {
+  tax: 'dheeksha_master_tax',
+  setup: 'dheeksha_master_setup',
+  ledger: 'dheeksha_master_ledger',
+  transport: 'dheeksha_master_transport',
+  agent: 'dheeksha_master_agent',
+};
+
+function loadStored<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const MastersPage: FC<MastersPageProps> = ({
+  activeSubSection,
+  onSelectSubSection,
+  companySubView,
+  onSetCompanySubView,
+}) => {
+  return (
+    <Box sx={{ width: '100%' }}>
+      {/* Masters Sub-Navigation Strip */}
+      <Box
+        sx={{
+          backgroundColor: '#FFFFFF',
+          borderBottom: '1px solid #E2E8F0',
+          px: { xs: 2, md: 4.5 },
+          py: 1.25,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          overflowX: 'auto',
+        }}
+      >
+        {MASTER_SUB_SECTIONS.map((sub) => {
+          const isActive = activeSubSection === sub;
+          return (
+            <Button
+              key={sub}
+              onClick={() => onSelectSubSection(sub)}
+              startIcon={SUB_SECTION_ICONS[sub]}
+              size="small"
+              sx={{
+                px: 1.75,
+                py: 0.85,
+                borderRadius: '8px',
+                whiteSpace: 'nowrap',
+                fontSize: '13.5px',
+                fontWeight: isActive ? 700 : 500,
+                color: isActive ? '#0B4DB7' : '#475569',
+                backgroundColor: isActive ? '#EFF6FF' : 'transparent',
+                border: isActive ? '1px solid #BFDBFE' : '1px solid transparent',
+                '&:hover': {
+                  backgroundColor: isActive ? '#EFF6FF' : '#F8FAFC',
+                  color: '#0B4DB7',
+                },
+              }}
+            >
+              {sub}
+            </Button>
+          );
+        })}
+      </Box>
+
+      {/* Sub-Section Content */}
+      {activeSubSection === 'Company Details' && (
+        <>
+          {companySubView === 'add' ? (
+            <AddCompanyPage
+              onCancel={() => onSetCompanySubView('list')}
+              onSubmitSuccess={() => onSetCompanySubView('list')}
+              onNavigateCompanies={() => onSetCompanySubView('list')}
+            />
+          ) : (
+            <CompaniesPage onAddCompany={() => onSetCompanySubView('add')} />
+          )}
+        </>
+      )}
+
+      {activeSubSection === 'Product Master' && <ProductsPage />}
+
+      {activeSubSection === 'Tax Master' && <TaxMasterView />}
+      {activeSubSection === 'Setup Details' && <SetupDetailsView />}
+      {activeSubSection === 'Ledger Master' && <LedgerMasterView />}
+      {activeSubSection === 'Transport' && <TransportMasterView />}
+      {activeSubSection === 'Agent Master' && <AgentMasterView />}
+    </Box>
+  );
+};
+
+/* -------------------- TAX MASTER -------------------- */
+const TaxMasterView: FC = () => {
+  const [items, setItems] = useState<TaxItem[]>(() =>
+    loadStored<TaxItem[]>(STORAGE_KEYS.tax, [
+      {
+        id: '1',
+        gstTaxRate: '5',
+        cgst: '2.5',
+        sgst: '2.5',
+        igst: '5',
+        taxDetails: 'GST 5% Slab',
+        localSales: 'Local GST 5% Sales',
+        interStateSales: 'IGST 5% Inter State Sales',
+      },
+      {
+        id: '2',
+        gstTaxRate: '12',
+        cgst: '6',
+        sgst: '6',
+        igst: '12',
+        taxDetails: 'GST 12% Slab',
+        localSales: 'Local GST 12% Sales',
+        interStateSales: 'IGST 12% Inter State Sales',
+      },
+      {
+        id: '3',
+        gstTaxRate: '18',
+        cgst: '9',
+        sgst: '9',
+        igst: '18',
+        taxDetails: 'GST 18% Slab',
+        localSales: 'Local GST 18% Sales',
+        interStateSales: 'IGST 18% Inter State Sales',
+      },
+      {
+        id: '4',
+        gstTaxRate: '28',
+        cgst: '14',
+        sgst: '14',
+        igst: '28',
+        taxDetails: 'GST 28% Slab',
+        localSales: 'Local GST 28% Sales',
+        interStateSales: 'IGST 28% Inter State Sales',
+      },
+    ])
+  );
+  const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<Omit<TaxItem, 'id'>>({
+    gstTaxRate: '',
+    cgst: '',
+    sgst: '',
+    igst: '',
+    taxDetails: '',
+    localSales: '',
+    interStateSales: '',
+  });
+
+  const saveAll = (next: TaxItem[]) => {
+    setItems(next);
+    localStorage.setItem(STORAGE_KEYS.tax, JSON.stringify(next));
+  };
+
+  const handleOpenAdd = () => {
+    setEditingId(null);
+    setForm({
+      gstTaxRate: '',
+      cgst: '',
+      sgst: '',
+      igst: '',
+      taxDetails: '',
+      localSales: '',
+      interStateSales: '',
+    });
+    setViewMode('form');
+  };
+
+  const handleEdit = (item: TaxItem) => {
+    setEditingId(item.id);
+    setForm({
+      gstTaxRate: item.gstTaxRate,
+      cgst: item.cgst,
+      sgst: item.sgst,
+      igst: item.igst,
+      taxDetails: item.taxDetails,
+      localSales: item.localSales,
+      interStateSales: item.interStateSales,
+    });
+    setViewMode('form');
+  };
+
+  const handleSave = () => {
+    if (!form.gstTaxRate.trim()) return;
+    if (editingId) {
+      saveAll(items.map((it) => (it.id === editingId ? { ...form, id: editingId } : it)));
+    } else {
+      saveAll([...items, { ...form, id: Date.now().toString() }]);
+    }
+    setViewMode('list');
+  };
+
+  const handleDelete = (id: string) => {
+    saveAll(items.filter((it) => it.id !== id));
+  };
+
+  if (viewMode === 'form') {
+    return (
+      <Box sx={COMPACT_FORM_CONTAINER_SX}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
+          <Typography
+            onClick={() => setViewMode('list')}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+          >
+            Tax Master
+          </Typography>
+          <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+            {editingId ? 'Edit Tax Master' : 'Add Tax Master'}
+          </Typography>
+        </Box>
+
+        <Paper elevation={0} sx={{ ...COMPACT_FORM_PAPER_SX, '& .MuiTextField-root': COMPACT_FIELD_SX }}>
+          <Typography variant="h2" sx={{ mb: 3 }}>
+            {editingId ? 'Edit Tax Master' : 'Add Tax Master'}
+          </Typography>
+
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                GST Tax Rate
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.gstTaxRate}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const num = parseFloat(val);
+                  const half = Number.isFinite(num) ? (num / 2).toString() : '';
+                  setForm({ ...form, gstTaxRate: val, cgst: half, sgst: half, igst: val });
+                }}
+                placeholder="e.g. 18"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                CGST%
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.cgst}
+                onChange={(e) => setForm({ ...form, cgst: e.target.value })}
+                placeholder="e.g. 9"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                SGST%
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.sgst}
+                onChange={(e) => setForm({ ...form, sgst: e.target.value })}
+                placeholder="e.g. 9"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                IGST%
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.igst}
+                onChange={(e) => setForm({ ...form, igst: e.target.value })}
+                placeholder="e.g. 18"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Tax Details
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.taxDetails}
+                onChange={(e) => setForm({ ...form, taxDetails: e.target.value })}
+                placeholder="e.g. GST 18% Standard Slab"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Local Sales
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.localSales}
+                onChange={(e) => setForm({ ...form, localSales: e.target.value })}
+                placeholder="e.g. Local GST 18% Sales Account"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Inter State Sales
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.interStateSales}
+                onChange={(e) => setForm({ ...form, interStateSales: e.target.value })}
+                placeholder="e.g. IGST 18% Inter State Sales Account"
+              />
+            </Grid>
+          </Grid>
+
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 4, pt: 3, borderTop: '1px solid #EEF2F6' }}>
+            <Button variant="outlined" onClick={() => setViewMode('list')}>
+              Cancel
+            </Button>
+            <Button variant="contained" onClick={handleSave}>
+              Save
+            </Button>
+          </Box>
+        </Paper>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ p: { xs: 2.5, md: 4.5 }, maxWidth: 1200, mx: 'auto' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Box>
+          <Typography variant="h2">Tax Master</Typography>
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            Configure GST Tax Rate, CGST%, SGST%, IGST%, Tax Details, Local Sales, and Inter State Sales.
+          </Typography>
+        </Box>
+        <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={handleOpenAdd}>
+          Add Tax
+        </Button>
+      </Box>
+
+      <TableContainer component={Paper} sx={{ borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
+        <Table>
+          <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 700 }}>GST Tax Rate</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>CGST%</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>SGST%</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>IGST%</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Tax Details</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Local Sales</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Inter State Sales</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {items.map((item) => (
+              <TableRow key={item.id} hover>
+                <TableCell sx={{ fontWeight: 600 }}>{item.gstTaxRate}%</TableCell>
+                <TableCell>{item.cgst}%</TableCell>
+                <TableCell>{item.sgst}%</TableCell>
+                <TableCell>{item.igst}%</TableCell>
+                <TableCell>{item.taxDetails || '-'}</TableCell>
+                <TableCell>{item.localSales || '-'}</TableCell>
+                <TableCell>{item.interStateSales || '-'}</TableCell>
+                <TableCell align="right">
+                  <IconButton size="small" onClick={() => handleEdit(item)} sx={{ color: '#0B4DB7' }}>
+                    <EditOutlinedIcon fontSize="small" />
+                  </IconButton>
+                  <IconButton size="small" onClick={() => handleDelete(item.id)} sx={{ color: '#DC2626' }}>
+                    <DeleteOutlineRoundedIcon fontSize="small" />
+                  </IconButton>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Box>
+  );
+};
+
+/* -------------------- SETUP DETAILS -------------------- */
+const SetupDetailsView: FC = () => {
+  const [setup, setSetup] = useState(() =>
+    loadStored(STORAGE_KEYS.setup, {
+      financialYear: '2026-2027',
+      invoicePrefix: 'DT/26-27/',
+      performaPrefix: 'PI/26-27/',
+      defaultState: 'Tamil Nadu',
+      defaultStateCode: '33',
+      enableEInvoice: false,
+      enableEWayBill: true,
+      roundOffInvoice: true,
+    })
+  );
+  const [savedNotice, setSavedNotice] = useState(false);
+
+  const handleSave = () => {
+    localStorage.setItem(STORAGE_KEYS.setup, JSON.stringify(setup));
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 2500);
+  };
+
+  return (
+    <Box sx={{ p: { xs: 2.5, md: 4.5 }, maxWidth: 960, mx: 'auto' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Box>
+          <Typography variant="h2">Setup Details</Typography>
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            Configure financial year, voucher numbering prefixes, and GST compliance defaults.
+          </Typography>
+        </Box>
+        <Button variant="contained" startIcon={<SaveRoundedIcon />} onClick={handleSave}>
+          Save Setup
+        </Button>
+      </Box>
+
+      {savedNotice && (
+        <Paper sx={{ p: 1.5, mb: 2.5, backgroundColor: '#ECFDF5', border: '1px solid #A7F3D0', boxShadow: 'none' }}>
+          <Typography sx={{ color: '#065F46', fontSize: '13.5px', fontWeight: 600 }}>
+            Setup details saved successfully.
+          </Typography>
+        </Paper>
+      )}
+
+      <Paper sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
+        <Grid container spacing={2.5}>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              fullWidth
+              label="Financial Year"
+              size="small"
+              value={setup.financialYear}
+              onChange={(e) => setSetup({ ...setup, financialYear: e.target.value })}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              fullWidth
+              label="GST Invoice Prefix"
+              size="small"
+              value={setup.invoicePrefix}
+              onChange={(e) => setSetup({ ...setup, invoicePrefix: e.target.value })}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <TextField
+              fullWidth
+              label="Performa Invoice Prefix"
+              size="small"
+              value={setup.performaPrefix}
+              onChange={(e) => setSetup({ ...setup, performaPrefix: e.target.value })}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <TextField
+              fullWidth
+              label="Default State"
+              size="small"
+              value={setup.defaultState}
+              onChange={(e) => setSetup({ ...setup, defaultState: e.target.value })}
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 2 }}>
+            <TextField
+              fullWidth
+              label="State Code"
+              size="small"
+              value={setup.defaultStateCode}
+              onChange={(e) => setSetup({ ...setup, defaultStateCode: e.target.value })}
+            />
+          </Grid>
+          <Grid size={{ xs: 12 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, pt: 1 }}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={setup.enableEInvoice}
+                    onChange={(e) => setSetup({ ...setup, enableEInvoice: e.target.checked })}
+                  />
+                }
+                label="Enable E-Invoice"
+              />
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={setup.enableEWayBill}
+                    onChange={(e) => setSetup({ ...setup, enableEWayBill: e.target.checked })}
+                  />
+                }
+                label="Enable E-Way Bill"
+              />
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={setup.roundOffInvoice}
+                    onChange={(e) => setSetup({ ...setup, roundOffInvoice: e.target.checked })}
+                  />
+                }
+                label="Auto Round-Off Invoice Total"
+              />
+            </Box>
+          </Grid>
+        </Grid>
+      </Paper>
+    </Box>
+  );
+};
+
+/* -------------------- LEDGER MASTER -------------------- */
+const GST_STATE_MAP: Record<string, string> = {
+  '01': 'Jammu and Kashmir - 01',
+  '02': 'Himachal Pradesh - 02',
+  '03': 'Punjab - 03',
+  '04': 'Chandigarh - 04',
+  '05': 'Uttarakhand - 05',
+  '06': 'Haryana - 06',
+  '07': 'Delhi - 07',
+  '08': 'Rajasthan - 08',
+  '09': 'Uttar Pradesh - 09',
+  '10': 'Bihar - 10',
+  '11': 'Sikkim - 11',
+  '12': 'Arunachal Pradesh - 12',
+  '13': 'Nagaland - 13',
+  '14': 'Manipur - 14',
+  '15': 'Mizoram - 15',
+  '16': 'Tripura - 16',
+  '17': 'Meghalaya - 17',
+  '18': 'Assam - 18',
+  '19': 'West Bengal - 19',
+  '20': 'Jharkhand - 20',
+  '21': 'Odisha - 21',
+  '22': 'Chhattisgarh - 22',
+  '23': 'Madhya Pradesh - 23',
+  '24': 'Gujarat - 24',
+  '25': 'Daman and Diu - 25',
+  '26': 'Dadra and Nagar Haveli - 26',
+  '27': 'Maharashtra - 27',
+  '28': 'Andhra Pradesh (Old) - 28',
+  '29': 'Karnataka - 29',
+  '30': 'Goa - 30',
+  '31': 'Lakshadweep - 31',
+  '32': 'Kerala - 32',
+  '33': 'Tamil Nadu - 33',
+  '34': 'Puducherry - 34',
+  '35': 'Andaman and Nicobar Islands - 35',
+  '36': 'Telangana - 36',
+  '37': 'Andhra Pradesh - 37',
+  '38': 'Ladakh - 38',
+};
+
+const GST_STATE_OPTIONS = Object.values(GST_STATE_MAP);
+
+const EMPTY_LEDGER_FORM: Omit<LedgerItem, 'id'> = {
+  accountName: '',
+  groupHead: '',
+  openingBalance: '0',
+  balanceType: 'Debit',
+  profitPercent: '',
+  gstPercent: '',
+  streetUnit: '',
+  addn1Factory: '',
+  addlAddr2: '',
+  place: '',
+  gstinNo: '',
+  aadharNo: '',
+  contactPerson: '',
+  transport: '',
+  mobileNo: '',
+  emailId: '',
+  stateName: 'Tamil Nadu - 33',
+  agentName: '',
+};
+
+const LedgerMasterView: FC = () => {
+  const [items, setItems] = useState<LedgerItem[]>(() =>
+    loadStored<LedgerItem[]>(STORAGE_KEYS.ledger, [])
+  );
+  const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<Omit<LedgerItem, 'id'>>(EMPTY_LEDGER_FORM);
+
+  const transportOptions = loadStored<string[]>(TRANSPORT_OPTIONS_KEY, [
+    'A1 Parcel Service',
+    'KPN Travels',
+    'ABT Parcel Service',
+    'MSS Parcel Service',
+  ]);
+  const agentRecords = loadStored<AgentItem[]>(STORAGE_KEYS.agent, []);
+  const agentOptions = agentRecords.map((a) => a.agentName).filter(Boolean);
+
+  const saveAll = (next: LedgerItem[]) => {
+    setItems(next);
+    localStorage.setItem(STORAGE_KEYS.ledger, JSON.stringify(next));
+  };
+
+  const handleSave = () => {
+    if (!form.accountName.trim()) return;
+    if (editingId) {
+      saveAll(items.map((it) => (it.id === editingId ? { ...form, id: editingId } : it)));
+    } else {
+      saveAll([...items, { ...form, id: Date.now().toString() }]);
+    }
+    setViewMode('list');
+  };
+
+  if (viewMode === 'form') {
+    return (
+      <Box sx={COMPACT_FORM_CONTAINER_SX}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
+          <Typography
+            onClick={() => setViewMode('list')}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+          >
+            Ledger Master
+          </Typography>
+          <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+            {editingId ? 'Edit Ledger' : 'Add Ledger'}
+          </Typography>
+        </Box>
+
+        <Paper elevation={0} sx={{ ...COMPACT_FORM_PAPER_SX, '& .MuiTextField-root': COMPACT_FIELD_SX }}>
+          <Typography variant="h2" sx={{ mb: 3 }}>
+            {editingId ? 'Edit Ledger' : 'Add Ledger'}
+          </Typography>
+
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                A/c Name
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.accountName}
+                onChange={(e) => setForm({ ...form, accountName: e.target.value })}
+                placeholder="Enter A/c Name"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Group Head
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.groupHead}
+                onChange={(e) => setForm({ ...form, groupHead: e.target.value })}
+                placeholder="e.g. Sundry Debtors / Sales Accounts"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Opening Balance
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1.5, maxWidth: '480px' }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  type="number"
+                  value={form.openingBalance}
+                  onChange={(e) => setForm({ ...form, openingBalance: e.target.value })}
+                  placeholder="0"
+                />
+                <TextField
+                  select
+                  size="small"
+                  sx={{ minWidth: 120 }}
+                  value={form.balanceType}
+                  onChange={(e) => setForm({ ...form, balanceType: e.target.value as 'Debit' | 'Credit' })}
+                >
+                  <MenuItem value="Debit">Debit</MenuItem>
+                  <MenuItem value="Credit">Credit</MenuItem>
+                </TextField>
+              </Box>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Profit %
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.profitPercent}
+                onChange={(e) => setForm({ ...form, profitPercent: e.target.value })}
+                placeholder="e.g. 10"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                GST%
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.gstPercent}
+                onChange={(e) => setForm({ ...form, gstPercent: e.target.value })}
+                placeholder="e.g. 18"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Street / Unit
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.streetUnit}
+                onChange={(e) => setForm({ ...form, streetUnit: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Addn1/Factory
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.addn1Factory}
+                onChange={(e) => setForm({ ...form, addn1Factory: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Addl. Addr. 2
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.addlAddr2}
+                onChange={(e) => setForm({ ...form, addlAddr2: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Place
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.place}
+                onChange={(e) => setForm({ ...form, place: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                GSTIN No.
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.gstinNo}
+                onChange={(e) => {
+                  const val = e.target.value.toUpperCase();
+                  const stateCode = val.trim().slice(0, 2);
+                  const matchedState = GST_STATE_MAP[stateCode];
+                  setForm((prev) => ({
+                    ...prev,
+                    gstinNo: val,
+                    stateName: matchedState || prev.stateName,
+                  }));
+                }}
+                placeholder="e.g. 22AF..."
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Aadhar No.
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.aadharNo}
+                onChange={(e) => setForm({ ...form, aadharNo: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Contact Person
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.contactPerson}
+                onChange={(e) => setForm({ ...form, contactPerson: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Transport
+              </Typography>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                value={form.transport}
+                onChange={(e) => setForm({ ...form, transport: e.target.value })}
+              >
+                <MenuItem value="">Select Transport</MenuItem>
+                {transportOptions.map((opt) => (
+                  <MenuItem key={opt} value={opt}>
+                    {opt}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Mobile No.
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.mobileNo}
+                onChange={(e) => setForm({ ...form, mobileNo: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Email ID
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                type="email"
+                value={form.emailId}
+                onChange={(e) => setForm({ ...form, emailId: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                State Name
+              </Typography>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                value={form.stateName}
+                onChange={(e) => setForm({ ...form, stateName: e.target.value })}
+              >
+                {GST_STATE_OPTIONS.map((st) => (
+                  <MenuItem key={st} value={st}>
+                    {st}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Agent Name
+              </Typography>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                value={form.agentName}
+                onChange={(e) => setForm({ ...form, agentName: e.target.value })}
+              >
+                <MenuItem value="">Select Agent</MenuItem>
+                {agentOptions.map((ag) => (
+                  <MenuItem key={ag} value={ag}>
+                    {ag}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+          </Grid>
+
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 4, pt: 3, borderTop: '1px solid #EEF2F6' }}>
+            <Button variant="outlined" onClick={() => setViewMode('list')}>
+              Cancel
+            </Button>
+            <Button variant="contained" onClick={handleSave}>
+              Save
+            </Button>
+          </Box>
+        </Paper>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ p: { xs: 2.5, md: 4.5 }, maxWidth: 1200, mx: 'auto' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Box>
+          <Typography variant="h2">Ledger Master</Typography>
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            Manage accounting ledgers, groups, GSTIN, transport, state, and agent details.
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          startIcon={<AddRoundedIcon />}
+          onClick={() => {
+            setEditingId(null);
+            setForm(EMPTY_LEDGER_FORM);
+            setViewMode('form');
+          }}
+        >
+          Add Ledger
+        </Button>
+      </Box>
+
+      <TableContainer component={Paper} sx={{ borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
+        <Table>
+          <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 700 }}>A/c Name</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Group Head</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Place</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>GSTIN No.</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Opening Balance</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {items.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 4, color: '#64748B' }}>
+                  No ledgers added yet. Click "Add Ledger" to create one.
+                </TableCell>
+              </TableRow>
+            ) : (
+              items.map((item) => (
+                <TableRow key={item.id} hover>
+                  <TableCell sx={{ fontWeight: 600 }}>{item.accountName}</TableCell>
+                  <TableCell>{item.groupHead || '-'}</TableCell>
+                  <TableCell>{item.place || '-'}</TableCell>
+                  <TableCell>{item.gstinNo || '-'}</TableCell>
+                  <TableCell>
+                    ₹{item.openingBalance || '0'} {item.balanceType}
+                  </TableCell>
+                  <TableCell align="right">
+                    <IconButton
+                      size="small"
+                      onClick={() => {
+                        setEditingId(item.id);
+                        const { id: _id, ...rest } = item;
+                        setForm({ ...EMPTY_LEDGER_FORM, ...rest });
+                        setViewMode('form');
+                      }}
+                      sx={{ color: '#0B4DB7' }}
+                    >
+                      <EditOutlinedIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      onClick={() => saveAll(items.filter((it) => it.id !== item.id))}
+                      sx={{ color: '#DC2626' }}
+                    >
+                      <DeleteOutlineRoundedIcon fontSize="small" />
+                    </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Box>
+  );
+};
+
+/* -------------------- TRANSPORT MASTER -------------------- */
+const TRANSPORT_OPTIONS_KEY = 'dheeksha_master_transport_options';
+
+const TransportMasterView: FC = () => {
+  const [items, setItems] = useState<TransportItem[]>(() =>
+    loadStored<TransportItem[]>(STORAGE_KEYS.transport, [])
+  );
+  const [transportOptions, setTransportOptions] = useState<string[]>(() =>
+    loadStored<string[]>(TRANSPORT_OPTIONS_KEY, [
+      'A1 Parcel Service',
+      'KPN Travels',
+      'ABT Parcel Service',
+      'MSS Parcel Service',
+    ])
+  );
+  const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<Omit<TransportItem, 'id'>>({
+    transportId: '',
+    transport: '',
+    gstin: '',
+  });
+  const [newTransportInput, setNewTransportInput] = useState('');
+  const [addingNewTransport, setAddingNewTransport] = useState(false);
+
+  const saveAll = (next: TransportItem[]) => {
+    setItems(next);
+    localStorage.setItem(STORAGE_KEYS.transport, JSON.stringify(next));
+  };
+
+  const handleAddTransportOption = () => {
+    const trimmed = newTransportInput.trim();
+    if (!trimmed) return;
+    if (!transportOptions.includes(trimmed)) {
+      const nextOpts = [...transportOptions, trimmed];
+      setTransportOptions(nextOpts);
+      localStorage.setItem(TRANSPORT_OPTIONS_KEY, JSON.stringify(nextOpts));
+    }
+    setForm((prev) => ({ ...prev, transport: trimmed }));
+    setNewTransportInput('');
+    setAddingNewTransport(false);
+  };
+
+  const handleDeleteTransportOption = (optToDelete: string) => {
+    const nextOpts = transportOptions.filter((opt) => opt !== optToDelete);
+    setTransportOptions(nextOpts);
+    localStorage.setItem(TRANSPORT_OPTIONS_KEY, JSON.stringify(nextOpts));
+    if (form.transport === optToDelete) {
+      setForm((prev) => ({ ...prev, transport: nextOpts[0] || '' }));
+    }
+  };
+
+  const handleSave = () => {
+    if (!form.transportId.trim() || !form.transport.trim()) return;
+    if (editingId) {
+      saveAll(items.map((it) => (it.id === editingId ? { ...form, id: editingId } : it)));
+    } else {
+      saveAll([...items, { ...form, id: Date.now().toString() }]);
+    }
+    setViewMode('list');
+  };
+
+  if (viewMode === 'form') {
+    return (
+      <Box sx={COMPACT_FORM_CONTAINER_SX}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
+          <Typography
+            onClick={() => setViewMode('list')}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+          >
+            Transport Master
+          </Typography>
+          <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+            {editingId ? 'Edit Transport' : 'Add Transport'}
+          </Typography>
+        </Box>
+
+        <Paper elevation={0} sx={{ ...COMPACT_FORM_PAPER_SX, '& .MuiTextField-root': COMPACT_FIELD_SX }}>
+          <Typography variant="h2" sx={{ mb: 3 }}>
+            {editingId ? 'Edit Transport' : 'Add Transport'}
+          </Typography>
+
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Transport ID
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.transportId}
+                onChange={(e) => setForm({ ...form, transportId: e.target.value })}
+                placeholder="e.g. TR-001"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                GSTIN
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.gstin}
+                onChange={(e) => setForm({ ...form, gstin: e.target.value })}
+                placeholder="e.g. 33AABCT1234F1Z5"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Transport
+              </Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxWidth: '480px' }}>
+                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    value={form.transport}
+                    onChange={(e) => setForm({ ...form, transport: e.target.value })}
+                    slotProps={{
+                      select: {
+                        renderValue: (selected) => (selected as string) || 'Select Transport',
+                      },
+                    }}
+                  >
+                    {transportOptions.map((opt) => (
+                      <MenuItem
+                        key={opt}
+                        value={opt}
+                        sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}
+                      >
+                        <span>{opt}</span>
+                        <IconButton
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleDeleteTransportOption(opt);
+                          }}
+                          sx={{ color: '#DC2626', p: 0.3 }}
+                        >
+                          <DeleteOutlineRoundedIcon fontSize="small" />
+                        </IconButton>
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    sx={{ whiteSpace: 'nowrap', height: '38px' }}
+                    onClick={() => setAddingNewTransport((prev) => !prev)}
+                  >
+                    + New
+                  </Button>
+                </Box>
+                {addingNewTransport && (
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      placeholder="Enter new transport name"
+                      value={newTransportInput}
+                      onChange={(e) => setNewTransportInput(e.target.value)}
+                    />
+                    <Button variant="contained" size="small" onClick={handleAddTransportOption}>
+                      Add
+                    </Button>
+                  </Box>
+                )}
+              </Box>
+            </Grid>
+          </Grid>
+
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 4, pt: 3, borderTop: '1px solid #EEF2F6' }}>
+            <Button variant="outlined" onClick={() => setViewMode('list')}>
+              Cancel
+            </Button>
+            <Button variant="contained" onClick={handleSave}>
+              Save
+            </Button>
+          </Box>
+        </Paper>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ p: { xs: 2.5, md: 4.5 }, maxWidth: 1200, mx: 'auto' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Box>
+          <Typography variant="h2">Transport Master</Typography>
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            Manage Transport ID, Transport selection (with add new transport), and GSTIN.
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          startIcon={<AddRoundedIcon />}
+          onClick={() => {
+            setEditingId(null);
+            setForm({ transportId: '', transport: transportOptions[0] || '', gstin: '' });
+            setAddingNewTransport(false);
+            setNewTransportInput('');
+            setViewMode('form');
+          }}
+        >
+          Add Transport
+        </Button>
+      </Box>
+
+      <TableContainer component={Paper} sx={{ borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
+        <Table>
+          <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 700 }}>Transport ID</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Transport</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>GSTIN</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {items.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={4} align="center" sx={{ py: 4, color: '#64748B' }}>
+                  No transport records added yet. Click "Add Transport" to create one.
+                </TableCell>
+              </TableRow>
+            ) : (
+              items.map((item) => (
+                <TableRow key={item.id} hover>
+                  <TableCell sx={{ fontWeight: 600 }}>{item.transportId}</TableCell>
+                  <TableCell>{item.transport}</TableCell>
+                  <TableCell>{item.gstin || '-'}</TableCell>
+                  <TableCell align="right">
+                    <IconButton
+                      size="small"
+                      onClick={() => {
+                        setEditingId(item.id);
+                        setForm({
+                          transportId: item.transportId,
+                          transport: item.transport,
+                          gstin: item.gstin,
+                        });
+                        setAddingNewTransport(false);
+                        setNewTransportInput('');
+                        setViewMode('form');
+                      }}
+                      sx={{ color: '#0B4DB7' }}
+                    >
+                      <EditOutlinedIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      onClick={() => saveAll(items.filter((it) => it.id !== item.id))}
+                      sx={{ color: '#DC2626' }}
+                    >
+                      <DeleteOutlineRoundedIcon fontSize="small" />
+                    </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Box>
+  );
+};
+
+/* -------------------- AGENT MASTER -------------------- */
+const AgentMasterView: FC = () => {
+  const [items, setItems] = useState<AgentItem[]>(() =>
+    loadStored<AgentItem[]>(STORAGE_KEYS.agent, [])
+  );
+  const [viewMode, setViewMode] = useState<'list' | 'form'>('list');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<Omit<AgentItem, 'id'>>({
+    agentName: '',
+    agentCode: '',
+    commissionPercent: '',
+    phone: '',
+    region: '',
+  });
+
+  const saveAll = (next: AgentItem[]) => {
+    setItems(next);
+    localStorage.setItem(STORAGE_KEYS.agent, JSON.stringify(next));
+  };
+
+  const handleSave = () => {
+    if (!form.agentName.trim()) return;
+    if (editingId) {
+      saveAll(items.map((it) => (it.id === editingId ? { ...form, id: editingId } : it)));
+    } else {
+      saveAll([...items, { ...form, id: Date.now().toString() }]);
+    }
+    setViewMode('list');
+  };
+
+  if (viewMode === 'form') {
+    return (
+      <Box sx={COMPACT_FORM_CONTAINER_SX}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
+          <Typography
+            onClick={() => setViewMode('list')}
+            sx={{ fontSize: '13.5px', fontWeight: 600, color: '#64748B', cursor: 'pointer', '&:hover': { color: '#0B4DB7' } }}
+          >
+            Agent Master
+          </Typography>
+          <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
+          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0B4DB7' }}>
+            {editingId ? 'Edit Agent' : 'Add Agent'}
+          </Typography>
+        </Box>
+
+        <Paper elevation={0} sx={{ ...COMPACT_FORM_PAPER_SX, '& .MuiTextField-root': COMPACT_FIELD_SX }}>
+          <Typography variant="h2" sx={{ mb: 3 }}>
+            {editingId ? 'Edit Agent' : 'Add Agent'}
+          </Typography>
+
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Agent Name
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.agentName}
+                onChange={(e) => setForm({ ...form, agentName: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Agent Code
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.agentCode}
+                onChange={(e) => setForm({ ...form, agentCode: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Commission %
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                type="number"
+                value={form.commissionPercent}
+                onChange={(e) => setForm({ ...form, commissionPercent: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Phone
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Area / Region
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.region}
+                onChange={(e) => setForm({ ...form, region: e.target.value })}
+              />
+            </Grid>
+          </Grid>
+
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 4, pt: 3, borderTop: '1px solid #EEF2F6' }}>
+            <Button variant="outlined" onClick={() => setViewMode('list')}>
+              Cancel
+            </Button>
+            <Button variant="contained" onClick={handleSave}>
+              Save
+            </Button>
+          </Box>
+        </Paper>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ p: { xs: 2.5, md: 4.5 }, maxWidth: 1200, mx: 'auto' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Box>
+          <Typography variant="h2">Agent Master</Typography>
+          <Typography variant="body2" sx={{ mt: 0.5 }}>
+            Manage sales agents, commission percentages, and assigned regions.
+          </Typography>
+        </Box>
+        <Button
+          variant="contained"
+          startIcon={<AddRoundedIcon />}
+          onClick={() => {
+            setEditingId(null);
+            setForm({ agentName: '', agentCode: '', commissionPercent: '', phone: '', region: '' });
+            setViewMode('form');
+          }}
+        >
+          Add Agent
+        </Button>
+      </Box>
+
+      <TableContainer component={Paper} sx={{ borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
+        <Table>
+          <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
+            <TableRow>
+              <TableCell sx={{ fontWeight: 700 }}>Agent Name</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Agent Code</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Commission %</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Phone</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Area / Region</TableCell>
+              <TableCell align="right" sx={{ fontWeight: 700 }}>Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {items.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 4, color: '#64748B' }}>
+                  No agents added yet. Click "Add Agent" to create one.
+                </TableCell>
+              </TableRow>
+            ) : (
+              items.map((item) => (
+                <TableRow key={item.id} hover>
+                  <TableCell sx={{ fontWeight: 600 }}>{item.agentName}</TableCell>
+                  <TableCell>{item.agentCode || '-'}</TableCell>
+                  <TableCell>{item.commissionPercent ? `${item.commissionPercent}%` : '-'}</TableCell>
+                  <TableCell>{item.phone || '-'}</TableCell>
+                  <TableCell>{item.region || '-'}</TableCell>
+                  <TableCell align="right">
+                    <IconButton
+                      size="small"
+                      onClick={() => {
+                        setEditingId(item.id);
+                        setForm({
+                          agentName: item.agentName,
+                          agentCode: item.agentCode,
+                          commissionPercent: item.commissionPercent,
+                          phone: item.phone,
+                          region: item.region,
+                        });
+                        setViewMode('form');
+                      }}
+                      sx={{ color: '#0B4DB7' }}
+                    >
+                      <EditOutlinedIcon fontSize="small" />
+                    </IconButton>
+                    <IconButton
+                      size="small"
+                      onClick={() => saveAll(items.filter((it) => it.id !== item.id))}
+                      sx={{ color: '#DC2626' }}
+                    >
+                      <DeleteOutlineRoundedIcon fontSize="small" />
+                    </IconButton>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Box>
+  );
+};

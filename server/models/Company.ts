@@ -1,0 +1,62 @@
+import mongoose, { Schema, Document } from 'mongoose';
+
+export interface ICompany extends Document {
+  slNo?: string;
+  name: string;
+  avatarLetter?: string;
+  avatarBg?: string;
+  avatarColor?: string;
+  address: string;
+  street?: string;
+  additionalAddress?: string;
+  place?: string;
+  gstin: string;
+  accountYear?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  mobileNo?: string;
+  signature?: string;
+  panNo?: string;
+  phoneNos?: string;
+  companyPicture?: string;
+  emailId?: string;
+  web?: string;
+  companyType?: string;
+  bankName?: string;
+  bankAccountNo?: string;
+  ifsc?: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const CompanySchema: Schema = new Schema(
+  {
+    slNo: { type: String, trim: true },
+    name: { type: String, required: true, trim: true },
+    avatarLetter: { type: String, trim: true },
+    avatarBg: { type: String, default: '#DBEAFE' },
+    avatarColor: { type: String, default: '#0B4DB7' },
+    address: { type: String, required: true, trim: true },
+    street: { type: String, trim: true, default: '' },
+    additionalAddress: { type: String, trim: true, default: '' },
+    place: { type: String, trim: true, default: '' },
+    gstin: { type: String, required: true, trim: true },
+    accountYear: { type: String, trim: true, default: '' },
+    dateFrom: { type: String, trim: true, default: '' },
+    dateTo: { type: String, trim: true, default: '' },
+    mobileNo: { type: String, trim: true, default: '' },
+    signature: { type: String, default: '' },
+    panNo: { type: String, trim: true, default: '' },
+    phoneNos: { type: String, trim: true, default: '' },
+    companyPicture: { type: String, default: '' },
+    emailId: { type: String, trim: true, default: '' },
+    web: { type: String, trim: true, default: '' },
+    companyType: { type: String, trim: true, default: '' },
+    bankName: { type: String, trim: true, default: '' },
+    bankAccountNo: { type: String, trim: true, default: '' },
+    ifsc: { type: String, trim: true, default: '' },
+  },
+  { timestamps: true }
+);
+
+export const Company = mongoose.model<ICompany>('Company', CompanySchema);
