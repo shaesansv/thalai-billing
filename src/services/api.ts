@@ -102,6 +102,11 @@ export const ProductsApi = {
   getAll: () => request<any[]>('/products'),
   getById: (id: string) => request<any>(`/products/${id}`),
   create: (data: any) => request<any>('/products', { method: 'POST', body: JSON.stringify(data) }),
+  bulkCreate: (products: any[]) =>
+    request<{ insertedCount: number; skippedCount: number; products: any[] }>('/products/bulk', {
+      method: 'POST',
+      body: JSON.stringify({ products }),
+    }),
   update: (id: string, data: any) => request<any>(`/products/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request<any>(`/products/${id}`, { method: 'DELETE' }),
 };

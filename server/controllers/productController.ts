@@ -32,6 +32,69 @@ export const createProduct = async (req: Request, res: Response, next: NextFunct
   }
 };
 
+export const bulkCreateProducts = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const items = Array.isArray(req.body?.products) ? req.body.products : [];
+    if (items.length === 0) {
+      res.status(400).json({ success: false, error: 'Please provide a non-empty products array' });
+      return;
+    }
+
+    const lastProduct = await Product.findOne().sort({ slNo: -1 }).select('slNo').lean();
+    let nextSlNo = (lastProduct?.slNo || 0) + 1;
+
+    const docsToInsert: Array<Record<string, unknown>> = [];
+    let skippedCount = 0;
+
+    for (const raw of items) {
+      const name = String(raw?.name ?? '').trim();
+      if (!name) {
+        skippedCount += 1;
+        continue;
+      }
+
+      const slNo = Number(raw?.slNo) > 0 ? Number(raw.slNo) : nextSlNo++;
+      const productId = String(raw?.productId ?? raw?.code ?? slNo).trim();
+      const particularRate = Number(raw?.particularRate ?? raw?.rate) || 0;
+      const billRate = Number(raw?.billRate) || 0;
+      const per = String(raw?.per ?? raw?.pktUnit ?? '').trim();
+      const rateUm = String(raw?.rateUm || 'BOX').trim().toUpperCase() || 'BOX';
+
+      docsToInsert.push({
+        slNo,
+        productId,
+        code: productId,
+        name,
+        group: String(raw?.group || 'NA').trim() || 'NA',
+        caseContents: String(raw?.caseContents ?? '').trim(),
+        particularRate,
+        billRate,
+        rate: particularRate || billRate,
+        per,
+        pktUnit: per || '1',
+        rateUm,
+      });
+    }
+
+    if (docsToInsert.length === 0) {
+      res.status(400).json({ success: false, error: 'No valid products found (product name is required)' });
+      return;
+    }
+
+    const created = await Product.insertMany(docsToInsert);
+    res.status(201).json({
+      success: true,
+      data: {
+        insertedCount: created.length,
+        skippedCount,
+        products: created,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const updateProduct = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const product = await Product.findByIdAndUpdate(req.params.id, req.body, {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type FC } from 'react';
+import { useState, useEffect, useMemo, useRef, type FC, type ChangeEvent } from 'react';
 import {
   Box,
   Typography,
@@ -17,6 +17,12 @@ import {
   InputBase,
   Grid,
   MenuItem,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Alert,
+  Chip,
 } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
@@ -24,6 +30,9 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ModeEditOutlineRoundedIcon from '@mui/icons-material/ModeEditOutlineRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
+import UploadFileRoundedIcon from '@mui/icons-material/UploadFileRounded';
+import DownloadRoundedIcon from '@mui/icons-material/DownloadRounded';
+import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import { ProductsApi } from '../services/api';
 import { printProductsListDirectly } from '../utils/printUtils';
 import {
@@ -51,6 +60,87 @@ export interface ProductItem {
 
 const RATE_UM_OPTIONS = ['BOX', 'PCS', 'PKT', 'CASE', 'NOS', 'KG', 'SET'];
 
+interface BulkProductRow {
+  productId: string;
+  name: string;
+  caseContents: string;
+  particularRate: number;
+  billRate: number;
+  per: string;
+  rateUm: string;
+}
+
+const parseCsvLine = (line: string): string[] => {
+  const result: string[] = [];
+  let current = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        current += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+};
+
+const parseProductsCsv = (csvText: string): BulkProductRow[] => {
+  const lines = csvText
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length < 2) return [];
+
+  const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+  const findIdx = (candidates: string[]) => headers.findIndex((h) => candidates.includes(h));
+
+  const idxProductId = findIdx(['productid', 'id', 'code', 'slno']);
+  const idxName = findIdx(['name', 'productname', 'itemname', 'product']);
+  const idxCase = findIdx(['casecontents', 'case', 'contents', 'casecontent']);
+  const idxPRate = findIdx(['particularrate', 'prate', 'rate']);
+  const idxBRate = findIdx(['billrate', 'brate']);
+  const idxPer = findIdx(['per', 'pktunit', 'qtyper']);
+  const idxUm = findIdx(['rateum', 'um', 'unit', 'uom']);
+
+  const rows: BulkProductRow[] = [];
+  for (let i = 1; i < lines.length; i += 1) {
+    const cols = parseCsvLine(lines[i]);
+    if (cols.every((c) => !c)) continue;
+
+    const name = idxName >= 0 ? cols[idxName] || '' : cols[1] || cols[0] || '';
+    const productId = idxProductId >= 0 ? cols[idxProductId] || '' : '';
+    const caseContents = idxCase >= 0 ? cols[idxCase] || '' : '';
+    const particularRate = parseFloat(idxPRate >= 0 ? cols[idxPRate] || '0' : '0') || 0;
+    const billRate = parseFloat(idxBRate >= 0 ? cols[idxBRate] || '0' : '0') || 0;
+    const per = idxPer >= 0 ? cols[idxPer] || '' : '';
+    const rateUmRaw = (idxUm >= 0 ? cols[idxUm] || 'BOX' : 'BOX').toUpperCase();
+
+    rows.push({
+      productId,
+      name,
+      caseContents,
+      particularRate,
+      billRate,
+      per,
+      rateUm: rateUmRaw || 'BOX',
+    });
+  }
+  return rows;
+};
+
 const EMPTY_PRODUCT_FORM = {
   productId: '',
   name: '',
@@ -71,6 +161,14 @@ export const ProductsPage: FC = () => {
   const [editingProduct, setEditingProduct] = useState<ProductItem | null>(null);
   const [formData, setFormData] = useState(EMPTY_PRODUCT_FORM);
   const [saving, setSaving] = useState(false);
+
+  // Bulk Upload Modal State
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
+  const [bulkRows, setBulkRows] = useState<BulkProductRow[]>([]);
+  const [bulkFileName, setBulkFileName] = useState('');
+  const [bulkError, setBulkError] = useState('');
+  const [bulkUploading, setBulkUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const fetchProducts = async () => {
     try {
@@ -184,6 +282,82 @@ export const ProductsPage: FC = () => {
     } catch (err) {
       console.error('Failed to delete product:', err);
       alert('Error deleting product');
+    }
+  };
+
+  const handleOpenBulkModal = () => {
+    setBulkRows([]);
+    setBulkFileName('');
+    setBulkError('');
+    setBulkModalOpen(true);
+  };
+
+  const handleDownloadTemplate = () => {
+    const csvContent = [
+      'Product ID,Name,Case Contents,Particular Rate,Bill Rate,Per,Rate UM',
+      '1,"4"" Lakshmi",100,2200,2000,20,BOX',
+      '2,Cotton Shirt Fabric 40s,50,1500,1450,10,PCS',
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'product-bulk-template.csv';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setBulkError('');
+    setBulkFileName(file.name);
+
+    try {
+      const text = await file.text();
+      const parsed = parseProductsCsv(text);
+      if (parsed.length === 0) {
+        setBulkRows([]);
+        setBulkError('No valid rows found in CSV. Please use the sample template format.');
+        return;
+      }
+      setBulkRows(parsed);
+    } catch (err) {
+      console.error('Failed to read CSV:', err);
+      setBulkRows([]);
+      setBulkError('Could not read the selected file.');
+    }
+  };
+
+  const validBulkRows = useMemo(() => bulkRows.filter((r) => r.name.trim().length > 0), [bulkRows]);
+
+  const handleBulkUploadSubmit = async () => {
+    if (validBulkRows.length === 0) {
+      setBulkError('Please select a CSV file with at least one valid product name.');
+      return;
+    }
+
+    try {
+      setBulkUploading(true);
+      setBulkError('');
+      const result = await ProductsApi.bulkCreate(validBulkRows);
+      setBulkModalOpen(false);
+      await fetchProducts();
+      alert(
+        `Bulk upload complete: ${result.insertedCount} product(s) added${
+          result.skippedCount ? `, ${result.skippedCount} skipped` : ''
+        }.`
+      );
+    } catch (err: any) {
+      console.error('Bulk upload failed:', err);
+      setBulkError(err?.message || 'Failed to upload products.');
+    } finally {
+      setBulkUploading(false);
     }
   };
 
@@ -480,6 +654,31 @@ export const ProductsPage: FC = () => {
               Print List ({filteredProducts.length})
             </Button>
 
+            {/* Bulk Upload Button */}
+            <Button
+              variant="contained"
+              disableElevation
+              onClick={handleOpenBulkModal}
+              startIcon={<UploadFileRoundedIcon sx={{ fontSize: 18 }} />}
+              sx={{
+                backgroundColor: 'rgba(255, 255, 255, 0.15)',
+                color: '#FFFFFF',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+                fontSize: '13px',
+                fontWeight: 700,
+                textTransform: 'none',
+                px: 1.8,
+                height: '36px',
+                borderRadius: '6px',
+                whiteSpace: 'nowrap',
+                '&:hover': {
+                  backgroundColor: 'rgba(255, 255, 255, 0.25)',
+                },
+              }}
+            >
+              Bulk Upload
+            </Button>
+
             {/* Add Product Button */}
             <Button
               variant="contained"
@@ -630,6 +829,166 @@ export const ProductsPage: FC = () => {
           </Table>
         </TableContainer>
       </Paper>
+
+      {/* Bulk Upload Dialog */}
+      <Dialog
+        open={bulkModalOpen}
+        onClose={() => !bulkUploading && setBulkModalOpen(false)}
+        maxWidth="md"
+        fullWidth
+      >
+        <DialogTitle
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            borderBottom: '1px solid #E2E8F0',
+            pb: 1.5,
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <UploadFileRoundedIcon sx={{ color: '#0D9488' }} />
+            <Typography sx={{ fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>
+              Bulk Upload Products (CSV)
+            </Typography>
+          </Box>
+          <IconButton
+            size="small"
+            onClick={() => !bulkUploading && setBulkModalOpen(false)}
+            sx={{ color: '#64748B' }}
+          >
+            <CloseRoundedIcon fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+
+        <DialogContent sx={{ pt: 2.5 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 1.5,
+              p: 2,
+              mb: 2,
+              borderRadius: '10px',
+              backgroundColor: '#F0FDFA',
+              border: '1px solid #CCFBF1',
+            }}
+          >
+            <Box>
+              <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0F766E' }}>
+                Upload a CSV file with product details
+              </Typography>
+              <Typography sx={{ fontSize: '12px', color: '#475569' }}>
+                Columns: Product ID, Name, Case Contents, Particular Rate, Bill Rate, Per, Rate UM
+              </Typography>
+            </Box>
+
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<DownloadRoundedIcon />}
+                onClick={handleDownloadTemplate}
+              >
+                Sample CSV
+              </Button>
+              <Button
+                variant="contained"
+                size="small"
+                startIcon={<UploadFileRoundedIcon />}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                Choose CSV File
+              </Button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                hidden
+                onChange={handleBulkFileChange}
+              />
+            </Box>
+          </Box>
+
+          {bulkFileName && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
+              <Chip
+                label={bulkFileName}
+                size="small"
+                sx={{ backgroundColor: '#F1F5F9', color: '#0F172A', fontWeight: 600 }}
+              />
+              <Chip
+                label={`${validBulkRows.length} valid / ${bulkRows.length} total rows`}
+                size="small"
+                color={validBulkRows.length > 0 ? 'primary' : 'default'}
+              />
+            </Box>
+          )}
+
+          {bulkError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {bulkError}
+            </Alert>
+          )}
+
+          {bulkRows.length > 0 && (
+            <TableContainer component={Paper} variant="outlined" sx={{ maxHeight: 300 }}>
+              <Table size="small" stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Product ID</TableCell>
+                    <TableCell>Name</TableCell>
+                    <TableCell>Case Contents</TableCell>
+                    <TableCell align="right">Particular Rate</TableCell>
+                    <TableCell align="right">Bill Rate</TableCell>
+                    <TableCell>Per</TableCell>
+                    <TableCell>Rate UM</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {bulkRows.slice(0, 100).map((row, idx) => (
+                    <TableRow
+                      key={`${row.productId}-${idx}`}
+                      sx={{
+                        backgroundColor: row.name.trim() ? 'inherit' : '#FEF2F2',
+                      }}
+                    >
+                      <TableCell>{row.productId || 'Auto'}</TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: row.name.trim() ? '#0F172A' : '#DC2626' }}>
+                        {row.name || '(Missing Name - skipped)'}
+                      </TableCell>
+                      <TableCell>{row.caseContents || '-'}</TableCell>
+                      <TableCell align="right">{row.particularRate}</TableCell>
+                      <TableCell align="right">{row.billRate}</TableCell>
+                      <TableCell>{row.per || '-'}</TableCell>
+                      <TableCell>{row.rateUm}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid #E2E8F0' }}>
+          <Button
+            variant="outlined"
+            onClick={() => setBulkModalOpen(false)}
+            disabled={bulkUploading}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            onClick={handleBulkUploadSubmit}
+            disabled={bulkUploading || validBulkRows.length === 0}
+          >
+            {bulkUploading ? 'Uploading...' : `Upload ${validBulkRows.length} Products`}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };
