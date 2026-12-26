@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Thalai Trade VPS Deployment / Update Script
+# Thalai Billing VPS Deployment / Update Script
+# Target: https://thalai-billing.gemshine.tech (Backend Port: 5039)
 # Usage on VPS: bash deploy.sh
 # ==============================================================================
 
@@ -20,5 +21,6 @@ npm run build:all
 
 echo "🔄 [5/5] Reloading PM2 backend service..."
 pm2 reload ecosystem.config.cjs || pm2 start ecosystem.config.cjs
+pm2 save
 
-echo "✅ Deployment completed successfully!"
+echo "✅ Deployment completed! Live at https://thalai-billing.gemshine.tech"

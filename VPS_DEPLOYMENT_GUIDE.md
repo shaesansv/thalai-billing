@@ -1,29 +1,29 @@
-# Thalai Trade - VPS Deployment Guide (Ubuntu)
+# Thalai Billing - VPS Deployment Guide (Ubuntu)
 
-Target Domain / Subdomain: `thalai-trade.gemshine.tech`  
-Backend Port: `5004`  
-Database: Local MongoDB on VPS (`mongodb://127.0.0.1:27017/thalai_trade`)
+Target Domain / Subdomain: `thalai-billing.gemshine.tech`  
+Backend Port: `5039`  
+Database: Local MongoDB on VPS (`mongodb://127.0.0.1:27017/thalai_billing`)
 
 ---
 
 ## 🏗️ Architecture Overview
 
-```
+```text
                       Internet (Client Browser)
                                  │
                                  ▼
                      [ Nginx Reverse Proxy ] (Ports 80 & 443 SSL)
-                     (thalai-trade.gemshine.tech)
+                     (thalai-billing.gemshine.tech)
                                  │
             ┌────────────────────┴────────────────────┐
             │                                         │
      Static Frontend                           Backend API
-    (/var/www/thalai-trade/dist)       (http://127.0.0.1:5004/api)
+   (/var/www/thalai-billing/dist)       (http://127.0.0.1:5039/api)
                                                       │
                                            ┌──────────┴──────────┐
                                            ▼                     ▼
                                     Local MongoDB           Cloudinary
-                             (127.0.0.1:27017)
+                                  (127.0.0.1:27017)
 ```
 
 ---
@@ -45,7 +45,7 @@ sudo apt install -y git curl wget gnupg ufw nginx build-essential
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
 sudo apt install -y nodejs
-node -v # Check: v20.x
+node -v
 npm -v
 ```
 
@@ -59,128 +59,120 @@ sudo npm install -g pm2
 ## 🍃 Step 2: Install and Start MongoDB on VPS
 
 ### 2.1 Install MongoDB Community Edition (Ubuntu 22.04 / 24.04):
-
 ```bash
-# Import MongoDB public GPG Key
 curl -fsSL https://www.mongodb.org/static/pgp/server-7.0.asc | \
   sudo gpg -o /usr/share/keyrings/mongodb-server-7.0.gpg --dearmor --yes
 
-# Add MongoDB repository for Ubuntu
 echo "deb [ arch=amd64,arm64 signed-by=/usr/share/keyrings/mongodb-server-7.0.gpg ] https://repo.mongodb.org/apt/ubuntu $(lsb_release -cs)/mongodb-org/7.0 multiverse" | \
   sudo tee /etc/apt/sources.list.d/mongodb-org-7.0.list
 
-# Update repository lists & install MongoDB
 sudo apt update
 sudo apt install -y mongodb-org
 ```
 
-*(Note: If your Ubuntu version already provides `mongodb`, you can also verify using `mongod --version`).*
-
-### 2.2 Start and Enable MongoDB Service:
+### 2.2 Start, Enable, and Verify MongoDB Service:
 ```bash
 sudo systemctl start mongod
 sudo systemctl enable mongod
 sudo systemctl status mongod
 ```
-MongoDB will now run on `127.0.0.1:27017` and start automatically on boot.
+
+Verify local MongoDB is listening on `127.0.0.1:27017`:
+```bash
+mongosh --eval "db.adminCommand('ping')"
+```
 
 ---
 
 ## 📂 Step 3: Clone Project & Prepare Web Directory
 
 ```bash
-sudo mkdir -p /var/www/thalai-trade
-sudo chown -R $USER:$USER /var/www/thalai-trade
-cd /var/www/thalai-trade
+sudo mkdir -p /var/www/thalai-billing
+sudo chown -R $USER:$USER /var/www/thalai-billing
+cd /var/www/thalai-billing
 
-git clone https://github.com/gemshineinfotechdevelopment/thalai-trade.git .
+git clone <YOUR_GIT_REPO_URL> .
 ```
 
 ---
 
-## ⚙️ Step 4: Configure Environment Files
+## ⚙️ Step 4: Configure Environment Files (`src/.env` & `server/.env`)
 
-### 4.1 Frontend `.env` (in `/var/www/thalai-trade`):
+### 4.1 Frontend `src/.env` (Vite reads `envDir: './src'` from `vite.config.ts`):
 ```bash
-nano .env
+nano src/.env
 ```
 Add:
 ```env
 VITE_API_URL=/api
 ```
-*(Save: `Ctrl + O` -> `Enter`, Exit: `Ctrl + X`)*
 
-### 4.2 Backend `server/.env` (in `/var/www/thalai-trade/server`):
+### 4.2 Backend `server/.env`:
 ```bash
 nano server/.env
 ```
-Paste the following:
+Paste:
 ```env
-PORT=5004
+PORT=5039
 NODE_ENV=production
-MONGODB_URI=mongodb://127.0.0.1:27017/thalai_trade
-CORS_ORIGIN=https://thalai-trade.gemshine.tech
+MONGODB_URI=mongodb://127.0.0.1:27017/thalai_billing
+CORS_ORIGIN=https://thalai-billing.gemshine.tech
 CLOUDINARY_CLOUD_NAME=your_cloud_name
 CLOUDINARY_API_KEY=your_api_key
 CLOUDINARY_API_SECRET=your_api_secret
 ```
-*(Fill in your Cloudinary keys if file/PDF uploads are used).*
 
 ---
 
 ## 🔨 Step 5: Install Dependencies & Build Application
 
-From the root directory `/var/www/thalai-trade`:
 ```bash
-cd /var/www/thalai-trade
+cd /var/www/thalai-billing
 
-# Install Frontend & Backend Dependencies
 npm install
 npm --prefix server install
-
-# Build both React Vite and Backend TypeScript
 npm run build:all
 ```
 
-*(Optional: If you want to seed initial dummy/admin data)*
+*(Optional: seed initial sample/admin data)*
 ```bash
 npm --prefix server run seed
 ```
 
 ---
 
-## 🚀 Step 6: Start Backend with PM2
+## 🚀 Step 6: Start Backend with PM2 (Port 5039)
 
-Start the Node API server on port 5004:
 ```bash
-cd /var/www/thalai-trade
+cd /var/www/thalai-billing
 pm2 start ecosystem.config.cjs
 pm2 save
 pm2 startup
 ```
-*(Copy and run the `sudo env PATH=...` command shown on screen by `pm2 startup` if required).*
+*(Run the `sudo env PATH=...` command printed by `pm2 startup` if prompted.)*
 
-Check status:
+Check status & health:
 ```bash
 pm2 status
-pm2 logs thalai-trade-api --lines 20
+pm2 logs thalai-billing-api --lines 20
+curl http://127.0.0.1:5039/api/health
 ```
 
 ---
 
 ## 🌐 Step 7: Configure Nginx & DNS
 
-### 7.1 DNS Record (Hostinger / Cloudflare / Domain Registrar)
-Add an **A Record** in your DNS management for `gemshine.tech`:
+### 7.1 DNS Record:
+Add an **A Record** for `gemshine.tech`:
 - **Type**: `A`
-- **Name / Host**: `thalai-trade`
+- **Name / Host**: `thalai-billing`
 - **Points to / Value**: `YOUR_VPS_IP`
 - **TTL**: `Auto` or `300`
 
-### 7.2 Configure Nginx:
+### 7.2 Enable Nginx Site:
 ```bash
-sudo cp /var/www/thalai-trade/nginx/thalai-trade.conf /etc/nginx/sites-available/thalai-trade
-sudo ln -sf /etc/nginx/sites-available/thalai-trade /etc/nginx/sites-enabled/
+sudo cp /var/www/thalai-billing/nginx/thalai-billing.conf /etc/nginx/sites-available/thalai-billing
+sudo ln -sf /etc/nginx/sites-available/thalai-billing /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl restart nginx
 ```
@@ -189,27 +181,20 @@ sudo systemctl restart nginx
 
 ## 🔒 Step 8: Configure Firewall & Free SSL (HTTPS)
 
-### 8.1 Firewall:
 ```bash
 sudo ufw allow OpenSSH
 sudo ufw allow 'Nginx Full'
 sudo ufw --force enable
-```
 
-### 8.2 SSL Certificate:
-```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d thalai-trade.gemshine.tech
+sudo certbot --nginx -d thalai-billing.gemshine.tech
 ```
-Follow prompts, enter your email, and accept terms. Certbot will configure SSL and automatic renewal automatically.
 
 ---
 
-## 🔄 Step 9: Automatic Future Deployments (1 Command)
+## 🔄 Step 9: Future Deployments (1 Command)
 
-Whenever you push new changes to GitHub:
 ```bash
-cd /var/www/thalai-trade
+cd /var/www/thalai-billing
 bash deploy.sh
 ```
-This single command pulls new code, installs dependencies, builds frontend & backend, and reloads PM2 with zero hassle.
