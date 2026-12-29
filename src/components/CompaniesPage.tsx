@@ -17,14 +17,13 @@ import {
   TextField,
   Grid,
   Divider,
-  MenuItem,
 } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ModeEditOutlineRoundedIcon from '@mui/icons-material/ModeEditOutlineRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
-import { CompaniesApi, CustomersApi } from '../services/api';
+import { CompaniesApi } from '../services/api';
 import { printCompaniesListDirectly } from '../utils/printUtils';
 import {
   COMPACT_FORM_CONTAINER_SX,
@@ -64,9 +63,15 @@ export interface Company {
 
 interface CompaniesPageProps {
   onAddCompany?: () => void;
+  initialEditCompanyId?: string | null;
+  onClearInitialEdit?: () => void;
 }
 
-export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
+export const CompaniesPage: FC<CompaniesPageProps> = ({
+  onAddCompany,
+  initialEditCompanyId,
+  onClearInitialEdit,
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -98,7 +103,6 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
     ifsc: '',
   });
   const [editLoading, setEditLoading] = useState(false);
-  const [customerOptions, setCustomerOptions] = useState<string[]>([]);
 
   const fetchCompanies = async () => {
     try {
@@ -114,14 +118,16 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
 
   useEffect(() => {
     fetchCompanies();
-    CustomersApi.getAll()
-      .then((res) => {
-        if (Array.isArray(res)) {
-          setCustomerOptions(res.map((c: any) => c.name).filter(Boolean));
-        }
-      })
-      .catch((err) => console.error('Failed to fetch customers:', err));
   }, []);
+
+  useEffect(() => {
+    if (!initialEditCompanyId || companies.length === 0) return;
+    const match = companies.find((c) => (c._id || c.id) === initialEditCompanyId);
+    if (match) {
+      handleOpenEdit(match);
+      onClearInitialEdit?.();
+    }
+  }, [initialEditCompanyId, companies]);
 
   const handleOpenEdit = (company: Company) => {
     setEditingCompany(company);
@@ -253,25 +259,6 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
           </Typography>
 
           <Grid container spacing={2.5}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Select Customer
-              </Typography>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                value={editFormData.customerName}
-                onChange={(e) => setEditFormData({ ...editFormData, customerName: e.target.value })}
-              >
-                <MenuItem value="">Select Customer</MenuItem>
-                {customerOptions.map((cust) => (
-                  <MenuItem key={cust} value={cust}>
-                    {cust}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Company Name *
@@ -805,25 +792,6 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
           </Typography>
 
           <Grid container spacing={2.5}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Select Customer
-              </Typography>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                value={editFormData.customerName}
-                onChange={(e) => setEditFormData({ ...editFormData, customerName: e.target.value })}
-              >
-                <MenuItem value="">Select Customer</MenuItem>
-                {customerOptions.map((cust) => (
-                  <MenuItem key={cust} value={cust}>
-                    {cust}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Company Name *

@@ -1,4 +1,4 @@
-import { useState, useEffect, type FC, type ChangeEvent } from 'react';
+import { useState, type FC, type ChangeEvent } from 'react';
 import {
   Box,
   Typography,
@@ -8,11 +8,10 @@ import {
   CircularProgress,
   Divider,
   Grid,
-  MenuItem,
 } from '@mui/material';
 import DomainOutlinedIcon from '@mui/icons-material/DomainOutlined';
 import AddCircleOutlineRoundedIcon from '@mui/icons-material/AddCircleOutlineRounded';
-import { CompaniesApi, CustomersApi } from '../services/api';
+import { CompaniesApi } from '../services/api';
 import {
   COMPACT_FORM_CONTAINER_SX,
   COMPACT_FORM_PAPER_SX,
@@ -61,7 +60,6 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
   onNavigateCompanies,
 }) => {
   const [formData, setFormData] = useState({
-    customerName: '',
     companyName: '',
     street: '',
     additionalAddress: '',
@@ -82,18 +80,7 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
     web: '',
     companyType: '',
   });
-  const [customerOptions, setCustomerOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    CustomersApi.getAll()
-      .then((res) => {
-        if (Array.isArray(res)) {
-          setCustomerOptions(res.map((c: any) => c.name).filter(Boolean));
-        }
-      })
-      .catch((err) => console.error('Failed to fetch customers:', err));
-  }, []);
 
   const handleChange =
     (field: keyof typeof formData) =>
@@ -118,7 +105,6 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
     try {
       setLoading(true);
       await CompaniesApi.create({
-        customerName: formData.customerName.trim(),
         name: formData.companyName.trim(),
         street: formData.street.trim(),
         additionalAddress: formData.additionalAddress.trim(),
@@ -186,26 +172,6 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
 
           {/* 2-Column Layout */}
           <Grid container spacing={2.5}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Box>
-                <Typography sx={FIELD_LABEL_SX}>Select Customer</Typography>
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  value={formData.customerName}
-                  onChange={handleChange('customerName')}
-                  sx={COMPACT_FIELD_SX}
-                >
-                  <MenuItem value="">Select Customer</MenuItem>
-                  {customerOptions.map((cust) => (
-                    <MenuItem key={cust} value={cust}>
-                      {cust}
-                    </MenuItem>
-                  ))}
-                </TextField>
-              </Box>
-            </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <LabeledInput
                 label="Company Name *"
