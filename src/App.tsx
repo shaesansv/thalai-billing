@@ -56,8 +56,9 @@ function App() {
     return valid.includes(saved) ? saved : 'Performa';
   });
 
-  const [companySubView, setCompanySubView] = useState<'list' | 'add'>(() => {
-    return (localStorage.getItem('thalai_company_subview') as 'list' | 'add') || 'list';
+  const [companySubView, setCompanySubView] = useState<'select' | 'list' | 'add'>(() => {
+    const saved = localStorage.getItem('thalai_company_subview') as 'select' | 'list' | 'add';
+    return saved === 'select' || saved === 'list' || saved === 'add' ? saved : 'select';
   });
 
   const [customerSubView, setCustomerSubView] = useState<'list' | 'add'>(() => {
@@ -102,8 +103,8 @@ function App() {
     setMasterSubSection(sub);
     localStorage.setItem('thalai_master_sub', sub);
     if (sub === 'Company Details') {
-      setCompanySubView('list');
-      localStorage.setItem('thalai_company_subview', 'list');
+      setCompanySubView('select');
+      localStorage.setItem('thalai_company_subview', 'select');
     }
   };
 
@@ -131,7 +132,7 @@ function App() {
     }
   };
 
-  const handleSetCompanySubView = (view: 'list' | 'add') => {
+  const handleSetCompanySubView = (view: 'select' | 'list' | 'add') => {
     setCompanySubView(view);
     localStorage.setItem('thalai_company_subview', view);
   };

@@ -29,8 +29,9 @@ import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
-import { CompaniesPage } from './CompaniesPage';
+import { CompaniesPage, type Company } from './CompaniesPage';
 import { AddCompanyPage } from './AddCompanyPage';
+import { SelectCompanyPage } from './SelectCompanyPage';
 import { ProductsPage } from './ProductsPage';
 import {
   TaxMasterApi,
@@ -67,8 +68,8 @@ export const MASTER_SUB_SECTIONS: MasterSubSection[] = [
 interface MastersPageProps {
   activeSubSection: MasterSubSection;
   onSelectSubSection: (sub: MasterSubSection) => void;
-  companySubView: 'list' | 'add';
-  onSetCompanySubView: (view: 'list' | 'add') => void;
+  companySubView: 'select' | 'list' | 'add';
+  onSetCompanySubView: (view: 'select' | 'list' | 'add') => void;
 }
 
 const SUB_SECTION_ICONS: Record<MasterSubSection, ReactNode> = {
@@ -166,6 +167,14 @@ export const MastersPage: FC<MastersPageProps> = ({
   companySubView,
   onSetCompanySubView,
 }) => {
+  const [selectedCompanyIdForEdit, setSelectedCompanyIdForEdit] = useState<string | null>(null);
+
+  const handleCompanySelected = (company: Company) => {
+    const id = company._id || company.id || null;
+    setSelectedCompanyIdForEdit(id);
+    onSetCompanySubView('list');
+  };
+
   return (
     <Box sx={{ width: '100%' }}>
       {/* Masters Sub-Navigation Strip */}
@@ -214,14 +223,85 @@ export const MastersPage: FC<MastersPageProps> = ({
       {/* Sub-Section Content */}
       {activeSubSection === 'Company Details' && (
         <>
-          {companySubView === 'add' ? (
+          <Box
+            sx={{
+              px: { xs: 2, sm: 3, md: 4 },
+              pt: { xs: 2, md: 2.5 },
+              display: 'flex',
+              alignItems: 'center',
+              gap: 3,
+              borderBottom: '1px solid #EEF2F6',
+              backgroundColor: '#FFFFFF',
+            }}
+          >
+            {(
+              [
+                { key: 'select', label: 'Select Company' },
+                { key: 'list', label: 'All Companies' },
+                { key: 'add', label: 'Add Company' },
+              ] as const
+            ).map((tab) => {
+              const isActive = companySubView === tab.key;
+              return (
+                <Box
+                  key={tab.key}
+                  onClick={() => {
+                    setSelectedCompanyIdForEdit(null);
+                    onSetCompanySubView(tab.key);
+                  }}
+                  sx={{
+                    position: 'relative',
+                    pb: 1.2,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Typography
+                    sx={{
+                      fontSize: '14px',
+                      fontWeight: isActive ? 700 : 600,
+                      color: isActive ? '#15803D' : '#475569',
+                      px: 0.5,
+                      transition: 'all 0.15s ease',
+                      '&:hover': {
+                        color: '#15803D',
+                      },
+                    }}
+                  >
+                    {tab.label}
+                  </Typography>
+                  {isActive && (
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        height: '2.5px',
+                        backgroundColor: '#15803D',
+                        borderTopLeftRadius: '2px',
+                        borderTopRightRadius: '2px',
+                      }}
+                    />
+                  )}
+                </Box>
+              );
+            })}
+          </Box>
+
+          {companySubView === 'select' ? (
+            <SelectCompanyPage onCompanySelected={handleCompanySelected} />
+          ) : companySubView === 'add' ? (
             <AddCompanyPage
               onCancel={() => onSetCompanySubView('list')}
               onSubmitSuccess={() => onSetCompanySubView('list')}
               onNavigateCompanies={() => onSetCompanySubView('list')}
             />
           ) : (
-            <CompaniesPage onAddCompany={() => onSetCompanySubView('add')} />
+            <CompaniesPage
+              onAddCompany={() => onSetCompanySubView('add')}
+              initialEditCompanyId={selectedCompanyIdForEdit}
+              onClearInitialEdit={() => setSelectedCompanyIdForEdit(null)}
+            />
           )}
         </>
       )}
