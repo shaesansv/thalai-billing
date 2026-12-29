@@ -188,7 +188,7 @@ export const GstSalesSectionPage: FC<GstSalesSectionPageProps> = ({
                 border: isActive ? '1px solid #BBF7D0' : '1px solid transparent',
               }}
             >
-              {sub}
+              {sub === 'Performa' ? 'Proforma Invoice' : sub}
             </Button>
           );
         })}

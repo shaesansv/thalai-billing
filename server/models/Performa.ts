@@ -14,6 +14,8 @@ export interface IPerformaProductItem {
   caseOut: number;
   rate: number;
   pktPerUnit: number;
+  perUnit?: number;
+  totalQuantity?: number;
   allocatedAmount: number;
   usedAmount: number;
   remainingAmount: number;
@@ -48,6 +50,21 @@ export interface IPerforma extends Document {
   packingAmount?: number;
   tax?: string | number;
   taxAmount?: number;
+  salesType?: string;
+  customerState?: string;
+  orderNo?: string;
+  agentName?: string;
+  taxType?: string;
+  hsnCode?: string;
+  transport?: string;
+  cgstRate?: number;
+  cgstAmount?: number;
+  sgstRate?: number;
+  sgstAmount?: number;
+  igstRate?: number;
+  igstAmount?: number;
+  lessAdvance?: number;
+  copies?: number;
   totalAllocatedAmount: number;
   totalUsedAmount: number;
   totalRemainingAmount: number;
@@ -73,6 +90,8 @@ const PerformaProductItemSchema: Schema = new Schema({
   caseOut: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   rate: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   pktPerUnit: { type: Number, required: true, min: 0, default: 1 },
+  perUnit: { type: Number, min: 0.01, default: 1 },
+  totalQuantity: { type: Number, min: 0, default: 0 },
   allocatedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   usedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   remainingAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
@@ -106,6 +125,21 @@ const PerformaSchema: Schema = new Schema(
     packingAmount: { type: Number, default: 0 },
     tax: { type: String, trim: true, default: '0' },
     taxAmount: { type: Number, default: 0 },
+    salesType: { type: String, trim: true, default: 'State Sales' },
+    customerState: { type: String, trim: true, default: '' },
+    orderNo: { type: String, trim: true, default: '' },
+    agentName: { type: String, trim: true, default: '' },
+    taxType: { type: String, trim: true, default: '18% GST' },
+    hsnCode: { type: String, trim: true, default: '' },
+    transport: { type: String, trim: true, default: '' },
+    cgstRate: { type: Number, default: 0 },
+    cgstAmount: { type: Number, default: 0 },
+    sgstRate: { type: Number, default: 0 },
+    sgstAmount: { type: Number, default: 0 },
+    igstRate: { type: Number, default: 0 },
+    igstAmount: { type: Number, default: 0 },
+    lessAdvance: { type: Number, default: 0 },
+    copies: { type: Number, default: 1 },
     totalAllocatedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
     totalUsedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
     totalRemainingAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },

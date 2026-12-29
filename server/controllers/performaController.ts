@@ -196,6 +196,21 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       discount = '0',
       packing = '0',
       tax = '0',
+      salesType = 'State Sales',
+      customerState = '',
+      orderNo = '',
+      agentName = '',
+      taxType = '18% GST',
+      hsnCode = '',
+      transport = '',
+      cgstRate = 0,
+      cgstAmount = 0,
+      sgstRate = 0,
+      sgstAmount = 0,
+      igstRate = 0,
+      igstAmount = 0,
+      lessAdvance = 0,
+      copies = 1,
     } = req.body;
 
     if (!customerSnapshot || !customerSnapshot.name) {
@@ -250,10 +265,12 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       const reqCases = parseFloat(item.requiredCases) || 0;
       const rate = parseFloat(item.rate) || 0;
       const pktPerUnit = parseFloat(item.pktPerUnit) || 1;
+      const perUnit = Math.max(0.01, parseFloat(item.perUnit) || 1);
+      const totalQuantity = item.totalQuantity !== undefined ? parseFloat(item.totalQuantity) || 0 : reqCases * pktPerUnit;
       const allocated = Number(
         (item.allocatedAmount !== undefined
           ? parseFloat(item.allocatedAmount)
-          : reqCases * rate * pktPerUnit
+          : (totalQuantity * rate) / perUnit
         ).toFixed(2)
       );
 
@@ -274,6 +291,8 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
         caseOut: 0,
         rate: rate,
         pktPerUnit: pktPerUnit,
+        perUnit: perUnit,
+        totalQuantity: totalQuantity,
         allocatedAmount: allocated,
         usedAmount: 0,
         remainingAmount: allocated,
@@ -309,8 +328,12 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
 
     const cleanTax = String(tax || '0').trim().replace(/[^0-9.]/g, '');
     const taxAmt = Number((parseFloat(cleanTax) || 0).toFixed(2));
+    const lessAdvanceAmt = Math.max(0, Number((parseFloat(String(lessAdvance)) || 0).toFixed(2)));
 
-    const finalAllocatedTotal = Math.max(0, Number((subtotalAmount - discountAmt + packingAmt + taxAmt).toFixed(2)));
+    const finalAllocatedTotal = Math.max(
+      0,
+      Number((subtotalAmount - discountAmt + packingAmt + taxAmt - lessAdvanceAmt).toFixed(2))
+    );
 
     const parsedAdvance = parseFloat(String(advanceAmount).replace(/,/g, '')) || 0;
     const performaDate = date || new Date().toISOString().split('T')[0];
@@ -357,6 +380,21 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       packingAmount: packingAmt,
       tax: cleanTax,
       taxAmount: taxAmt,
+      salesType,
+      customerState,
+      orderNo,
+      agentName,
+      taxType,
+      hsnCode,
+      transport,
+      cgstRate: Number(cgstRate) || 0,
+      cgstAmount: Number(cgstAmount) || 0,
+      sgstRate: Number(sgstRate) || 0,
+      sgstAmount: Number(sgstAmount) || 0,
+      igstRate: Number(igstRate) || 0,
+      igstAmount: Number(igstAmount) || 0,
+      lessAdvance: lessAdvanceAmt,
+      copies: Math.max(1, parseInt(String(copies), 10) || 1),
       totalAllocatedAmount: finalAllocatedTotal,
       totalUsedAmount: 0,
       totalRemainingAmount: finalAllocatedTotal,
