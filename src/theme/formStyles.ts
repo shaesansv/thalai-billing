@@ -1,7 +1,7 @@
 export const COMPACT_FORM_CONTAINER_SX = {
   width: '100%',
-  px: { xs: 2, sm: 3, md: 4.5 },
-  py: { xs: 2.5, md: 3 },
+  px: { xs: 1.5, sm: 2, md: 2.5 },
+  py: { xs: 2, md: 2.5 },
   boxSizing: 'border-box',
 };
 
@@ -11,7 +11,7 @@ export const COMPACT_FORM_PAPER_SX = {
   borderRadius: '12px',
   border: '1px solid #E2E8F0',
   boxShadow: '0 1px 3px 0 rgba(15, 23, 42, 0.03)',
-  p: { xs: 2.5, sm: 3.5, md: 4 },
+  p: { xs: 2, sm: 2.5, md: 3 },
   boxSizing: 'border-box',
 };
 
@@ -24,7 +24,7 @@ export const FIELD_LABEL_SX = {
 };
 
 export const COMPACT_FIELD_SX = {
-  maxWidth: '480px',
+  width: '100%',
   '& .MuiOutlinedInput-root': {
     backgroundColor: '#F8FAFC',
     borderRadius: '8px',

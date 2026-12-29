@@ -1,4 +1,4 @@
-import { useState, type FC, type ChangeEvent } from 'react';
+import { useState, useEffect, type FC, type ChangeEvent } from 'react';
 import {
   Box,
   Typography,
@@ -6,9 +6,55 @@ import {
   InputBase,
   Paper,
   CircularProgress,
+  TextField,
+  MenuItem,
+  Divider,
 } from '@mui/material';
 import AddCircleOutlineRoundedIcon from '@mui/icons-material/AddCircleOutlineRounded';
-import { CustomersApi } from '../services/api';
+import { CustomersApi, TransportsApi, AgentsApi } from '../services/api';
+
+const GST_STATE_MAP: Record<string, string> = {
+  '01': 'Jammu and Kashmir - 01',
+  '02': 'Himachal Pradesh - 02',
+  '03': 'Punjab - 03',
+  '04': 'Chandigarh - 04',
+  '05': 'Uttarakhand - 05',
+  '06': 'Haryana - 06',
+  '07': 'Delhi - 07',
+  '08': 'Rajasthan - 08',
+  '09': 'Uttar Pradesh - 09',
+  '10': 'Bihar - 10',
+  '11': 'Sikkim - 11',
+  '12': 'Arunachal Pradesh - 12',
+  '13': 'Nagaland - 13',
+  '14': 'Manipur - 14',
+  '15': 'Mizoram - 15',
+  '16': 'Tripura - 16',
+  '17': 'Meghalaya - 17',
+  '18': 'Assam - 18',
+  '19': 'West Bengal - 19',
+  '20': 'Jharkhand - 20',
+  '21': 'Odisha - 21',
+  '22': 'Chhattisgarh - 22',
+  '23': 'Madhya Pradesh - 23',
+  '24': 'Gujarat - 24',
+  '25': 'Daman and Diu - 25',
+  '26': 'Dadra and Nagar Haveli - 26',
+  '27': 'Maharashtra - 27',
+  '28': 'Andhra Pradesh (Old) - 28',
+  '29': 'Karnataka - 29',
+  '30': 'Goa - 30',
+  '31': 'Lakshadweep - 31',
+  '32': 'Kerala - 32',
+  '33': 'Tamil Nadu - 33',
+  '34': 'Puducherry - 34',
+  '35': 'Andaman and Nicobar Islands - 35',
+  '36': 'Telangana - 36',
+  '37': 'Andhra Pradesh - 37',
+  '38': 'Ladakh - 38',
+};
+
+const GST_STATE_OPTIONS = Object.values(GST_STATE_MAP);
 
 interface AddCustomerPageProps {
   onCancel?: () => void;
@@ -22,22 +68,73 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
   const [formData, setFormData] = useState({
     fullName: '',
     mobileNumber: '',
+    phone: '',
+    email: '',
     gstin: '',
+    panNo: '',
+    aadharNo: '',
+    explo: '',
+    contactPerson: '',
+    street: '',
+    addr1: '',
+    addlAddr2: '',
+    place: '',
+    pinCode: '',
+    stateName: 'Tamil Nadu - 33',
+    transport: '',
+    agentName: '',
+    discountPercent: '0',
+    priceList: '0',
+    openingBalance: '0',
+    balanceType: 'Debit' as 'Debit' | 'Credit',
     billingAddress: '',
   });
+  const [transportOptions, setTransportOptions] = useState<string[]>([]);
+  const [agentOptions, setAgentOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    TransportsApi.getAll()
+      .then((res) => {
+        if (Array.isArray(res)) setTransportOptions(res.map((t: any) => t.transport).filter(Boolean));
+      })
+      .catch(() => {});
+    AgentsApi.getAll()
+      .then((res) => {
+        if (Array.isArray(res)) setAgentOptions(res.map((a: any) => a.agentName).filter(Boolean));
+      })
+      .catch(() => {});
+  }, []);
 
   const handleChange = (field: string) => (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
+    const val = e.target.value;
+    if (field === 'gstin') {
+      const upper = val.toUpperCase();
+      const matchedState = GST_STATE_MAP[upper.trim().slice(0, 2)];
+      setFormData((prev) => ({
+        ...prev,
+        gstin: upper,
+        stateName: matchedState || prev.stateName,
+      }));
+      return;
+    }
     setFormData((prev) => ({
       ...prev,
-      [field]: e.target.value,
+      [field]: val,
     }));
   };
 
   const handleSubmit = async () => {
-    if (!formData.fullName.trim() || !formData.billingAddress.trim()) {
+    const combinedAddress =
+      formData.billingAddress.trim() ||
+      [formData.street, formData.addr1, formData.addlAddr2, formData.place, formData.pinCode]
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .join(', ');
+
+    if (!formData.fullName.trim() || !combinedAddress) {
       alert('Please fill in required fields (Full Name and Address)');
       return;
     }
@@ -46,9 +143,27 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
       setLoading(true);
       await CustomersApi.create({
         name: formData.fullName.trim(),
-        mobile: formData.mobileNumber.trim() || 'N/A',
+        mobile: formData.mobileNumber.trim() || formData.phone.trim() || 'N/A',
+        phone: formData.phone.trim(),
+        email: formData.email.trim(),
         gst: formData.gstin.trim() || 'N/A',
-        address: formData.billingAddress.trim(),
+        panNo: formData.panNo.trim(),
+        aadharNo: formData.aadharNo.trim(),
+        explo: formData.explo.trim(),
+        contactPerson: formData.contactPerson.trim(),
+        street: formData.street.trim(),
+        addr1: formData.addr1.trim(),
+        addlAddr2: formData.addlAddr2.trim(),
+        place: formData.place.trim(),
+        pinCode: formData.pinCode.trim(),
+        stateName: formData.stateName,
+        transport: formData.transport.trim(),
+        agentName: formData.agentName.trim(),
+        discountPercent: formData.discountPercent.trim() || '0',
+        priceList: formData.priceList || '0',
+        openingBalance: parseFloat(formData.openingBalance) || 0,
+        balanceType: formData.balanceType,
+        address: combinedAddress,
         avatarLetter: formData.fullName.trim().charAt(0).toUpperCase(),
         avatarBg: '#DCFCE7',
         avatarColor: '#15803D',
@@ -68,8 +183,8 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
     <Box
       sx={{
         width: '100%',
-        px: { xs: 2, sm: 3, md: 4 },
-        py: { xs: 2.5, md: 3 },
+        px: { xs: 1.5, sm: 2, md: 2.5 },
+        py: { xs: 2, md: 2.5 },
         boxSizing: 'border-box',
       }}
     >
@@ -312,6 +427,165 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
                 />
               </Box>
             </Box>
+          </Box>
+
+          <Divider sx={{ my: 3 }} />
+          <Typography sx={{ fontSize: '14px', fontWeight: 800, color: '#0F172A', mb: 2 }}>
+            Ledger, Tax &amp; Dispatch Details
+          </Typography>
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' },
+              gap: 2,
+            }}
+          >
+            <TextField
+              size="small"
+              label="State Name"
+              select
+              value={formData.stateName}
+              onChange={handleChange('stateName')}
+            >
+              {GST_STATE_OPTIONS.map((st) => (
+                <MenuItem key={st} value={st}>
+                  {st}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              size="small"
+              label="Place"
+              value={formData.place}
+              onChange={handleChange('place')}
+            />
+            <TextField
+              size="small"
+              label="Pin Code"
+              value={formData.pinCode}
+              onChange={handleChange('pinCode')}
+              placeholder="e.g. 482001"
+            />
+            <TextField
+              size="small"
+              label="Street / Unit"
+              value={formData.street}
+              onChange={handleChange('street')}
+            />
+            <TextField
+              size="small"
+              label="Addr1 / Factory"
+              value={formData.addr1}
+              onChange={handleChange('addr1')}
+            />
+            <TextField
+              size="small"
+              label="Addl. Addr. 2"
+              value={formData.addlAddr2}
+              onChange={handleChange('addlAddr2')}
+            />
+            <TextField
+              size="small"
+              label="Contact Person"
+              value={formData.contactPerson}
+              onChange={handleChange('contactPerson')}
+            />
+            <TextField
+              size="small"
+              label="Explo. (Explosive License)"
+              value={formData.explo}
+              onChange={handleChange('explo')}
+            />
+            <TextField
+              size="small"
+              label="PAN No."
+              value={formData.panNo}
+              onChange={(e) => setFormData((prev) => ({ ...prev, panNo: e.target.value.toUpperCase() }))}
+            />
+            <TextField
+              size="small"
+              label="Aadhar No."
+              value={formData.aadharNo}
+              onChange={handleChange('aadharNo')}
+            />
+            <TextField
+              size="small"
+              label="Phone No."
+              value={formData.phone}
+              onChange={handleChange('phone')}
+            />
+            <TextField
+              size="small"
+              label="Email ID"
+              type="email"
+              value={formData.email}
+              onChange={handleChange('email')}
+            />
+            <TextField
+              size="small"
+              label="Transport"
+              select
+              value={formData.transport}
+              onChange={handleChange('transport')}
+            >
+              <MenuItem value="">Select Transport</MenuItem>
+              {transportOptions.map((t) => (
+                <MenuItem key={t} value={t}>
+                  {t}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              size="small"
+              label="Agent Name"
+              select
+              value={formData.agentName}
+              onChange={handleChange('agentName')}
+            >
+              <MenuItem value="">Select Agent</MenuItem>
+              {agentOptions.map((a) => (
+                <MenuItem key={a} value={a}>
+                  {a}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              size="small"
+              label="Discount %"
+              value={formData.discountPercent}
+              onChange={handleChange('discountPercent')}
+            />
+            <TextField
+              size="small"
+              label="PriceList"
+              select
+              value={formData.priceList}
+              onChange={handleChange('priceList')}
+            >
+              {['0', '1', '2', '3', '4', '5'].map((pl) => (
+                <MenuItem key={pl} value={pl}>
+                  {pl}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              size="small"
+              label="Opening Balance"
+              type="number"
+              value={formData.openingBalance}
+              onChange={handleChange('openingBalance')}
+            />
+            <TextField
+              size="small"
+              label="Balance Type"
+              select
+              value={formData.balanceType}
+              onChange={handleChange('balanceType')}
+            >
+              <MenuItem value="Debit">Debit</MenuItem>
+              <MenuItem value="Credit">Credit</MenuItem>
+            </TextField>
           </Box>
 
           {/* Action Buttons */}

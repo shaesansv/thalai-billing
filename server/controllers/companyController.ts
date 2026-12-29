@@ -211,3 +211,42 @@ export const deleteCompany = async (req: Request, res: Response, next: NextFunct
   }
 };
 
+export const yearTransferCompany = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { companyId, newShortName, accountYear } = req.body;
+    if (!companyId || !newShortName || !accountYear) {
+      res.status(400).json({ success: false, error: 'companyId, newShortName, and accountYear are required' });
+      return;
+    }
+
+    const source = await Company.findById(companyId).lean();
+    if (!source) {
+      res.status(404).json({ success: false, error: 'Source company not found' });
+      return;
+    }
+
+    const years = String(accountYear).split('-');
+    const startYear = years[0]?.trim();
+    const endYear = years[1]?.trim();
+    const dateFrom = startYear ? `${startYear}-04-01` : source.dateFrom;
+    const dateTo = endYear ? `${endYear}-03-31` : source.dateTo;
+
+    const { _id: _companyId, createdAt: _createdAt, updatedAt: _updatedAt, __v: _v, slNo: _slNo, ...rest } =
+      source as any;
+    const finalSlNo = await getNextCompanySlNo();
+
+    const transferred = await Company.create({
+      ...rest,
+      slNo: finalSlNo,
+      shortName: String(newShortName).trim().toUpperCase(),
+      accountYear: String(accountYear).trim(),
+      dateFrom,
+      dateTo,
+    });
+
+    res.status(201).json({ success: true, data: transferred });
+  } catch (error) {
+    next(error);
+  }
+};
+

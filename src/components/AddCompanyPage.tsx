@@ -80,7 +80,11 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
     ifsc: '',
     emailId: '',
     web: '',
-    companyType: '',
+    companyType: 'REGULAR',
+    license1: '',
+    license2: '',
+    factory: '',
+    shortName: '',
   });
   const [customerOptions, setCustomerOptions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -138,7 +142,11 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
         ifsc: formData.ifsc.trim(),
         emailId: formData.emailId.trim(),
         web: formData.web.trim(),
-        companyType: formData.companyType.trim(),
+        companyType: formData.companyType.trim() || 'REGULAR',
+        license1: formData.license1.trim(),
+        license2: formData.license2.trim(),
+        factory: formData.factory.trim(),
+        shortName: formData.shortName.trim().toUpperCase(),
         avatarLetter: formData.companyName.trim().charAt(0).toUpperCase(),
         avatarBg: '#DCFCE7',
         avatarColor: '#15803D',
@@ -347,7 +355,48 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
 
           <Divider sx={{ my: 3.5 }} />
 
-          {/* Email ID, Web, Company Type placed below Bank Details */}
+          <Typography variant="h3" sx={{ mb: 2.5, color: '#0F172A' }}>
+            License &amp; Factory Details
+          </Typography>
+
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <LabeledInput
+                label="License 1"
+                value={formData.license1}
+                onChange={handleChange('license1')}
+                placeholder="Explosive / Trade License 1"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <LabeledInput
+                label="License 2"
+                value={formData.license2}
+                onChange={handleChange('license2')}
+                placeholder="Explosive / Trade License 2"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <LabeledInput
+                label="Factory"
+                value={formData.factory}
+                onChange={handleChange('factory')}
+                placeholder="Factory Address / Details"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <LabeledInput
+                label="Short Name (Year Code)"
+                value={formData.shortName}
+                onChange={handleChange('shortName')}
+                placeholder="e.g. BH2627"
+              />
+            </Grid>
+          </Grid>
+
+          <Divider sx={{ my: 3.5 }} />
+
+          {/* Email ID, Web, Company Type placed below License Details */}
           <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, sm: 6 }}>
               <LabeledInput
@@ -367,12 +416,22 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <LabeledInput
-                label="Company Type"
-                value={formData.companyType}
-                onChange={handleChange('companyType')}
-                placeholder="e.g. Proprietorship / Pvt Ltd"
-              />
+              <Box>
+                <Typography sx={FIELD_LABEL_SX}>Company Type</Typography>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  value={formData.companyType}
+                  onChange={handleChange('companyType')}
+                  sx={COMPACT_FIELD_SX}
+                >
+                  <MenuItem value="REGULAR">REGULAR</MenuItem>
+                  <MenuItem value="COMPOSITION">COMPOSITION</MenuItem>
+                  <MenuItem value="UNREGISTERED">UNREGISTERED</MenuItem>
+                  <MenuItem value="SEZ">SEZ</MenuItem>
+                </TextField>
+              </Box>
             </Grid>
           </Grid>
 

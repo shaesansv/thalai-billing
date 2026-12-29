@@ -196,6 +196,19 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       discount = '0',
       packing = '0',
       tax = '0',
+      salesType = 'State Sales',
+      taxType = '18% GST',
+      cgstPercent = 0,
+      cgstAmount = 0,
+      sgstPercent = 0,
+      sgstAmount = 0,
+      igstPercent = 0,
+      igstAmount = 0,
+      orderNo = '0',
+      agentName = '',
+      transport = '',
+      hsnCode = '3604',
+      copies = 1,
     } = req.body;
 
     if (!customerSnapshot || !customerSnapshot.name) {
@@ -250,10 +263,12 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       const reqCases = parseFloat(item.requiredCases) || 0;
       const rate = parseFloat(item.rate) || 0;
       const pktPerUnit = parseFloat(item.pktPerUnit) || 1;
+      const per = Math.max(0.01, parseFloat(item.per) || 1);
+      const quantity = item.quantity !== undefined ? (parseFloat(item.quantity) || 0) : reqCases * pktPerUnit;
       const allocated = Number(
         (item.allocatedAmount !== undefined
           ? parseFloat(item.allocatedAmount)
-          : reqCases * rate * pktPerUnit
+          : (quantity * rate) / per
         ).toFixed(2)
       );
 
@@ -274,6 +289,8 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
         caseOut: 0,
         rate: rate,
         pktPerUnit: pktPerUnit,
+        per: per,
+        quantity: quantity,
         allocatedAmount: allocated,
         usedAmount: 0,
         remainingAmount: allocated,
@@ -307,10 +324,19 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
     }
     packingAmt = Number(packingAmt.toFixed(2));
 
+    const taxableAmt = Number((baseAfterDiscount + packingAmt).toFixed(2));
     const cleanTax = String(tax || '0').trim().replace(/[^0-9.]/g, '');
-    const taxAmt = Number((parseFloat(cleanTax) || 0).toFixed(2));
+    const cgstAmtNum = Number((parseFloat(String(cgstAmount)) || 0).toFixed(2));
+    const sgstAmtNum = Number((parseFloat(String(sgstAmount)) || 0).toFixed(2));
+    const igstAmtNum = Number((parseFloat(String(igstAmount)) || 0).toFixed(2));
+    const gstSum = Number((cgstAmtNum + sgstAmtNum + igstAmtNum).toFixed(2));
+    const taxAmt = req.body.taxAmount !== undefined
+      ? Number((parseFloat(String(req.body.taxAmount)) || 0).toFixed(2))
+      : gstSum > 0
+        ? gstSum
+        : Number((parseFloat(cleanTax) || 0).toFixed(2));
 
-    const finalAllocatedTotal = Math.max(0, Number((subtotalAmount - discountAmt + packingAmt + taxAmt).toFixed(2)));
+    const finalAllocatedTotal = Math.max(0, Number((taxableAmt + taxAmt).toFixed(2)));
 
     const parsedAdvance = parseFloat(String(advanceAmount).replace(/,/g, '')) || 0;
     const performaDate = date || new Date().toISOString().split('T')[0];
@@ -355,8 +381,22 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       discountAmount: discountAmt,
       packing: cleanPack,
       packingAmount: packingAmt,
+      taxableAmount: taxableAmt,
+      salesType,
+      taxType,
+      cgstPercent: Number(cgstPercent) || 0,
+      cgstAmount: cgstAmtNum,
+      sgstPercent: Number(sgstPercent) || 0,
+      sgstAmount: sgstAmtNum,
+      igstPercent: Number(igstPercent) || 0,
+      igstAmount: igstAmtNum,
       tax: cleanTax,
       taxAmount: taxAmt,
+      orderNo: String(orderNo || '0'),
+      agentName: String(agentName || ''),
+      transport: String(transport || ''),
+      hsnCode: String(hsnCode || '3604'),
+      copies: Number(copies) || 1,
       totalAllocatedAmount: finalAllocatedTotal,
       totalUsedAmount: 0,
       totalRemainingAmount: finalAllocatedTotal,
@@ -381,7 +421,31 @@ export const updatePerforma = async (req: Request, res: Response, next: NextFunc
       return;
     }
 
-    const { customerSnapshot, companyName, advanceAmount, products, date, notes, status, discount, packing, tax } = req.body;
+    const {
+      customerSnapshot,
+      companyName,
+      advanceAmount,
+      products,
+      date,
+      notes,
+      status,
+      discount,
+      packing,
+      tax,
+      salesType,
+      taxType,
+      cgstPercent,
+      cgstAmount,
+      sgstPercent,
+      sgstAmount,
+      igstPercent,
+      igstAmount,
+      orderNo,
+      agentName,
+      transport,
+      hsnCode,
+      copies,
+    } = req.body;
 
     if (companyName !== undefined) {
       existing.companyName = companyName;
@@ -390,6 +454,19 @@ export const updatePerforma = async (req: Request, res: Response, next: NextFunc
     if (discount !== undefined) existing.discount = String(discount);
     if (packing !== undefined) existing.packing = String(packing);
     if (tax !== undefined) existing.tax = String(tax);
+    if (salesType !== undefined) existing.salesType = salesType;
+    if (taxType !== undefined) existing.taxType = String(taxType);
+    if (cgstPercent !== undefined) existing.cgstPercent = Number(cgstPercent) || 0;
+    if (cgstAmount !== undefined) existing.cgstAmount = Number(cgstAmount) || 0;
+    if (sgstPercent !== undefined) existing.sgstPercent = Number(sgstPercent) || 0;
+    if (sgstAmount !== undefined) existing.sgstAmount = Number(sgstAmount) || 0;
+    if (igstPercent !== undefined) existing.igstPercent = Number(igstPercent) || 0;
+    if (igstAmount !== undefined) existing.igstAmount = Number(igstAmount) || 0;
+    if (orderNo !== undefined) existing.orderNo = String(orderNo);
+    if (agentName !== undefined) existing.agentName = String(agentName);
+    if (transport !== undefined) existing.transport = String(transport);
+    if (hsnCode !== undefined) existing.hsnCode = String(hsnCode);
+    if (copies !== undefined) existing.copies = Number(copies) || 1;
 
     if (customerSnapshot) {
       existing.customerSnapshot = {
@@ -424,7 +501,9 @@ export const updatePerforma = async (req: Request, res: Response, next: NextFunc
         const usedCases = parseFloat(item.usedCases) || 0;
         const rate = parseFloat(item.rate) || 0;
         const pktPerUnit = parseFloat(item.pktPerUnit) || 1;
-        const allocated = parseFloat(item.allocatedAmount) || reqCases * rate * pktPerUnit;
+        const per = Math.max(0.01, parseFloat(item.per) || 1);
+        const quantity = item.quantity !== undefined ? (parseFloat(item.quantity) || 0) : reqCases * pktPerUnit;
+        const allocated = parseFloat(item.allocatedAmount) || (quantity * rate) / per;
         const usedAmt = parseFloat(item.usedAmount) || 0;
 
         totalReq += reqCases;
@@ -444,6 +523,8 @@ export const updatePerforma = async (req: Request, res: Response, next: NextFunc
           caseOut: parseFloat(item.caseOut) || usedCases,
           rate: rate,
           pktPerUnit: pktPerUnit,
+          per: per,
+          quantity: quantity,
           allocatedAmount: allocated,
           usedAmount: usedAmt,
           remainingAmount: Math.max(0, allocated - usedAmt),
@@ -482,13 +563,20 @@ export const updatePerforma = async (req: Request, res: Response, next: NextFunc
     }
     packingAmt = Number(packingAmt.toFixed(2));
 
+    const taxableAmt = Number((baseAfterDiscount + packingAmt).toFixed(2));
     const cleanTax = String(existing.tax || '0').trim().replace(/[^0-9.]/g, '');
-    const taxAmt = Number((parseFloat(cleanTax) || 0).toFixed(2));
+    const gstSum = Number(((existing.cgstAmount || 0) + (existing.sgstAmount || 0) + (existing.igstAmount || 0)).toFixed(2));
+    const taxAmt = req.body.taxAmount !== undefined
+      ? Number((parseFloat(String(req.body.taxAmount)) || 0).toFixed(2))
+      : gstSum > 0
+        ? gstSum
+        : Number((parseFloat(cleanTax) || 0).toFixed(2));
 
-    const finalAlloc = Math.max(0, Number((subtotalAmt - discountAmt + packingAmt + taxAmt).toFixed(2)));
+    const finalAlloc = Math.max(0, Number((taxableAmt + taxAmt).toFixed(2)));
 
     existing.discountAmount = discountAmt;
     existing.packingAmount = packingAmt;
+    existing.taxableAmount = taxableAmt;
     existing.taxAmount = taxAmt;
     existing.totalAllocatedAmount = finalAlloc;
     existing.totalRemainingAmount = Math.max(0, Number((finalAlloc - existing.totalUsedAmount).toFixed(2)));

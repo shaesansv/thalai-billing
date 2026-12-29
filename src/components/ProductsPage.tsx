@@ -58,11 +58,13 @@ export interface ProductItem {
   pktUnit?: string;
 }
 
-const RATE_UM_OPTIONS = ['BOX', 'PCS', 'PKT', 'CASE', 'NOS', 'KG', 'SET'];
+const RATE_UM_OPTIONS = ['BOX', 'CTN', 'PCS', 'PKT', 'CASE', 'NOS', 'KG', 'SET'];
+const PRODUCT_GROUP_OPTIONS = ['NA', 'FANCY', 'SHOTS', 'SPARKLERS', 'CHAKKAR', 'ROCKETS', 'GIFT BOX', 'OTHERS'];
 
 interface BulkProductRow {
   productId: string;
   name: string;
+  group: string;
   caseContents: string;
   particularRate: number;
   billRate: number;
@@ -109,6 +111,7 @@ const parseProductsCsv = (csvText: string): BulkProductRow[] => {
 
   const idxProductId = findIdx(['productid', 'id', 'code', 'slno']);
   const idxName = findIdx(['name', 'productname', 'itemname', 'product']);
+  const idxGroup = findIdx(['group', 'category']);
   const idxCase = findIdx(['casecontents', 'case', 'contents', 'casecontent']);
   const idxPRate = findIdx(['particularrate', 'prate', 'rate']);
   const idxBRate = findIdx(['billrate', 'brate']);
@@ -122,6 +125,7 @@ const parseProductsCsv = (csvText: string): BulkProductRow[] => {
 
     const name = idxName >= 0 ? cols[idxName] || '' : cols[1] || cols[0] || '';
     const productId = idxProductId >= 0 ? cols[idxProductId] || '' : '';
+    const group = idxGroup >= 0 ? cols[idxGroup] || 'NA' : 'NA';
     const caseContents = idxCase >= 0 ? cols[idxCase] || '' : '';
     const particularRate = parseFloat(idxPRate >= 0 ? cols[idxPRate] || '0' : '0') || 0;
     const billRate = parseFloat(idxBRate >= 0 ? cols[idxBRate] || '0' : '0') || 0;
@@ -131,6 +135,7 @@ const parseProductsCsv = (csvText: string): BulkProductRow[] => {
     rows.push({
       productId,
       name,
+      group: group || 'NA',
       caseContents,
       particularRate,
       billRate,
@@ -144,6 +149,7 @@ const parseProductsCsv = (csvText: string): BulkProductRow[] => {
 const EMPTY_PRODUCT_FORM = {
   productId: '',
   name: '',
+  group: 'NA',
   caseContents: '',
   particularRate: '',
   billRate: '',
@@ -213,6 +219,7 @@ export const ProductsPage: FC = () => {
     setFormData({
       productId: product.productId || String(product.slNo || ''),
       name: product.name || '',
+      group: product.group || 'NA',
       caseContents: product.caseContents || '',
       particularRate:
         product.particularRate !== undefined
@@ -240,6 +247,7 @@ export const ProductsPage: FC = () => {
       productId: formData.productId.trim(),
       code: formData.productId.trim(),
       name: formData.name.trim(),
+      group: formData.group.trim() || 'NA',
       caseContents: formData.caseContents.trim(),
       particularRate: pRate,
       billRate: bRate,
@@ -294,9 +302,9 @@ export const ProductsPage: FC = () => {
 
   const handleDownloadTemplate = () => {
     const csvContent = [
-      'Product ID,Name,Case Contents,Particular Rate,Bill Rate,Per,Rate UM',
-      '1,"4"" Lakshmi",100,2200,2000,20,BOX',
-      '2,Cotton Shirt Fabric 40s,50,1500,1450,10,PCS',
+      'Product ID,Name,Group,Case Contents,Particular Rate,Bill Rate,Per,Rate UM',
+      '76,"100 RIDER (FATHERS)",NA,15,2100,2100,15,BOX',
+      '1,"4"" Lakshmi",FANCY,100,2200,2000,20,BOX',
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -412,6 +420,26 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={FIELD_LABEL_SX}>Group</Typography>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                value={formData.group}
+                onChange={(e) => setFormData({ ...formData, group: e.target.value })}
+                sx={COMPACT_FIELD_SX}
+              >
+                {!PRODUCT_GROUP_OPTIONS.includes(formData.group) && formData.group && (
+                  <MenuItem value={formData.group}>{formData.group}</MenuItem>
+                )}
+                {PRODUCT_GROUP_OPTIONS.map((grp) => (
+                  <MenuItem key={grp} value={grp}>
+                    {grp}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={FIELD_LABEL_SX}>Case Contents</Typography>
               <TextField
                 fullWidth
@@ -515,7 +543,7 @@ export const ProductsPage: FC = () => {
     <Box
       sx={{
         width: '100%',
-        p: { xs: 2, sm: 2.5, md: 3 },
+        p: { xs: 1.5, sm: 2, md: 2.5 },
         boxSizing: 'border-box',
       }}
     >

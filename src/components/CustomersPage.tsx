@@ -73,6 +73,19 @@ export const CustomersPage: FC<CustomersPageProps> = ({ onAddNew, onSelectCustom
     mobile: '',
     gst: '',
     address: '',
+    phone: '',
+    email: '',
+    panNo: '',
+    aadharNo: '',
+    explo: '',
+    contactPerson: '',
+    place: '',
+    pinCode: '',
+    stateName: 'Tamil Nadu - 33',
+    transport: '',
+    agentName: '',
+    discountPercent: '0',
+    priceList: '0',
   });
   const [editLoading, setEditLoading] = useState(false);
 
@@ -117,13 +130,26 @@ export const CustomersPage: FC<CustomersPageProps> = ({ onAddNew, onSelectCustom
     fetchCompanies();
   }, []);
 
-  const handleOpenEdit = (customer: Customer) => {
+  const handleOpenEdit = (customer: any) => {
     setEditingCustomer(customer);
     setEditFormData({
       name: customer.name || '',
       mobile: customer.mobile || '',
       gst: customer.gst || '',
       address: customer.address || '',
+      phone: customer.phone || '',
+      email: customer.email || '',
+      panNo: customer.panNo || '',
+      aadharNo: customer.aadharNo || '',
+      explo: customer.explo || '',
+      contactPerson: customer.contactPerson || '',
+      place: customer.place || '',
+      pinCode: customer.pinCode || '',
+      stateName: customer.stateName || 'Tamil Nadu - 33',
+      transport: customer.transport || '',
+      agentName: customer.agentName || '',
+      discountPercent: customer.discountPercent || '0',
+      priceList: customer.priceList || '0',
     });
     setOpenEditModal(true);
   };
@@ -145,6 +171,19 @@ export const CustomersPage: FC<CustomersPageProps> = ({ onAddNew, onSelectCustom
         mobile: editFormData.mobile.trim() || 'N/A',
         gst: editFormData.gst.trim() || 'N/A',
         address: editFormData.address.trim(),
+        phone: editFormData.phone.trim(),
+        email: editFormData.email.trim(),
+        panNo: editFormData.panNo.trim(),
+        aadharNo: editFormData.aadharNo.trim(),
+        explo: editFormData.explo.trim(),
+        contactPerson: editFormData.contactPerson.trim(),
+        place: editFormData.place.trim(),
+        pinCode: editFormData.pinCode.trim(),
+        stateName: editFormData.stateName,
+        transport: editFormData.transport.trim(),
+        agentName: editFormData.agentName.trim(),
+        discountPercent: editFormData.discountPercent.trim() || '0',
+        priceList: editFormData.priceList || '0',
         avatarLetter: editFormData.name.trim().charAt(0).toUpperCase(),
       });
       setOpenEditModal(false);
@@ -231,8 +270,8 @@ export const CustomersPage: FC<CustomersPageProps> = ({ onAddNew, onSelectCustom
     <Box
       sx={{
         width: '100%',
-        px: { xs: 2, sm: 3, md: 4 },
-        py: { xs: 2.5, md: 3 },
+        px: { xs: 1.5, sm: 2, md: 2.5 },
+        py: { xs: 2, md: 2.5 },
         boxSizing: 'border-box',
       }}
     >
@@ -1010,6 +1049,81 @@ export const CustomersPage: FC<CustomersPageProps> = ({ onAddNew, onSelectCustom
                 slotProps={{
                   input: { sx: { fontSize: '13.5px', fontWeight: 500, borderRadius: '6px' } },
                 }}
+              />
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1.5 }}>
+              <TextField
+                size="small"
+                label="State Name"
+                value={editFormData.stateName}
+                onChange={(e) => setEditFormData({ ...editFormData, stateName: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Place"
+                value={editFormData.place}
+                onChange={(e) => setEditFormData({ ...editFormData, place: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Pin Code"
+                value={editFormData.pinCode}
+                onChange={(e) => setEditFormData({ ...editFormData, pinCode: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="PAN No."
+                value={editFormData.panNo}
+                onChange={(e) => setEditFormData({ ...editFormData, panNo: e.target.value.toUpperCase() })}
+              />
+              <TextField
+                size="small"
+                label="Aadhar No."
+                value={editFormData.aadharNo}
+                onChange={(e) => setEditFormData({ ...editFormData, aadharNo: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Explo. License"
+                value={editFormData.explo}
+                onChange={(e) => setEditFormData({ ...editFormData, explo: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Contact Person"
+                value={editFormData.contactPerson}
+                onChange={(e) => setEditFormData({ ...editFormData, contactPerson: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Phone No."
+                value={editFormData.phone}
+                onChange={(e) => setEditFormData({ ...editFormData, phone: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Email ID"
+                value={editFormData.email}
+                onChange={(e) => setEditFormData({ ...editFormData, email: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Transport"
+                value={editFormData.transport}
+                onChange={(e) => setEditFormData({ ...editFormData, transport: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Agent Name"
+                value={editFormData.agentName}
+                onChange={(e) => setEditFormData({ ...editFormData, agentName: e.target.value })}
+              />
+              <TextField
+                size="small"
+                label="Discount % / PriceList"
+                value={editFormData.discountPercent}
+                onChange={(e) => setEditFormData({ ...editFormData, discountPercent: e.target.value })}
               />
             </Box>
           </Box>
