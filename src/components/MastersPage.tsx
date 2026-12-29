@@ -225,8 +225,8 @@ export const MastersPage: FC<MastersPageProps> = ({
         <>
           <Box
             sx={{
-              px: { xs: 2, sm: 3, md: 4 },
-              pt: { xs: 2, md: 2.5 },
+              px: { xs: 1.5, sm: 2, md: 2.5 },
+              pt: { xs: 1.5, md: 2 },
               display: 'flex',
               alignItems: 'center',
               gap: 3,

@@ -70,8 +70,8 @@ export const SelectCompanyPage: FC<SelectCompanyPageProps> = ({ onCompanySelecte
     <Box
       sx={{
         width: '100%',
-        px: { xs: 2, sm: 3, md: 4 },
-        py: { xs: 2.5, md: 3 },
+        px: { xs: 1.5, sm: 2, md: 2.5 },
+        py: { xs: 2, md: 2.5 },
         boxSizing: 'border-box',
       }}
     >
@@ -122,8 +122,8 @@ export const SelectCompanyPage: FC<SelectCompanyPageProps> = ({ onCompanySelecte
               display: 'flex',
               flexDirection: { xs: 'column', sm: 'row' },
               alignItems: { xs: 'flex-start', sm: 'center' },
-              gap: { xs: 1.5, sm: 4 },
-              maxWidth: '800px',
+              gap: { xs: 1.5, sm: 3 },
+              width: '100%',
             }}
           >
             <Typography
