@@ -23,7 +23,6 @@ import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlin
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
-import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import { type MasterSubSection } from './MastersPage';
 
@@ -33,7 +32,6 @@ export type NavTab =
   | 'GST Sales'
   | 'GST Reports'
   | 'Reports'
-  | 'Maintenance'
   | 'Settings';
 
 const TABS: { label: NavTab; icon: ReactNode }[] = [
@@ -42,7 +40,6 @@ const TABS: { label: NavTab; icon: ReactNode }[] = [
   { label: 'GST Sales', icon: <ReceiptLongOutlinedIcon sx={{ fontSize: 20 }} /> },
   { label: 'GST Reports', icon: <AssessmentOutlinedIcon sx={{ fontSize: 20 }} /> },
   { label: 'Reports', icon: <MenuBookOutlinedIcon sx={{ fontSize: 20 }} /> },
-  { label: 'Maintenance', icon: <BuildOutlinedIcon sx={{ fontSize: 20 }} /> },
   { label: 'Settings', icon: <SettingsOutlinedIcon sx={{ fontSize: 20 }} /> },
 ];
 

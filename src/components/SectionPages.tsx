@@ -20,8 +20,6 @@ import {
   Divider,
 } from '@mui/material';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
-import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -40,7 +38,6 @@ import { AddCustomerPage } from './AddCustomerPage';
 import { ParticularsPage, type ParticularSubTab } from './ParticularsPage';
 import { PerformaPage } from './PerformaPage';
 import { AllPerformaPage } from './AllPerformaPage';
-import { API_BASE_URL } from '../services/api';
 
 /* ==================== ACCOUNTS SECTION ==================== */
 export type AccountsSubTab = 'Customers' | 'All Customers' | 'Particulars';
@@ -294,88 +291,6 @@ export const GstReportsPage: FC = () => {
             </Paper>
           </Grid>
         ))}
-      </Grid>
-    </Box>
-  );
-};
-
-/* ==================== MAINTENANCE SECTION ==================== */
-export const MaintenancePage: FC = () => {
-  const [healthStatus, setHealthStatus] = useState<'idle' | 'checking' | 'ok' | 'error'>('idle');
-  const [healthMessage, setHealthMessage] = useState('');
-
-  const handleCheckHealth = async () => {
-    setHealthStatus('checking');
-    try {
-      const res = await fetch(`${API_BASE_URL}/health`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setHealthStatus('ok');
-      setHealthMessage(data.message || 'Server is healthy');
-    } catch (err) {
-      setHealthStatus('error');
-      setHealthMessage(err instanceof Error ? err.message : 'Unable to reach API server');
-    }
-  };
-
-  return (
-    <Box sx={{ p: { xs: 2.5, md: 4.5 }, maxWidth: 1000, mx: 'auto' }}>
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h2">Maintenance</Typography>
-        <Typography variant="body2" sx={{ mt: 0.5 }}>
-          System diagnostics, API connectivity check, and local configuration utilities.
-        </Typography>
-      </Box>
-
-      <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
-              <BuildOutlinedIcon sx={{ color: '#15803D' }} />
-              <Typography variant="h3">Backend API Health</Typography>
-            </Box>
-            <Typography variant="body2" sx={{ mb: 2 }}>
-              Endpoint: <code>{API_BASE_URL}/health</code>
-            </Typography>
-            <Button variant="contained" onClick={handleCheckHealth} disabled={healthStatus === 'checking'}>
-              {healthStatus === 'checking' ? 'Checking...' : 'Check Server Status'}
-            </Button>
-            {healthStatus === 'ok' && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 2, color: '#065F46' }}>
-                <CheckCircleOutlineRoundedIcon fontSize="small" />
-                <Typography sx={{ fontSize: '13.5px', fontWeight: 600 }}>{healthMessage}</Typography>
-              </Box>
-            )}
-            {healthStatus === 'error' && (
-              <Typography sx={{ mt: 2, color: '#DC2626', fontSize: '13.5px', fontWeight: 600 }}>
-                {healthMessage}
-              </Typography>
-            )}
-          </Paper>
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
-            <Typography variant="h3" sx={{ mb: 1 }}>
-              Year-End &amp; Data Utilities
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 2 }}>
-              Manage cached navigation state and master records stored locally in this browser.
-            </Typography>
-            <Button
-              variant="outlined"
-              color="warning"
-              onClick={() => {
-                localStorage.removeItem('thalai_active_tab');
-                localStorage.removeItem('thalai_master_sub');
-                localStorage.removeItem('thalai_accounts_sub');
-                localStorage.removeItem('thalai_gst_sales_sub');
-              }}
-            >
-              Reset UI Preferences
-            </Button>
-          </Paper>
-        </Grid>
       </Grid>
     </Box>
   );
