@@ -16,6 +16,8 @@ export interface IPerformaProductItem {
   pktPerUnit: number;
   per?: number;
   quantity?: number;
+  perUnit?: number;
+  totalQuantity?: number;
   allocatedAmount: number;
   usedAmount: number;
   remainingAmount: number;
@@ -59,10 +61,15 @@ export interface IPerforma extends Document {
   igstAmount?: number;
   tax?: string | number;
   taxAmount?: number;
+  customerState?: string;
   orderNo?: string;
   agentName?: string;
   transport?: string;
   hsnCode?: string;
+  cgstRate?: number;
+  sgstRate?: number;
+  igstRate?: number;
+  lessAdvance?: number;
   copies?: number;
   totalAllocatedAmount: number;
   totalUsedAmount: number;
@@ -91,6 +98,8 @@ const PerformaProductItemSchema: Schema = new Schema({
   pktPerUnit: { type: Number, required: true, min: 0, default: 1 },
   per: { type: Number, min: 0.01, default: 1 },
   quantity: { type: Number, min: 0, default: 0 },
+  perUnit: { type: Number, min: 0.01, default: 1 },
+  totalQuantity: { type: Number, min: 0, default: 0 },
   allocatedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   usedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   remainingAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
@@ -133,10 +142,15 @@ const PerformaSchema: Schema = new Schema(
     igstAmount: { type: Number, default: 0 },
     tax: { type: String, trim: true, default: '0' },
     taxAmount: { type: Number, default: 0 },
+    customerState: { type: String, trim: true, default: '' },
     orderNo: { type: String, trim: true, default: '0' },
     agentName: { type: String, trim: true, default: '' },
     transport: { type: String, trim: true, default: '' },
     hsnCode: { type: String, trim: true, default: '3604' },
+    cgstRate: { type: Number, default: 0 },
+    sgstRate: { type: Number, default: 0 },
+    igstRate: { type: Number, default: 0 },
+    lessAdvance: { type: Number, default: 0 },
     copies: { type: Number, default: 1 },
     totalAllocatedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
     totalUsedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },

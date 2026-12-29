@@ -21,8 +21,6 @@ import {
   Autocomplete,
 } from '@mui/material';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
-import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -31,7 +29,6 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined';
 import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import AssignmentReturnOutlinedIcon from '@mui/icons-material/AssignmentReturnOutlined';
-import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import {
   COMPACT_FORM_CONTAINER_SX,
   COMPACT_FORM_PAPER_SX,
@@ -45,7 +42,6 @@ import { ParticularsPage, type ParticularSubTab } from './ParticularsPage';
 import { PerformaPage } from './PerformaPage';
 import { AllPerformaPage } from './AllPerformaPage';
 import {
-  API_BASE_URL,
   CompaniesApi,
   CustomersApi,
   PerformasApi,
@@ -202,7 +198,7 @@ export const GstSalesSectionPage: FC<GstSalesSectionPageProps> = ({
                 border: isActive ? '1px solid #BBF7D0' : '1px solid transparent',
               }}
             >
-              {sub}
+              {sub === 'Performa' ? 'Proforma Invoice' : sub}
             </Button>
           );
         })}
@@ -960,217 +956,6 @@ export const GstReportsPage: FC = () => {
           </TableContainer>
         </Box>
       )}
-    </Box>
-  );
-};
-
-/* ==================== MAINTENANCE SECTION ==================== */
-export const MaintenancePage: FC = () => {
-  const [healthStatus, setHealthStatus] = useState<'idle' | 'checking' | 'ok' | 'error'>('idle');
-  const [healthMessage, setHealthMessage] = useState('');
-  const [companies, setCompanies] = useState<any[]>([]);
-  const [selectedCompanyId, setSelectedCompanyId] = useState('');
-  const [newShortName, setNewShortName] = useState('');
-  const [transferYear, setTransferYear] = useState('2026-2027');
-  const [transferMsg, setTransferMsg] = useState('');
-  const [transferLoading, setTransferLoading] = useState(false);
-
-  const loadCompanies = () => {
-    CompaniesApi.getAll()
-      .then((res) => {
-        if (Array.isArray(res)) {
-          setCompanies(res);
-          if (res.length > 0 && !selectedCompanyId) {
-            setSelectedCompanyId(res[0]._id || '');
-          }
-        }
-      })
-      .catch(() => {});
-  };
-
-  useEffect(() => {
-    loadCompanies();
-  }, []);
-
-  const handleCheckHealth = async () => {
-    setHealthStatus('checking');
-    try {
-      const res = await fetch(`${API_BASE_URL}/health`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setHealthStatus('ok');
-      setHealthMessage(data.message || 'Server is healthy');
-    } catch (err) {
-      setHealthStatus('error');
-      setHealthMessage(err instanceof Error ? err.message : 'Unable to reach API server');
-    }
-  };
-
-  const handleYearTransfer = async () => {
-    if (!selectedCompanyId || !newShortName.trim() || !transferYear.trim()) {
-      setTransferMsg('Please select company, enter New Short Name, and Year.');
-      return;
-    }
-    try {
-      setTransferLoading(true);
-      await CompaniesApi.yearTransfer({
-        companyId: selectedCompanyId,
-        newShortName: newShortName.trim().toUpperCase(),
-        accountYear: transferYear.trim(),
-      });
-      setTransferMsg('Company Year Transfer completed successfully!');
-      setNewShortName('');
-      loadCompanies();
-    } catch (err: any) {
-      setTransferMsg(err?.message || 'Year transfer failed');
-    } finally {
-      setTransferLoading(false);
-    }
-  };
-
-  return (
-    <Box sx={{ width: '100%', p: { xs: 1.5, sm: 2, md: 2.5 }, boxSizing: 'border-box' }}>
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h2">Maintenance</Typography>
-        <Typography variant="body2" sx={{ mt: 0.5 }}>
-          Company Year Transfer, backend API health diagnostics, and configuration utilities.
-        </Typography>
-      </Box>
-
-      {/* Company Year Transfer (Image 13) */}
-      <Paper sx={{ p: 3, mb: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-          <SwapHorizRoundedIcon sx={{ color: '#15803D' }} />
-          <Typography variant="h3">Company Year Transfer</Typography>
-        </Box>
-
-        <Grid container spacing={2} sx={{ mb: 2.5 }}>
-          <Grid size={{ xs: 12, sm: 3 }}>
-            <TextField
-              fullWidth
-              size="small"
-              label="New Short Name"
-              placeholder="e.g. BH2627"
-              value={newShortName}
-              onChange={(e) => setNewShortName(e.target.value.toUpperCase())}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 5 }}>
-            <TextField
-              select
-              fullWidth
-              size="small"
-              label="Company Details"
-              value={selectedCompanyId}
-              onChange={(e) => setSelectedCompanyId(e.target.value)}
-            >
-              {companies.map((c) => (
-                <MenuItem key={c._id} value={c._id}>
-                  {c.name} {c.accountYear ? `(${c.accountYear})` : ''}
-                </MenuItem>
-              ))}
-            </TextField>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 2.5 }}>
-            <TextField
-              fullWidth
-              size="small"
-              label="Year (e.g. 2026-2027)"
-              value={transferYear}
-              onChange={(e) => setTransferYear(e.target.value)}
-            />
-          </Grid>
-          <Grid size={{ xs: 12, sm: 1.5 }}>
-            <Button
-              fullWidth
-              variant="contained"
-              onClick={handleYearTransfer}
-              disabled={transferLoading}
-              sx={{ height: '40px' }}
-            >
-              {transferLoading ? '...' : 'Update'}
-            </Button>
-          </Grid>
-        </Grid>
-
-        {transferMsg && (
-          <Typography sx={{ mb: 2, fontSize: '13px', fontWeight: 600, color: '#15803D' }}>
-            {transferMsg}
-          </Typography>
-        )}
-
-        <TableContainer sx={{ border: '1px solid #E2E8F0', borderRadius: '8px' }}>
-          <Table size="small">
-            <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 700 }}>Short Name</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>Company Name</TableCell>
-                <TableCell sx={{ fontWeight: 700 }}>A/c Year</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {companies.map((c) => (
-                <TableRow key={c._id} hover>
-                  <TableCell sx={{ fontWeight: 700, color: '#15803D' }}>{c.shortName || c.slNo || '-'}</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>{c.name}</TableCell>
-                  <TableCell>{c.accountYear || '-'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableContainer>
-      </Paper>
-
-      <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
-              <BuildOutlinedIcon sx={{ color: '#15803D' }} />
-              <Typography variant="h3">Backend API Health</Typography>
-            </Box>
-            <Typography variant="body2" sx={{ mb: 2 }}>
-              Endpoint: <code>{API_BASE_URL}/health</code>
-            </Typography>
-            <Button variant="contained" onClick={handleCheckHealth} disabled={healthStatus === 'checking'}>
-              {healthStatus === 'checking' ? 'Checking...' : 'Check Server Status'}
-            </Button>
-            {healthStatus === 'ok' && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 2, color: '#065F46' }}>
-                <CheckCircleOutlineRoundedIcon fontSize="small" />
-                <Typography sx={{ fontSize: '13.5px', fontWeight: 600 }}>{healthMessage}</Typography>
-              </Box>
-            )}
-            {healthStatus === 'error' && (
-              <Typography sx={{ mt: 2, color: '#DC2626', fontSize: '13.5px', fontWeight: 600 }}>
-                {healthMessage}
-              </Typography>
-            )}
-          </Paper>
-        </Grid>
-
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
-            <Typography variant="h3" sx={{ mb: 1 }}>
-              Year-End &amp; Data Utilities
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 2 }}>
-              Manage cached navigation state and master records stored locally in this browser.
-            </Typography>
-            <Button
-              variant="outlined"
-              color="warning"
-              onClick={() => {
-                localStorage.removeItem('thalai_active_tab');
-                localStorage.removeItem('thalai_master_sub');
-                localStorage.removeItem('thalai_accounts_sub');
-                localStorage.removeItem('thalai_gst_sales_sub');
-              }}
-            >
-              Reset UI Preferences
-            </Button>
-          </Paper>
-        </Grid>
-      </Grid>
     </Box>
   );
 };
