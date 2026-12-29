@@ -29,10 +29,10 @@ import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import LocalShippingOutlinedIcon from '@mui/icons-material/LocalShippingOutlined';
 import SupportAgentRoundedIcon from '@mui/icons-material/SupportAgentRounded';
 import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
-import { CompaniesPage, type Company } from './CompaniesPage';
+import { CompaniesPage } from './CompaniesPage';
 import { AddCompanyPage } from './AddCompanyPage';
-import { SelectCompanyPage } from './SelectCompanyPage';
 import { ProductsPage } from './ProductsPage';
+import { sanitizeMobile, sanitizePan } from '../utils/inputValidation';
 import {
   TaxMasterApi,
   SetupApi,
@@ -68,8 +68,8 @@ export const MASTER_SUB_SECTIONS: MasterSubSection[] = [
 interface MastersPageProps {
   activeSubSection: MasterSubSection;
   onSelectSubSection: (sub: MasterSubSection) => void;
-  companySubView: 'select' | 'list' | 'add';
-  onSetCompanySubView: (view: 'select' | 'list' | 'add') => void;
+  companySubView: 'list' | 'add';
+  onSetCompanySubView: (view: 'list' | 'add') => void;
 }
 
 const SUB_SECTION_ICONS: Record<MasterSubSection, ReactNode> = {
@@ -132,6 +132,7 @@ interface TransportItem {
   transportId: string;
   transport: string;
   gstin: string;
+  phoneNo?: string;
 }
 
 interface AgentItem {
@@ -167,14 +168,6 @@ export const MastersPage: FC<MastersPageProps> = ({
   companySubView,
   onSetCompanySubView,
 }) => {
-  const [selectedCompanyIdForEdit, setSelectedCompanyIdForEdit] = useState<string | null>(null);
-
-  const handleCompanySelected = (company: Company) => {
-    const id = company._id || company.id || null;
-    setSelectedCompanyIdForEdit(id);
-    onSetCompanySubView('list');
-  };
-
   return (
     <Box sx={{ width: '100%' }}>
       {/* Masters Sub-Navigation Strip */}
@@ -223,85 +216,14 @@ export const MastersPage: FC<MastersPageProps> = ({
       {/* Sub-Section Content */}
       {activeSubSection === 'Company Details' && (
         <>
-          <Box
-            sx={{
-              px: { xs: 1.5, sm: 2, md: 2.5 },
-              pt: { xs: 1.5, md: 2 },
-              display: 'flex',
-              alignItems: 'center',
-              gap: 3,
-              borderBottom: '1px solid #EEF2F6',
-              backgroundColor: '#FFFFFF',
-            }}
-          >
-            {(
-              [
-                { key: 'select', label: 'Select Company' },
-                { key: 'list', label: 'All Companies' },
-                { key: 'add', label: 'Add Company' },
-              ] as const
-            ).map((tab) => {
-              const isActive = companySubView === tab.key;
-              return (
-                <Box
-                  key={tab.key}
-                  onClick={() => {
-                    setSelectedCompanyIdForEdit(null);
-                    onSetCompanySubView(tab.key);
-                  }}
-                  sx={{
-                    position: 'relative',
-                    pb: 1.2,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Typography
-                    sx={{
-                      fontSize: '14px',
-                      fontWeight: isActive ? 700 : 600,
-                      color: isActive ? '#15803D' : '#475569',
-                      px: 0.5,
-                      transition: 'all 0.15s ease',
-                      '&:hover': {
-                        color: '#15803D',
-                      },
-                    }}
-                  >
-                    {tab.label}
-                  </Typography>
-                  {isActive && (
-                    <Box
-                      sx={{
-                        position: 'absolute',
-                        bottom: 0,
-                        left: 0,
-                        right: 0,
-                        height: '2.5px',
-                        backgroundColor: '#15803D',
-                        borderTopLeftRadius: '2px',
-                        borderTopRightRadius: '2px',
-                      }}
-                    />
-                  )}
-                </Box>
-              );
-            })}
-          </Box>
-
-          {companySubView === 'select' ? (
-            <SelectCompanyPage onCompanySelected={handleCompanySelected} />
-          ) : companySubView === 'add' ? (
+          {companySubView === 'add' ? (
             <AddCompanyPage
               onCancel={() => onSetCompanySubView('list')}
               onSubmitSuccess={() => onSetCompanySubView('list')}
               onNavigateCompanies={() => onSetCompanySubView('list')}
             />
           ) : (
-            <CompaniesPage
-              onAddCompany={() => onSetCompanySubView('add')}
-              initialEditCompanyId={selectedCompanyIdForEdit}
-              onClearInitialEdit={() => setSelectedCompanyIdForEdit(null)}
-            />
+            <CompaniesPage onAddCompany={() => onSetCompanySubView('add')} />
           )}
         </>
       )}
@@ -1257,7 +1179,8 @@ const LedgerMasterView: FC = () => {
                 fullWidth
                 size="small"
                 value={form.panNo}
-                onChange={(e) => setForm({ ...form, panNo: e.target.value.toUpperCase() })}
+                onChange={(e) => setForm({ ...form, panNo: sanitizePan(e.target.value) })}
+                placeholder="e.g. ABCDE1234F"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -1304,7 +1227,8 @@ const LedgerMasterView: FC = () => {
                 fullWidth
                 size="small"
                 value={form.mobileNo}
-                onChange={(e) => setForm({ ...form, mobileNo: e.target.value })}
+                onChange={(e) => setForm({ ...form, mobileNo: sanitizeMobile(e.target.value) })}
+                placeholder="10-digit mobile"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 3 }}>
@@ -1315,7 +1239,8 @@ const LedgerMasterView: FC = () => {
                 fullWidth
                 size="small"
                 value={form.phoneNo}
-                onChange={(e) => setForm({ ...form, phoneNo: e.target.value })}
+                onChange={(e) => setForm({ ...form, phoneNo: sanitizeMobile(e.target.value) })}
+                placeholder="10-digit phone"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -1523,6 +1448,7 @@ const TransportMasterView: FC = () => {
     transportId: '',
     transport: '',
     gstin: '',
+    phoneNo: '',
   });
   const [newTransportInput, setNewTransportInput] = useState('');
   const [addingNewTransport, setAddingNewTransport] = useState(false);
@@ -1638,6 +1564,18 @@ const TransportMasterView: FC = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Phone Number
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={form.phoneNo || ''}
+                onChange={(e) => setForm({ ...form, phoneNo: sanitizeMobile(e.target.value) })}
+                placeholder="10-digit phone number"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Transport
               </Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, width: '100%' }}>
@@ -1728,7 +1666,7 @@ const TransportMasterView: FC = () => {
           startIcon={<AddRoundedIcon />}
           onClick={() => {
             setEditingId(null);
-            setForm({ transportId: '', transport: transportOptions[0] || '', gstin: '' });
+            setForm({ transportId: '', transport: transportOptions[0] || '', gstin: '', phoneNo: '' });
             setAddingNewTransport(false);
             setNewTransportInput('');
             setViewMode('form');
@@ -1744,6 +1682,7 @@ const TransportMasterView: FC = () => {
             <TableRow>
               <TableCell sx={{ fontWeight: 700 }}>Transport ID</TableCell>
               <TableCell sx={{ fontWeight: 700 }}>Transport</TableCell>
+              <TableCell sx={{ fontWeight: 700 }}>Phone No.</TableCell>
               <TableCell sx={{ fontWeight: 700 }}>GSTIN</TableCell>
               <TableCell align="right" sx={{ fontWeight: 700 }}>Actions</TableCell>
             </TableRow>
@@ -1751,7 +1690,7 @@ const TransportMasterView: FC = () => {
           <TableBody>
             {items.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={4} align="center" sx={{ py: 4, color: '#64748B' }}>
+                <TableCell colSpan={5} align="center" sx={{ py: 4, color: '#64748B' }}>
                   No transport records added yet. Click "Add Transport" to create one.
                 </TableCell>
               </TableRow>
@@ -1762,6 +1701,7 @@ const TransportMasterView: FC = () => {
                   <TableRow key={rowId} hover>
                     <TableCell sx={{ fontWeight: 600 }}>{item.transportId}</TableCell>
                     <TableCell>{item.transport}</TableCell>
+                    <TableCell>{item.phoneNo || '-'}</TableCell>
                     <TableCell>{item.gstin || '-'}</TableCell>
                     <TableCell align="right">
                       <IconButton
@@ -1772,6 +1712,7 @@ const TransportMasterView: FC = () => {
                             transportId: item.transportId,
                             transport: item.transport,
                             gstin: item.gstin,
+                            phoneNo: item.phoneNo || '',
                           });
                           setAddingNewTransport(false);
                           setNewTransportInput('');
@@ -1918,7 +1859,8 @@ const AgentMasterView: FC = () => {
                 fullWidth
                 size="small"
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                onChange={(e) => setForm({ ...form, phone: sanitizeMobile(e.target.value) })}
+                placeholder="10-digit phone number"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>

@@ -13,6 +13,7 @@ import {
 import DomainOutlinedIcon from '@mui/icons-material/DomainOutlined';
 import AddCircleOutlineRoundedIcon from '@mui/icons-material/AddCircleOutlineRounded';
 import { CompaniesApi } from '../services/api';
+import { sanitizeMobile, sanitizePan, sanitizeGstin } from '../utils/inputValidation';
 import {
   COMPACT_FORM_CONTAINER_SX,
   COMPACT_FORM_PAPER_SX,
@@ -90,9 +91,13 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
   const handleChange =
     (field: keyof typeof formData) =>
     (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      let nextVal = e.target.value;
+      if (field === 'mobileNo' || field === 'phoneNos') nextVal = sanitizeMobile(nextVal);
+      if (field === 'panNo') nextVal = sanitizePan(nextVal);
+      if (field === 'gstin') nextVal = sanitizeGstin(nextVal);
       setFormData((prev) => ({
         ...prev,
-        [field]: e.target.value,
+        [field]: nextVal,
       }));
     };
 

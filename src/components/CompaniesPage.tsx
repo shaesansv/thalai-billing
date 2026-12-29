@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type FC } from 'react';
+import { useState, useEffect, useMemo, useRef, type FC } from 'react';
 import {
   Box,
   Typography,
@@ -25,6 +25,7 @@ import ModeEditOutlineRoundedIcon from '@mui/icons-material/ModeEditOutlineRound
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import { CompaniesApi } from '../services/api';
+import { sanitizeMobile, sanitizePan } from '../utils/inputValidation';
 import { printCompaniesListDirectly } from '../utils/printUtils';
 import {
   COMPACT_FORM_CONTAINER_SX,
@@ -112,6 +113,7 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
     shortName: '',
   });
   const [editLoading, setEditLoading] = useState(false);
+  const autoOpenedActiveRef = useRef(false);
 
   const fetchCompanies = async () => {
     try {
@@ -130,11 +132,27 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
   }, []);
 
   useEffect(() => {
-    if (!initialEditCompanyId || companies.length === 0) return;
-    const match = companies.find((c) => (c._id || c.id) === initialEditCompanyId);
-    if (match) {
-      handleOpenEdit(match);
-      onClearInitialEdit?.();
+    if (companies.length === 0) return;
+    if (initialEditCompanyId) {
+      const match = companies.find((c) => (c._id || c.id) === initialEditCompanyId);
+      if (match) {
+        handleOpenEdit(match);
+        onClearInitialEdit?.();
+        autoOpenedActiveRef.current = true;
+      }
+      return;
+    }
+
+    if (!autoOpenedActiveRef.current) {
+      const activeId = localStorage.getItem('thalai_active_company_id') || '';
+      const activeName = (localStorage.getItem('thalai_active_company') || '').trim().toLowerCase();
+      const match =
+        companies.find((c) => activeId && (c._id || c.id) === activeId) ||
+        companies.find((c) => activeName && (c.name || '').trim().toLowerCase() === activeName);
+      if (match) {
+        autoOpenedActiveRef.current = true;
+        handleOpenEdit(match);
+      }
     }
   }, [initialEditCompanyId, companies]);
 
@@ -374,7 +392,8 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
                 fullWidth
                 size="small"
                 value={editFormData.mobileNo}
-                onChange={(e) => setEditFormData({ ...editFormData, mobileNo: e.target.value })}
+                onChange={(e) => setEditFormData({ ...editFormData, mobileNo: sanitizeMobile(e.target.value) })}
+                placeholder="10-digit mobile number"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -396,7 +415,8 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
                 fullWidth
                 size="small"
                 value={editFormData.panNo}
-                onChange={(e) => setEditFormData({ ...editFormData, panNo: e.target.value })}
+                onChange={(e) => setEditFormData({ ...editFormData, panNo: sanitizePan(e.target.value) })}
+                placeholder="10-character PAN (e.g. ABCDE1234F)"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -407,7 +427,8 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
                 fullWidth
                 size="small"
                 value={editFormData.phoneNos}
-                onChange={(e) => setEditFormData({ ...editFormData, phoneNos: e.target.value })}
+                onChange={(e) => setEditFormData({ ...editFormData, phoneNos: sanitizeMobile(e.target.value) })}
+                placeholder="10-digit phone number"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ThemeProvider, CssBaseline, Box } from '@mui/material';
 import { theme } from './theme/theme';
-import { Sidebar, TopHeader, type NavTab } from './components/Navbar';
+import { TopNavbar, type NavTab } from './components/Navbar';
 import { LoginPage } from './components/LoginPage';
+import { SelectYearCompanyPage } from './components/SelectYearCompanyPage';
 import { type ParticularSubTab } from './components/ParticularsPage';
 import {
   MastersPage,
@@ -13,8 +14,7 @@ import {
   AccountsSectionPage,
   GstSalesSectionPage,
   GstReportsPage,
-  ReportsPage,
-  SettingsPage,
+  MaintenancePage,
   type AccountsSubTab,
   type GstSalesSubTab,
 } from './components/SectionPages';
@@ -24,6 +24,14 @@ function App() {
     return Boolean(localStorage.getItem('thalai_auth_token'));
   });
 
+  const [activeYear, setActiveYear] = useState<string>(() => {
+    return localStorage.getItem('thalai_active_year') || '';
+  });
+
+  const [activeCompany, setActiveCompany] = useState<string>(() => {
+    return localStorage.getItem('thalai_active_company') || '';
+  });
+
   const [activeTab, setActiveTab] = useState<NavTab>(() => {
     const saved = localStorage.getItem('thalai_active_tab') as NavTab;
     const validTabs: NavTab[] = [
@@ -31,8 +39,7 @@ function App() {
       'Accounts',
       'GST Sales',
       'GST Reports',
-      'Reports',
-      'Settings',
+      'Maintenance',
     ];
     return validTabs.includes(saved) ? saved : 'Masters';
   });
@@ -44,38 +51,42 @@ function App() {
 
   const [accountsSubTab, setAccountsSubTab] = useState<AccountsSubTab>(() => {
     const saved = localStorage.getItem('thalai_accounts_sub') as AccountsSubTab;
-    const valid: AccountsSubTab[] = ['Customers', 'All Customers', 'Particulars'];
-    return valid.includes(saved) ? saved : 'Customers';
+    const valid: AccountsSubTab[] = ['Daybook Entry', 'Account Statement'];
+    return valid.includes(saved) ? saved : 'Daybook Entry';
   });
 
   const [gstSalesSubTab, setGstSalesSubTab] = useState<GstSalesSubTab>(() => {
     const saved = localStorage.getItem('thalai_gst_sales_sub') as GstSalesSubTab;
-    const valid: GstSalesSubTab[] = ['Performa', 'All Performa'];
+    const valid: GstSalesSubTab[] = ['Performa', 'GST Bill', 'All Performa'];
     return valid.includes(saved) ? saved : 'Performa';
   });
 
-  const [companySubView, setCompanySubView] = useState<'select' | 'list' | 'add'>(() => {
-    const saved = localStorage.getItem('thalai_company_subview') as 'select' | 'list' | 'add';
-    return saved === 'select' || saved === 'list' || saved === 'add' ? saved : 'select';
-  });
-
-  const [customerSubView, setCustomerSubView] = useState<'list' | 'add'>(() => {
-    return (localStorage.getItem('thalai_customer_subview') as 'list' | 'add') || 'list';
+  const [companySubView, setCompanySubView] = useState<'list' | 'add'>(() => {
+    const saved = localStorage.getItem('thalai_company_subview') as 'list' | 'add';
+    return saved === 'list' || saved === 'add' ? saved : 'list';
   });
 
   const [selectedCustomerName, setSelectedCustomerName] = useState<string>(() => {
     return localStorage.getItem('thalai_active_customer') || '';
   });
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
-
-  const [particularInitialSubTab, setParticularInitialSubTab] = useState<ParticularSubTab>(() => {
-    return (localStorage.getItem('thalai_particular_subtab') as ParticularSubTab) || 'Select Customer';
-  });
-
   const handleLoginSuccess = () => {
+    localStorage.removeItem('thalai_active_year');
+    localStorage.removeItem('thalai_active_company');
+    localStorage.removeItem('thalai_active_company_id');
+    setActiveYear('');
+    setActiveCompany('');
     setIsAuthenticated(true);
+  };
+
+  const handleYearCompanySelected = (selection: { year: string; companyName: string; companyId: string }) => {
+    setActiveYear(selection.year);
+    setActiveCompany(selection.companyName);
+  };
+
+  const handleSwitchYearCompany = () => {
+    setActiveYear('');
+    setActiveCompany('');
   };
 
   const handleLogout = () => {
@@ -89,6 +100,11 @@ function App() {
     localStorage.removeItem('thalai_customer_subview');
     localStorage.removeItem('thalai_particular_subtab');
     localStorage.removeItem('thalai_active_customer');
+    localStorage.removeItem('thalai_active_year');
+    localStorage.removeItem('thalai_active_company');
+    localStorage.removeItem('thalai_active_company_id');
+    setActiveYear('');
+    setActiveCompany('');
     setIsAuthenticated(false);
   };
 
@@ -101,24 +117,14 @@ function App() {
     setMasterSubSection(sub);
     localStorage.setItem('thalai_master_sub', sub);
     if (sub === 'Company Details') {
-      setCompanySubView('select');
-      localStorage.setItem('thalai_company_subview', 'select');
+      setCompanySubView('list');
+      localStorage.setItem('thalai_company_subview', 'list');
     }
   };
 
   const handleSelectAccountsSubTab = (sub: AccountsSubTab) => {
     setAccountsSubTab(sub);
     localStorage.setItem('thalai_accounts_sub', sub);
-    if (sub === 'Particulars') {
-      setSelectedCustomerName('');
-      localStorage.removeItem('thalai_active_customer');
-      setParticularInitialSubTab('Select Customer');
-      localStorage.setItem('thalai_particular_subtab', 'Select Customer');
-    }
-    if (sub === 'Customers') {
-      setCustomerSubView('list');
-      localStorage.setItem('thalai_customer_subview', 'list');
-    }
   };
 
   const handleSelectGstSalesSubTab = (sub: GstSalesSubTab) => {
@@ -130,26 +136,16 @@ function App() {
     }
   };
 
-  const handleSetCompanySubView = (view: 'select' | 'list' | 'add') => {
+  const handleSetCompanySubView = (view: 'list' | 'add') => {
     setCompanySubView(view);
     localStorage.setItem('thalai_company_subview', view);
   };
 
-  const handleSetCustomerSubView = (view: 'list' | 'add') => {
-    setCustomerSubView(view);
-    localStorage.setItem('thalai_customer_subview', view);
-  };
-
-  const handleCustomerSelectedForParticular = (customerName: string, subTab?: ParticularSubTab) => {
+  const handleCustomerSelectedForParticular = (customerName: string, _subTab?: ParticularSubTab) => {
     setSelectedCustomerName(customerName);
     localStorage.setItem('thalai_active_customer', customerName);
-    const targetSubTab = subTab || 'Account Details';
-    setParticularInitialSubTab(targetSubTab);
-    localStorage.setItem('thalai_particular_subtab', targetSubTab);
     setActiveTab('Accounts');
     localStorage.setItem('thalai_active_tab', 'Accounts');
-    setAccountsSubTab('Particulars');
-    localStorage.setItem('thalai_accounts_sub', 'Particulars');
   };
 
   if (!isAuthenticated) {
@@ -157,6 +153,18 @@ function App() {
       <ThemeProvider theme={theme}>
         <CssBaseline />
         <LoginPage onLoginSuccess={handleLoginSuccess} />
+      </ThemeProvider>
+    );
+  }
+
+  if (!activeYear || !activeCompany) {
+    return (
+      <ThemeProvider theme={theme}>
+        <CssBaseline />
+        <SelectYearCompanyPage
+          onComplete={handleYearCompanySelected}
+          onLogout={handleLogout}
+        />
       </ThemeProvider>
     );
   }
@@ -169,77 +177,48 @@ function App() {
           minHeight: '100vh',
           backgroundColor: '#F4F7F6',
           display: 'flex',
-          flexDirection: 'row',
+          flexDirection: 'column',
           width: '100%',
         }}
       >
-        <Sidebar
+        <TopNavbar
           activeTab={activeTab}
-          activeMasterSubSection={masterSubSection}
-          collapsed={sidebarCollapsed}
-          mobileOpen={mobileMenuOpen}
-          onCloseMobile={() => setMobileMenuOpen(false)}
-          onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+          activeYear={activeYear}
+          activeCompany={activeCompany}
           onSelectTab={handleSelectTab}
-          onSelectMasterSubSection={handleSelectMasterSubSection}
+          onSwitchYearCompany={handleSwitchYearCompany}
           onLogout={handleLogout}
         />
 
-        <Box
-          sx={{
-            flexGrow: 1,
-            minWidth: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            minHeight: '100vh',
-          }}
-        >
-          <TopHeader
-            activeTab={activeTab}
-            activeMasterSubSection={masterSubSection}
-            collapsed={sidebarCollapsed}
-            onOpenMobileMenu={() => setMobileMenuOpen(true)}
-            onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-            onLogout={handleLogout}
-          />
+        <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
+          {activeTab === 'Masters' && (
+            <MastersPage
+              activeSubSection={masterSubSection}
+              onSelectSubSection={handleSelectMasterSubSection}
+              companySubView={companySubView}
+              onSetCompanySubView={handleSetCompanySubView}
+            />
+          )}
 
-          <Box component="main" sx={{ flexGrow: 1, width: '100%' }}>
-            {activeTab === 'Masters' && (
-              <MastersPage
-                activeSubSection={masterSubSection}
-                onSelectSubSection={handleSelectMasterSubSection}
-                companySubView={companySubView}
-                onSetCompanySubView={handleSetCompanySubView}
-              />
-            )}
+          {activeTab === 'Accounts' && (
+            <AccountsSectionPage
+              activeSubTab={accountsSubTab}
+              onSelectSubTab={handleSelectAccountsSubTab}
+            />
+          )}
 
-            {activeTab === 'Accounts' && (
-              <AccountsSectionPage
-                activeSubTab={accountsSubTab}
-                onSelectSubTab={handleSelectAccountsSubTab}
-                customerSubView={customerSubView}
-                onSetCustomerSubView={handleSetCustomerSubView}
-                selectedCustomerName={selectedCustomerName}
-                particularInitialSubTab={particularInitialSubTab}
-                onSelectCustomerForParticular={handleCustomerSelectedForParticular}
-              />
-            )}
+          {activeTab === 'GST Sales' && (
+            <GstSalesSectionPage
+              activeSubTab={gstSalesSubTab}
+              onSelectSubTab={handleSelectGstSalesSubTab}
+              selectedCustomerName={selectedCustomerName}
+              onSelectCustomerForBill={handleCustomerSelectedForParticular}
+            />
+          )}
 
-            {activeTab === 'GST Sales' && (
-              <GstSalesSectionPage
-                activeSubTab={gstSalesSubTab}
-                onSelectSubTab={handleSelectGstSalesSubTab}
-                selectedCustomerName={selectedCustomerName}
-                onSelectCustomerForBill={handleCustomerSelectedForParticular}
-              />
-            )}
+          {activeTab === 'GST Reports' && <GstReportsPage />}
 
-            {activeTab === 'GST Reports' && <GstReportsPage />}
-
-            {activeTab === 'Reports' && <ReportsPage />}
-
-            {activeTab === 'Settings' && <SettingsPage />}
-          </Box>
+          {activeTab === 'Maintenance' && <MaintenancePage />}
         </Box>
       </Box>
     </ThemeProvider>

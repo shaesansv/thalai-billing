@@ -145,8 +145,6 @@ export const PerformaPage: FC<PerformaPageProps> = ({
   const [igstRate, setIgstRate] = useState<string>('0');
   const [lessAdvance, setLessAdvance] = useState<string>('0');
   const [copies, setCopies] = useState<string>('1');
-  const [printFilter, setPrintFilter] = useState<string>('ALL');
-  const [printFormat, setPrintFormat] = useState<string>('PDF');
   const [notes, setNotes] = useState<string>('');
   const [discount, setDiscount] = useState<string>('');
   const [packing, setPacking] = useState<string>('');
@@ -627,7 +625,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
       const combinedCompanyName =
         uniqueAddedCompanies.length > 0
           ? uniqueAddedCompanies.join(', ')
-          : productCompany?.trim() || selectedCustomer.companyName || '';
+          : productCompany?.trim() || localStorage.getItem('thalai_active_company') || selectedCustomer.companyName || '';
 
       const payload = {
         performaNumber,
@@ -1222,16 +1220,8 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 />
               </Box>
 
-              {/* Tax Type & Sales Type */}
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', sm: '1fr 1.2fr' },
-                  gap: 1.5,
-                  mb: 2,
-                  alignItems: 'center',
-                }}
-              >
+              {/* Tax Type */}
+              <Box sx={{ mb: 2, maxWidth: { xs: '100%', sm: '260px' } }}>
                 <FormControl size="small" fullWidth>
                   <InputLabel>Tax Type</InputLabel>
                   <Select
@@ -1246,33 +1236,6 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     ))}
                   </Select>
                 </FormControl>
-
-                <Box
-                  sx={{
-                    px: 1.5,
-                    py: 0.4,
-                    borderRadius: '8px',
-                    border: '1px solid #E2E8F0',
-                    backgroundColor: '#F8FAFC',
-                  }}
-                >
-                  <RadioGroup
-                    row
-                    value={salesType}
-                    onChange={(e) => setSalesType(e.target.value as 'State Sales' | 'Central Sales')}
-                  >
-                    <FormControlLabel
-                      value="State Sales"
-                      control={<Radio size="small" sx={{ color: '#15803D', '&.Mui-checked': { color: '#15803D' } }} />}
-                      label={<Typography sx={{ fontSize: '12.5px', fontWeight: 700 }}>State Sales</Typography>}
-                    />
-                    <FormControlLabel
-                      value="Central Sales"
-                      control={<Radio size="small" sx={{ color: '#15803D', '&.Mui-checked': { color: '#15803D' } }} />}
-                      label={<Typography sx={{ fontSize: '12.5px', fontWeight: 700 }}>Central Sales</Typography>}
-                    />
-                  </RadioGroup>
-                </Box>
               </Box>
 
               {selectedCustomer ? (
@@ -1324,10 +1287,38 @@ export const PerformaPage: FC<PerformaPageProps> = ({
               }}
             >
               <Box>
-                <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#0F172A', mb: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}>
                   <ReceiptLongRoundedIcon sx={{ color: '#15803D', fontSize: 20 }} />
                   Invoice Details
                 </Typography>
+
+                <Box
+                  sx={{
+                    px: 1.5,
+                    py: 0.4,
+                    mb: 2,
+                    borderRadius: '8px',
+                    border: '1px solid #E2E8F0',
+                    backgroundColor: '#F8FAFC',
+                  }}
+                >
+                  <RadioGroup
+                    row
+                    value={salesType}
+                    onChange={(e) => setSalesType(e.target.value as 'State Sales' | 'Central Sales')}
+                  >
+                    <FormControlLabel
+                      value="State Sales"
+                      control={<Radio size="small" sx={{ color: '#15803D', '&.Mui-checked': { color: '#15803D' } }} />}
+                      label={<Typography sx={{ fontSize: '12.5px', fontWeight: 700 }}>State Sales</Typography>}
+                    />
+                    <FormControlLabel
+                      value="Central Sales"
+                      control={<Radio size="small" sx={{ color: '#15803D', '&.Mui-checked': { color: '#15803D' } }} />}
+                      label={<Typography sx={{ fontSize: '12.5px', fontWeight: 700 }}>Central Sales</Typography>}
+                    />
+                  </RadioGroup>
+                </Box>
 
                 <Box
                   sx={{
@@ -1942,7 +1933,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     />
                   </Box>
 
-                  {/* 3. HSN Code */}
+                  {/* 3. HSN Code (Non-editable, default 3604) */}
                   <Box>
                     <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
                       HSN Code
@@ -1950,9 +1941,9 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     <TextField
                       fullWidth
                       size="small"
-                      placeholder="e.g. 3604"
                       value={hsnCode}
-                      onChange={(e) => setHsnCode(e.target.value)}
+                      slotProps={{ input: { readOnly: true } }}
+                      sx={{ backgroundColor: '#F1F5F9', borderRadius: '6px' }}
                     />
                   </Box>
 
@@ -1990,47 +1981,6 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                       value={copies}
                       onChange={(e) => setCopies(e.target.value)}
                       slotProps={{ htmlInput: { min: 1 } }}
-                    />
-                  </Box>
-
-                  {/* 6. Copy Filter (ALL) */}
-                  <Box>
-                    <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
-                      Copy Type
-                    </Typography>
-                    <FormControl size="small" fullWidth>
-                      <Select value={printFilter} onChange={(e) => setPrintFilter(e.target.value)}>
-                        <MenuItem value="ALL">ALL</MenuItem>
-                        <MenuItem value="ORIGINAL">ORIGINAL</MenuItem>
-                        <MenuItem value="DUPLICATE">DUPLICATE</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Box>
-
-                  {/* 7. Output Format (PDF) */}
-                  <Box>
-                    <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
-                      Output Format
-                    </Typography>
-                    <FormControl size="small" fullWidth>
-                      <Select value={printFormat} onChange={(e) => setPrintFormat(e.target.value)}>
-                        <MenuItem value="PDF">PDF</MenuItem>
-                        <MenuItem value="PRINT">PRINT</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Box>
-
-                  {/* 8. Notes */}
-                  <Box>
-                    <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
-                      Notes / Terms
-                    </Typography>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      placeholder="Optional notes..."
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
                     />
                   </Box>
                 </Box>
