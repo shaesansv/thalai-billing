@@ -15,6 +15,7 @@ export interface IPerformaProductItem {
   rate: number;
   pktPerUnit: number;
   per?: number;
+  uom?: string;
   quantity?: number;
   perUnit?: number;
   totalQuantity?: number;
@@ -97,6 +98,7 @@ const PerformaProductItemSchema: Schema = new Schema({
   rate: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   pktPerUnit: { type: Number, required: true, min: 0, default: 1 },
   per: { type: Number, min: 0.01, default: 1 },
+  uom: { type: String, trim: true, uppercase: true, default: 'BOX' },
   quantity: { type: Number, min: 0, default: 0 },
   perUnit: { type: Number, min: 0.01, default: 1 },
   totalQuantity: { type: Number, min: 0, default: 0 },

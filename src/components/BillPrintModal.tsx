@@ -13,7 +13,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { BillPrintTemplate, type BillPrintData } from './BillPrintTemplate';
-import { printBillDirectly } from '../utils/printUtils';
+import { getCopyLabel, printBillDirectly } from '../utils/printUtils';
 import { shareBillOnWhatsApp } from '../utils/whatsappUtils';
 
 interface BillPrintModalProps {
@@ -26,6 +26,8 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
   const [sharing, setSharing] = useState(false);
 
   if (!bill) return null;
+
+  const copyCount = Math.max(1, Math.min(20, parseInt(String(bill.copies ?? 1), 10) || 1));
 
   const handleTriggerPrint = () => {
     printBillDirectly(bill);
@@ -110,6 +112,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
             </Typography>
             <Typography sx={{ fontSize: '12px', color: '#DCFCE7', fontWeight: 500 }}>
               {bill.customerName} | {bill.companyName}
+              {copyCount > 1 ? ` | ${copyCount} Copies` : ''}
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -181,14 +184,31 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
           <Box
             className="thalai-printable-section"
             sx={{
-              backgroundColor: '#FFFFFF',
-              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
-              borderRadius: '4px',
               width: '100%',
               maxWidth: '750px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 3,
             }}
           >
-            <BillPrintTemplate bill={bill} />
+            {Array.from({ length: copyCount }, (_v, idx) => (
+              <Box
+                key={idx}
+                sx={{
+                  backgroundColor: '#FFFFFF',
+                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                  borderRadius: '4px',
+                  width: '100%',
+                  pageBreakAfter: idx < copyCount - 1 ? 'always' : 'auto',
+                  breakAfter: idx < copyCount - 1 ? 'page' : 'auto',
+                }}
+              >
+                <BillPrintTemplate
+                  bill={bill}
+                  copyLabel={getCopyLabel(idx, copyCount)}
+                />
+              </Box>
+            ))}
           </Box>
         </DialogContent>
 

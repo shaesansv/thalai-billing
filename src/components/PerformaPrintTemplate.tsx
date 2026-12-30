@@ -10,6 +10,7 @@ export interface PerformaPrintProduct {
   remainingCases?: number;
   rate: number;
   pktPerUnit: number;
+  uom?: string;
   allocatedAmount: number;
 }
 
@@ -17,6 +18,7 @@ export interface PerformaPrintData {
   performaNumber: string;
   companyName?: string;
   date: string;
+  copies?: number;
   customerSnapshot: {
     name: string;
     phone?: string;
@@ -60,9 +62,10 @@ export interface PerformaPrintData {
 
 interface PerformaPrintTemplateProps {
   performa: PerformaPrintData;
+  copyLabel?: string;
 }
 
-export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ performa }) => {
+export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ performa, copyLabel }) => {
   const preparedBy = performa.preparedBy || 'S.Nagaraj';
   const customer = performa.customerSnapshot || { name: 'Customer' };
 
@@ -151,6 +154,24 @@ export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ pe
     >
       {/* Top Header */}
       <div style={{ position: 'relative', textAlign: 'center', marginBottom: '14px' }}>
+        {copyLabel && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              fontSize: '10.5px',
+              fontWeight: 800,
+              color: '#0F172A',
+              border: '1px solid #CBD5E1',
+              padding: '2px 8px',
+              borderRadius: '4px',
+              backgroundColor: '#F8FAFC',
+            }}
+          >
+            {copyLabel}
+          </div>
+        )}
         <div
           style={{
             position: 'absolute',
@@ -294,7 +315,7 @@ export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ pe
             <th style={{ padding: '8px 8px', textAlign: 'left', width: '120px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', border: '1px solid #0F172A' }}>Company</th>
             <th style={{ padding: '8px 6px', textAlign: 'center', width: '75px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', border: '1px solid #0F172A' }}>Total Cases</th>
             <th style={{ padding: '8px 8px', textAlign: 'right', width: '80px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', border: '1px solid #0F172A' }}>Rate (₹)</th>
-            <th style={{ padding: '8px 6px', textAlign: 'center', width: '55px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', border: '1px solid #0F172A' }}>Units</th>
+            <th style={{ padding: '8px 6px', textAlign: 'center', width: '70px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', border: '1px solid #0F172A' }}>UOM / Unit</th>
             <th style={{ padding: '8px 10px', textAlign: 'right', width: '105px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase', border: '1px solid #0F172A' }}>Amount (₹)</th>
           </tr>
         </thead>
@@ -324,7 +345,9 @@ export const PerformaPrintTemplate: React.FC<PerformaPrintTemplateProps> = ({ pe
                     {item.requiredCases}
                   </td>
                   <td style={{ padding: '7px 8px', textAlign: 'right', border: '1px solid #CBD5E1', color: '#334155' }}>₹ {formatCurrency(item.rate)}</td>
-                  <td style={{ padding: '7px 6px', textAlign: 'center', border: '1px solid #CBD5E1', color: '#64748B' }}>{item.pktPerUnit || 1}</td>
+                  <td style={{ padding: '7px 6px', textAlign: 'center', border: '1px solid #CBD5E1', color: '#64748B' }}>
+                    {item.uom ? `${item.pktPerUnit || 1} ${item.uom}` : item.pktPerUnit || 1}
+                  </td>
                   <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 800, color: '#0F172A', border: '1px solid #CBD5E1' }}>
                     ₹ {formatCurrency(item.allocatedAmount)}
                   </td>

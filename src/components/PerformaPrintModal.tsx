@@ -13,7 +13,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { PerformaPrintTemplate, type PerformaPrintData } from './PerformaPrintTemplate';
-import { printPerformaDirectly } from '../utils/printUtils';
+import { getCopyLabel, printPerformaDirectly } from '../utils/printUtils';
 import { sharePerformaOnWhatsApp } from '../utils/whatsappUtils';
 
 interface PerformaPrintModalProps {
@@ -26,6 +26,8 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
   const [sharing, setSharing] = useState(false);
 
   if (!performa) return null;
+
+  const copyCount = Math.max(1, Math.min(20, parseInt(String(performa.copies ?? 1), 10) || 1));
 
   const handleTriggerPrint = () => {
     printPerformaDirectly(performa);
@@ -107,6 +109,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
             </Typography>
             <Typography sx={{ fontSize: '12px', color: '#94A3B8', fontWeight: 500 }}>
               {performa.customerSnapshot?.name} | {performa.date}
+              {copyCount > 1 ? ` | ${copyCount} Copies` : ''}
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -177,14 +180,31 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
           <Box
             className="thalai-printable-performa"
             sx={{
-              backgroundColor: '#FFFFFF',
-              boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
-              borderRadius: '4px',
               width: '100%',
               maxWidth: '750px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 3,
             }}
           >
-            <PerformaPrintTemplate performa={performa} />
+            {Array.from({ length: copyCount }, (_v, idx) => (
+              <Box
+                key={idx}
+                sx={{
+                  backgroundColor: '#FFFFFF',
+                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                  borderRadius: '4px',
+                  width: '100%',
+                  pageBreakAfter: idx < copyCount - 1 ? 'always' : 'auto',
+                  breakAfter: idx < copyCount - 1 ? 'page' : 'auto',
+                }}
+              >
+                <PerformaPrintTemplate
+                  performa={performa}
+                  copyLabel={getCopyLabel(idx, copyCount)}
+                />
+              </Box>
+            ))}
           </Box>
         </DialogContent>
 

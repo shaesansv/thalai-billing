@@ -5,6 +5,7 @@ export interface BillPrintProduct {
   quantity: string | number;
   rate: string | number;
   pktUnit: string | number;
+  uom?: string;
   amount: string | number;
 }
 
@@ -18,6 +19,13 @@ export interface BillPrintData {
   email?: string;
   website?: string;
   transport?: string;
+  lrNo?: string;
+  vehicleNo?: string;
+  ewayBill?: string;
+  hsnCode?: string;
+  salesType?: string;
+  isGstBill?: boolean;
+  copies?: number;
   caseCount?: string | number;
   products: BillPrintProduct[];
   amount?: string | number;
@@ -32,9 +40,10 @@ export interface BillPrintData {
 
 interface BillPrintTemplateProps {
   bill: BillPrintData;
+  copyLabel?: string;
 }
 
-export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill }) => {
+export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill, copyLabel }) => {
   // Calculate Subtotal from Products or bill.amount
   const prodSubtotal = (bill.products || []).reduce((acc, p) => {
     const amt = parseFloat(String(p.amount).replace(/,/g, '')) || 0;
@@ -126,6 +135,24 @@ export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill }) =>
     >
       {/* Top Header */}
       <div style={{ position: 'relative', textAlign: 'center', borderBottom: '2px solid #0F172A', paddingBottom: '8px', marginBottom: '12px' }}>
+        {copyLabel && (
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              fontSize: '10.5px',
+              fontWeight: 800,
+              color: '#0F172A',
+              border: '1px solid #CBD5E1',
+              padding: '2px 8px',
+              borderRadius: '4px',
+              backgroundColor: '#F8FAFC',
+            }}
+          >
+            {copyLabel}
+          </div>
+        )}
         <div
           style={{
             position: 'absolute',
@@ -155,7 +182,7 @@ export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill }) =>
         </div>
         <div style={{ marginTop: '6px' }}>
           <span style={{ backgroundColor: '#0F172A', color: '#FFFFFF', fontSize: '11px', fontWeight: 800, padding: '3px 12px', borderRadius: '4px', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-            ESTIMATE / PARTICULAR BILL
+            {bill.isGstBill ? 'TAX INVOICE' : 'ESTIMATE / PARTICULAR BILL'}
           </span>
         </div>
       </div>
@@ -193,6 +220,12 @@ export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill }) =>
             <span style={{ width: '120px', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>Transport Name:</span>
             <strong style={{ color: '#0F172A' }}>{transportName}</strong>
           </div>
+          {bill.vehicleNo && (
+            <div style={{ display: 'flex', marginBottom: '4px' }}>
+              <span style={{ width: '120px', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>Vehicle No:</span>
+              <strong style={{ color: '#0F172A' }}>{bill.vehicleNo}</strong>
+            </div>
+          )}
         </div>
         <div>
           <div style={{ display: 'flex', marginBottom: '4px' }}>
@@ -207,6 +240,18 @@ export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill }) =>
             <span style={{ width: '100px', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>Phone:</span>
             <strong style={{ color: '#0F172A' }}>{bill.phone || '+91 98765 43210'}</strong>
           </div>
+          {bill.lrNo && (
+            <div style={{ display: 'flex', marginBottom: '4px' }}>
+              <span style={{ width: '100px', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>L.R. No:</span>
+              <strong style={{ color: '#0F172A' }}>{bill.lrNo}</strong>
+            </div>
+          )}
+          {bill.ewayBill && (
+            <div style={{ display: 'flex', marginBottom: '4px' }}>
+              <span style={{ width: '100px', color: '#64748B', fontWeight: 600, fontSize: '12px' }}>E-Way Bill:</span>
+              <strong style={{ color: '#0F172A' }}>{bill.ewayBill}</strong>
+            </div>
+          )}
         </div>
       </div>
 
@@ -234,8 +279,8 @@ export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill }) =>
             <th style={{ border: '1px solid #0F172A', padding: '8px 8px', textAlign: 'right', width: '85px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase' }}>
               Rate (₹)
             </th>
-            <th style={{ border: '1px solid #0F172A', padding: '8px 6px', textAlign: 'center', width: '80px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase' }}>
-              Pkt / Unit
+            <th style={{ border: '1px solid #0F172A', padding: '8px 6px', textAlign: 'center', width: '85px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase' }}>
+              UOM / Unit
             </th>
             <th style={{ border: '1px solid #0F172A', padding: '8px 10px', textAlign: 'right', width: '110px', fontWeight: 800, fontSize: '11px', textTransform: 'uppercase' }}>
               Amount (₹)
@@ -259,7 +304,11 @@ export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill }) =>
                   <td style={{ border: '1px solid #CBD5E1', padding: '7px 10px', fontWeight: 700, color: '#0F172A' }}>{item.particular || '-'}</td>
                   <td style={{ border: '1px solid #CBD5E1', padding: '7px 6px', textAlign: 'center', fontWeight: 700, color: '#0F172A' }}>{item.quantity || '-'}</td>
                   <td style={{ border: '1px solid #CBD5E1', padding: '7px 8px', textAlign: 'right', color: '#334155' }}>₹ {(parseFloat(String(item.rate)) || 0).toFixed(2)}</td>
-                  <td style={{ border: '1px solid #CBD5E1', padding: '7px 6px', textAlign: 'center', color: '#64748B' }}>{item.pktUnit && item.pktUnit !== '-' ? item.pktUnit : '-'}</td>
+                  <td style={{ border: '1px solid #CBD5E1', padding: '7px 6px', textAlign: 'center', color: '#64748B' }}>
+                    {item.uom
+                      ? `${item.pktUnit && item.pktUnit !== '-' ? `${item.pktUnit} ` : ''}${item.uom}`
+                      : (item.pktUnit && item.pktUnit !== '-' ? item.pktUnit : '-')}
+                  </td>
                   <td style={{ border: '1px solid #CBD5E1', padding: '7px 10px', textAlign: 'right', fontWeight: 800, color: '#0F172A' }}>
                     ₹ {numAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </td>

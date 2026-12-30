@@ -60,10 +60,27 @@ import {
 import { PerformaPrintModal } from './PerformaPrintModal';
 import type { PerformaPrintData } from './PerformaPrintTemplate';
 import { sharePerformaOnWhatsApp } from '../utils/whatsappUtils';
+import {
+  SalesBillingGrid,
+  computeRowMetrics,
+  type SalesDraftRow,
+  type SalesGridRow,
+} from './SalesBillingGrid';
 
 export type PerformaSubTab = 'Create Performa' | 'Customer Performa List';
 
 const SUB_TABS: PerformaSubTab[] = ['Create Performa', 'Customer Performa List'];
+
+const EMPTY_PERFORMA_DRAFT: SalesDraftRow = {
+  nos: '',
+  pcode: '',
+  pname: '',
+  unitqty: '1',
+  rate: '',
+  uom: 'BOX',
+  companyName: '',
+  category: 'Trading',
+};
 
 interface ProductRowItem {
   id: string;
@@ -75,7 +92,8 @@ interface ProductRowItem {
   requiredCases: string;
   rate: string;
   pktUnit: string;
-  per: string;
+  uom: string;
+  per?: string;
   quantity: string;
   perUnit?: string;
   totalQuantity?: string;
@@ -150,19 +168,11 @@ export const PerformaPage: FC<PerformaPageProps> = ({
   const [packing, setPacking] = useState<string>('');
   const [tax, setTax] = useState<string>('');
 
-  // Product Requirement Entry Line
-  const [selectedProductObj, setSelectedProductObj] = useState<any | null>(null);
-  const [productCode, setProductCode] = useState<string>('');
-  const [productName, setProductName] = useState<string>('');
-  const [productCompany, setProductCompany] = useState<string>('');
-  const [requiredCases, setRequiredCases] = useState<string>('');
-  const [rate, setRate] = useState<string>('');
-  const [pktUnit, setPktUnit] = useState<string>('1');
-  const [perUnit, setPerUnit] = useState<string>('1');
+  // Product Requirement Entry Line (Inline Billing Grid)
+  const [draftRow, setDraftRow] = useState<SalesDraftRow>(EMPTY_PERFORMA_DRAFT);
 
   // Product Rows
   const [productRows, setProductRows] = useState<ProductRowItem[]>([]);
-  const [editingRowId, setEditingRowId] = useState<string | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
 
   // Customer Performa List Sub-page State
@@ -352,157 +362,118 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     }
   }, [taxType, salesType]);
 
-  // Filter available products by selected productCompany for smart autofill/selection
-  const filteredProductsForEntry = useMemo(() => {
-    if (!productCompany || !productCompany.trim() || productCompany.trim().toLowerCase() === 'general') return products;
-    const comp = productCompany.trim().toLowerCase();
-    const matched = products.filter(
-      (p: any) => p.companyName && p.companyName.trim().toLowerCase() === comp
-    );
-    return matched.length > 0 ? matched : products;
-  }, [products, productCompany]);
+  const buildProductRowFromDraft = (draft: SalesDraftRow): ProductRowItem | null => {
+    const trimmedName = draft.pname.trim();
+    const casesVal = parseFloat(draft.nos) || 0;
+    const rateVal = parseFloat(draft.rate) || 0;
+    if (!trimmedName || casesVal <= 0 || rateVal <= 0) return null;
 
-  // When product dropdown selected, autofill code, company, rate without overwriting user entered company
-  const handleProductSelect = (prod: any | null) => {
-    setSelectedProductObj(prod);
-    if (prod) {
-      setProductName(prod.name || '');
-      setProductCode(prod.productId || prod.code || prod.idCode || `#${prod.slNo || ''}`);
-      const prodRate = prod.particularRate || prod.billRate || prod.rate || '';
-      setRate(prodRate ? String(prodRate) : '');
-      setPktUnit(prod.caseContents || prod.pktUnit || '1');
-      setPerUnit(prod.per || '1');
-      // If product has a brand name and user hasn't typed one yet, autofill it
-      if (prod.companyName && prod.companyName.toLowerCase() !== 'general') {
-        if (!productCompany.trim() || productCompany.trim().toLowerCase() === 'general') {
-          setProductCompany(prod.companyName);
-        }
-      }
-    } else {
-      setProductName('');
-      setProductCode('');
-      setRate('');
-      setPktUnit('1');
-      setPerUnit('1');
-    }
-  };
+    const unitsVal = parseFloat(draft.unitqty) || 1;
+    const uomVal = String(draft.uom || 'BOX').trim().toUpperCase() || 'BOX';
+    const metrics = computeRowMetrics('performa', String(casesVal), String(unitsVal), String(rateVal));
 
-  // Add Product Row
-  const handleAddProductRow = () => {
-    const trimmedName = productName.trim();
-    if (!trimmedName) {
-      setToast({ open: true, message: 'Please select or enter a product name', severity: 'error' });
-      return;
-    }
-    const casesVal = parseFloat(requiredCases) || 0;
-    if (casesVal <= 0) {
-      setToast({ open: true, message: 'Please enter a valid Nos / case count > 0', severity: 'error' });
-      return;
-    }
-    const rateVal = parseFloat(rate) || 0;
-    if (rateVal <= 0) {
-      setToast({ open: true, message: 'Please enter a valid rate > 0', severity: 'error' });
-      return;
-    }
-    const unitsVal = parseFloat(pktUnit) || 1;
-    const perVal = Math.max(0.01, parseFloat(perUnit) || 1);
-    const totalQtyVal = casesVal * unitsVal;
-    const allocatedAmt = ((totalQtyVal * rateVal) / perVal).toFixed(2);
+    const matchedProd = draft.productId
+      ? products.find((p: any) => p._id === draft.productId) || null
+      : null;
 
     const rowCompany =
-      productCompany.trim() ||
-      (selectedProductObj?.companyName && selectedProductObj.companyName.toLowerCase() !== 'general' ? selectedProductObj.companyName : '') ||
+      (draft.companyName && draft.companyName.trim().toLowerCase() !== 'general' ? draft.companyName.trim() : '') ||
+      (matchedProd?.companyName && matchedProd.companyName.toLowerCase() !== 'general' ? matchedProd.companyName : '') ||
       (selectedCustomer?.companyName && selectedCustomer.companyName.toLowerCase() !== 'general' ? selectedCustomer.companyName : '') ||
       '';
 
-    const newRow: ProductRowItem = {
-      id: editingRowId || Date.now().toString(),
-      productId: selectedProductObj?._id,
-      productCode: productCode.trim() || `SKU-${Date.now().toString().slice(-4)}`,
+    return {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      productId: draft.productId,
+      productCode: draft.pcode.trim() || `SKU-${Date.now().toString().slice(-4)}`,
       productName: trimmedName,
       companyName: rowCompany,
-      category: selectedProductObj?.category || 'Trading',
+      category: draft.category || matchedProd?.category || 'Trading',
       requiredCases: String(casesVal),
       rate: String(rateVal),
       pktUnit: String(unitsVal),
-      per: String(perVal),
-      quantity: String(totalQtyVal),
-      perUnit: String(perVal),
-      totalQuantity: String(totalQtyVal),
-      allocatedAmount: allocatedAmt,
+      uom: uomVal,
+      per: '1',
+      quantity: metrics.quantity,
+      perUnit: '1',
+      totalQuantity: metrics.quantity,
+      allocatedAmount: metrics.amount,
     };
-
-    if (editingRowId) {
-      setProductRows((prev) => prev.map((r) => (r.id === editingRowId ? newRow : r)));
-      setEditingRowId(null);
-    } else {
-      setProductRows((prev) => [...prev, newRow]);
-    }
-
-    // Reset entry fields but preserve company for rapid sequential additions
-    setSelectedProductObj(null);
-    setProductName('');
-    setProductCode('');
-    setRequiredCases('');
-    setRate('');
-    setPktUnit('1');
-    setPerUnit('1');
   };
 
-  const handleEditProductRow = (row: ProductRowItem) => {
-    setEditingRowId(row.id);
-    setProductCode(row.productCode || '');
-    setProductName(row.productName || '');
-    setProductCompany(row.companyName || '');
-    setRequiredCases(row.requiredCases || '');
-    setPktUnit(row.pktUnit || '1');
-    setRate(row.rate || '');
-    setPerUnit(row.perUnit || row.per || '1');
-    const matchedProd = row.productId
-      ? products.find((p: any) => p._id === row.productId) || null
-      : null;
-    setSelectedProductObj(matchedProd);
+  const handleCommitDraftRow = (): boolean => {
+    const newRow = buildProductRowFromDraft(draftRow);
+    if (!newRow) return false;
+    setProductRows((prev) => [...prev, newRow]);
+    setDraftRow(EMPTY_PERFORMA_DRAFT);
+    return true;
   };
 
-  const handleRemoveProductRow = (id: string) => {
-    if (editingRowId === id) {
-      setEditingRowId(null);
-    }
-    setProductRows((prev) => prev.filter((r) => r.id !== id));
+  const gridRows = useMemo<SalesGridRow[]>(
+    () =>
+      productRows.map((r) => ({
+        id: r.id,
+        productId: r.productId,
+        nos: r.requiredCases,
+        pcode: r.productCode,
+        pname: r.productName,
+        unitqty: r.pktUnit,
+        quantity: r.totalQuantity || r.quantity || String((parseFloat(r.requiredCases) || 0) * (parseFloat(r.pktUnit) || 1)),
+        rate: r.rate,
+        uom: r.uom || 'BOX',
+        amount: r.allocatedAmount,
+        companyName: r.companyName,
+        category: r.category,
+      })),
+    [productRows]
+  );
+
+  const handleGridRowsChange = (nextRows: SalesGridRow[]) => {
+    setProductRows(
+      nextRows.map((r) => ({
+        id: r.id,
+        productId: r.productId,
+        productCode: r.pcode,
+        productName: r.pname,
+        companyName: r.companyName || '',
+        category: r.category || 'Trading',
+        requiredCases: r.nos,
+        rate: r.rate,
+        pktUnit: r.unitqty,
+        uom: r.uom || 'BOX',
+        per: '1',
+        quantity: r.quantity,
+        perUnit: '1',
+        totalQuantity: r.quantity,
+        allocatedAmount: r.amount,
+      }))
+    );
   };
 
-  // Group products by Company Name (Set of products grouped like wholesale order sheet)
-  const groupedProductRows = useMemo(() => {
-    const groups: { [company: string]: ProductRowItem[] } = {};
-    for (const row of productRows) {
-      const comp = row.companyName?.trim() || 'General';
-      if (!groups[comp]) {
-        groups[comp] = [];
-      }
-      groups[comp].push(row);
-    }
-    return groups;
-  }, [productRows]);
+  const effectiveProductRows = useMemo(() => {
+    const pending = buildProductRowFromDraft(draftRow);
+    return pending ? [...productRows, pending] : productRows;
+  }, [productRows, draftRow, products, selectedCustomer]);
 
   // Unique companies added in current performa (excluding empty or general)
   const uniqueAddedCompanies = useMemo(() => {
     return Array.from(
       new Set(
-        productRows
+        effectiveProductRows
           .map((r) => r.companyName?.trim())
           .filter((c): c is string => Boolean(c) && c.toLowerCase() !== 'general')
       )
     );
-  }, [productRows]);
+  }, [effectiveProductRows]);
 
   // Calculate Aggregates
   const totalRequiredCasesCount = useMemo(() => {
-    return productRows.reduce((acc, r) => acc + (parseFloat(r.requiredCases) || 0), 0);
-  }, [productRows]);
+    return effectiveProductRows.reduce((acc, r) => acc + (parseFloat(r.requiredCases) || 0), 0);
+  }, [effectiveProductRows]);
 
   const subtotalAllocatedValue = useMemo(() => {
-    return productRows.reduce((acc, r) => acc + (parseFloat(r.allocatedAmount) || 0), 0);
-  }, [productRows]);
+    return effectiveProductRows.reduce((acc, r) => acc + (parseFloat(r.allocatedAmount) || 0), 0);
+  }, [effectiveProductRows]);
 
   // Discount Calculation (Supports % like 5% or 5 or flat rupees)
   const discountVal = useMemo(() => {
@@ -581,7 +552,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
   // Reset Form
   const handleReset = async () => {
     setProductRows([]);
-    setEditingRowId(null);
+    setDraftRow(EMPTY_PERFORMA_DRAFT);
     setNotes('');
     setDiscount('');
     setPacking('');
@@ -592,14 +563,6 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     setTransport('');
     setLessAdvance('0');
     setCopies('1');
-    setSelectedProductObj(null);
-    setProductName('');
-    setProductCode('');
-    setProductCompany('');
-    setRequiredCases('');
-    setRate('');
-    setPktUnit('1');
-    setPerUnit('1');
     try {
       const nextRes = await PerformasApi.getNextNumber();
       if (nextRes?.nextPerformaNumber) setPerformaNumber(nextRes.nextPerformaNumber);
@@ -615,7 +578,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
       return;
     }
 
-    if (productRows.length === 0) {
+    if (effectiveProductRows.length === 0) {
       setToast({ open: true, message: 'Please add at least one product requirement', severity: 'error' });
       return;
     }
@@ -625,8 +588,9 @@ export const PerformaPage: FC<PerformaPageProps> = ({
       const combinedCompanyName =
         uniqueAddedCompanies.length > 0
           ? uniqueAddedCompanies.join(', ')
-          : productCompany?.trim() || localStorage.getItem('thalai_active_company') || selectedCustomer.companyName || '';
+          : localStorage.getItem('thalai_active_company') || selectedCustomer.companyName || '';
 
+      const requestedCopies = Math.max(1, parseInt(copies, 10) || 1);
       const payload = {
         performaNumber,
         companyName: combinedCompanyName,
@@ -662,20 +626,21 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         igstPercent: parseFloat(igstRate) || 0,
         igstAmount,
         lessAdvance: lessAdvanceVal,
-        copies: Math.max(1, parseInt(copies, 10) || 1),
-        products: productRows.map((r) => ({
+        copies: requestedCopies,
+        products: effectiveProductRows.map((r) => ({
           productId: r.productId,
           productSnapshot: {
             productCode: r.productCode,
             productName: r.productName,
-            companyName: r.companyName || productCompany || '',
+            companyName: r.companyName || '',
             category: r.category,
           },
           requiredCases: parseFloat(r.requiredCases) || 0,
           rate: parseFloat(r.rate) || 0,
           pktPerUnit: parseFloat(r.pktUnit) || 1,
-          per: parseFloat(r.perUnit || r.per) || 1,
-          perUnit: parseFloat(r.perUnit || r.per) || 1,
+          per: 1,
+          perUnit: 1,
+          uom: r.uom || 'BOX',
           quantity: parseFloat(r.totalQuantity || r.quantity) || (parseFloat(r.requiredCases) || 0) * (parseFloat(r.pktUnit) || 1),
           totalQuantity: parseFloat(r.totalQuantity || r.quantity) || (parseFloat(r.requiredCases) || 0) * (parseFloat(r.pktUnit) || 1),
           allocatedAmount: parseFloat(r.allocatedAmount) || 0,
@@ -698,7 +663,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         await fetchCustomerPerformaData(selectedCustomer);
       }
       handleReset();
-      await handleOpenPrintModal(created);
+      await handleOpenPrintModal({ ...created, copies: created?.copies ?? requestedCopies });
     } catch (err: any) {
       console.error('Failed to create performa:', err);
       setToast({
@@ -751,6 +716,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
       performaNumber: fullPerforma.performaNumber,
       companyName: fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName,
       date: fullPerforma.date,
+      copies: Math.max(1, parseInt(String(fullPerforma.copies ?? 1), 10) || 1),
       customerSnapshot: fullPerforma.customerSnapshot,
       advanceAmount: totalAvail,
       initialAdvance: initAdv,
@@ -778,6 +744,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         remainingCases: p.remainingCases,
         rate: p.rate,
         pktPerUnit: p.pktPerUnit || 1,
+        uom: p.uom || 'BOX',
         allocatedAmount: p.allocatedAmount,
       })),
       totalRequiredCases: fullPerforma.totalRequiredCases,
@@ -1404,17 +1371,18 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   />
                 </Box>
                 <Typography sx={{ fontSize: '12px', color: '#64748B', mt: 0.4 }}>
-                  Select/type company first at top. Then enter products and cases. Grouped like wholesale order sheets.
+                  Type directly in the full-width billing register below. Press Enter to switch columns and add items row by row.
                 </Typography>
               </Box>
 
-              {productRows.length > 0 && (
+              {effectiveProductRows.length > 0 && (
                 <Button
                   size="small"
                   variant="outlined"
                   onClick={() => {
                     if (window.confirm('Clear all added product requirements?')) {
                       setProductRows([]);
+                      setDraftRow(EMPTY_PERFORMA_DRAFT);
                     }
                   }}
                   startIcon={<RestartAltRoundedIcon />}
@@ -1436,391 +1404,19 @@ export const PerformaPage: FC<PerformaPageProps> = ({
               )}
             </Box>
 
-            {/* Product Entry Input Row */}
-            <Box
-              sx={{
-                p: 2,
-                mb: 3,
-                borderRadius: '10px',
-                border: '1px solid #E2E8F0',
-                backgroundColor: '#F8FAFC',
-              }}
-            >
-              <Box
-                sx={{
-                  display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', sm: '0.8fr 2fr 0.7fr 0.7fr 0.8fr 0.8fr 0.6fr auto' },
-                  gap: 1.2,
-                  alignItems: 'center',
-                }}
-              >
-                {/* P.Code */}
-                <TextField
-                  label="P.Code"
-                  size="small"
-                  value={productCode}
-                  onChange={(e) => setProductCode(e.target.value)}
-                  placeholder="Code"
-                />
-
-                {/* Product Name */}
-                <Autocomplete
-                  options={filteredProductsForEntry}
-                  getOptionLabel={(option) => {
-                    if (typeof option === 'string') return option;
-                    return `${option.name || ''} ${option.productId || option.code ? `(${option.productId || option.code})` : ''} ${option.companyName ? `• ${option.companyName}` : ''}`.trim();
-                  }}
-                  value={selectedProductObj}
-                  onChange={(_e, val) => handleProductSelect(val)}
-                  freeSolo
-                  onInputChange={(_e, newInputValue) => setProductName(newInputValue)}
-                  renderOption={(props, option) => (
-                    <Box component="li" {...props} key={props.key || option._id || option.name} sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', py: 0.8 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-                        <Typography sx={{ fontWeight: 700, fontSize: '13px', color: '#0F172A' }}>
-                          {option.name}
-                        </Typography>
-                        {(option.particularRate || option.billRate || option.rate) && (
-                          <Typography sx={{ fontWeight: 700, fontSize: '12px', color: '#16A34A' }}>
-                            ₹{parseFloat(option.particularRate || option.billRate || option.rate).toLocaleString('en-IN')}
-                          </Typography>
-                        )}
-                      </Box>
-                      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mt: 0.3 }}>
-                        {option.companyName && (
-                          <Chip
-                            label={option.companyName}
-                            size="small"
-                            sx={{ height: '18px', fontSize: '10px', fontWeight: 600, backgroundColor: '#F0FDF4', color: '#15803D' }}
-                          />
-                        )}
-                        {(option.productId || option.code) && (
-                          <Typography sx={{ fontSize: '11px', color: '#64748B' }}>
-                            Code: {option.productId || option.code}
-                          </Typography>
-                        )}
-                      </Box>
-                    </Box>
-                  )}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      label="Product Name (pname)"
-                      size="small"
-                      placeholder={
-                        productCompany
-                          ? `Type product for ${productCompany}...`
-                          : 'Type product name (e.g. 25 RIDER)...'
-                      }
-                    />
-                  )}
-                />
-
-                {/* Nos */}
-                <TextField
-                  label="Nos"
-                  size="small"
-                  type="number"
-                  value={requiredCases}
-                  onChange={(e) => setRequiredCases(e.target.value)}
-                  placeholder="0"
-                />
-
-                {/* Unit Qty */}
-                <TextField
-                  label="Unit Qty"
-                  size="small"
-                  type="number"
-                  value={pktUnit}
-                  onChange={(e) => setPktUnit(e.target.value)}
-                />
-
-                {/* Quantity (Auto) */}
-                <TextField
-                  label="Quantity"
-                  size="small"
-                  value={((parseFloat(requiredCases) || 0) * (parseFloat(pktUnit) || 1)).toString()}
-                  slotProps={{ input: { readOnly: true } }}
-                  sx={{ backgroundColor: '#FFFFFF' }}
-                />
-
-                {/* Rate */}
-                <TextField
-                  label="Rate (₹)"
-                  size="small"
-                  type="number"
-                  value={rate}
-                  onChange={(e) => setRate(e.target.value)}
-                  placeholder="0"
-                />
-
-                {/* Per */}
-                <TextField
-                  label="Per"
-                  size="small"
-                  type="number"
-                  value={perUnit}
-                  onChange={(e) => setPerUnit(e.target.value)}
-                />
-
-                {/* Add / Update Button */}
-                <Box sx={{ display: 'flex', gap: 0.8 }}>
-                  <Button
-                    variant="contained"
-                    disableElevation
-                    onClick={handleAddProductRow}
-                    startIcon={editingRowId ? <ModeEditOutlineRoundedIcon /> : <AddRoundedIcon />}
-                    sx={{
-                      backgroundColor: '#15803D',
-                      color: '#FFFFFF',
-                      fontWeight: 800,
-                      fontSize: '13px',
-                      textTransform: 'none',
-                      borderRadius: '8px',
-                      height: '40px',
-                      px: 2.5,
-                      '&:hover': {
-                        backgroundColor: '#166534',
-                      },
-                    }}
-                  >
-                    {editingRowId ? 'Update' : '+ Add'}
-                  </Button>
-                  {editingRowId && (
-                    <IconButton
-                      size="small"
-                      onClick={() => {
-                        setEditingRowId(null);
-                        setSelectedProductObj(null);
-                        setProductName('');
-                        setProductCode('');
-                        setRequiredCases('');
-                        setRate('');
-                        setPktUnit('1');
-                        setPerUnit('1');
-                      }}
-                      sx={{
-                        border: '1px solid #CBD5E1',
-                        borderRadius: '8px',
-                        height: '40px',
-                        width: '40px',
-                        color: '#64748B',
-                      }}
-                    >
-                      <CloseRoundedIcon fontSize="small" />
-                    </IconButton>
-                  )}
-                </Box>
-              </Box>
-              {(parseFloat(requiredCases) > 0 || parseFloat(rate) > 0) && (
-                <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#15803D', mt: 1 }}>
-                  Qty: {(parseFloat(requiredCases) || 0) * (parseFloat(pktUnit) || 1)} • Line Amount: ₹
-                  {(
-                    (((parseFloat(requiredCases) || 0) * (parseFloat(pktUnit) || 1)) *
-                      (parseFloat(rate) || 0)) /
-                    Math.max(0.01, parseFloat(perUnit) || 1)
-                  ).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                </Typography>
-              )}
-            </Box>
-
-            {/* 3. Grouped Products Tables (By Company / Brand) */}
-            <Box sx={{ mb: 2.5 }}>
-              {Object.keys(groupedProductRows).length === 0 ? (
-                <Box
-                  sx={{
-                    p: 4,
-                    textAlign: 'center',
-                    border: '1.5px dashed #CBD5E1',
-                    borderRadius: '10px',
-                    backgroundColor: '#F8FAFC',
-                    color: '#64748B',
-                  }}
-                >
-                  <Typography sx={{ fontWeight: 600, fontSize: '14px', color: '#475569' }}>
-                    No product requirements added yet.
-                  </Typography>
-                  <Typography sx={{ fontSize: '12.5px', color: '#94A3B8', mt: 0.5 }}>
-                    Select a company above, enter product name & required cases, then click <strong>+ Add</strong>.
-                  </Typography>
-                </Box>
-              ) : (
-                Object.entries(groupedProductRows).map(([groupComp, items]) => {
-                  const groupCases = items.reduce((acc, it) => acc + (parseFloat(it.requiredCases) || 0), 0);
-                  const groupAmount = items.reduce((acc, it) => acc + (parseFloat(it.allocatedAmount) || 0), 0);
-
-                  return (
-                    <Box
-                      key={groupComp}
-                      sx={{
-                        mb: 2.5,
-                        border: '1px solid #E2E8F0',
-                        borderRadius: '10px',
-                        overflow: 'hidden',
-                        backgroundColor: '#FFFFFF',
-                      }}
-                    >
-                      {/* Group Header Row */}
-                      <Box
-                        sx={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          backgroundColor: '#F8FAFC',
-                          px: 2.5,
-                          py: 1.3,
-                          borderBottom: '1.5px solid #E2E8F0',
-                        }}
-                      >
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                          <Typography
-                            sx={{
-                              fontWeight: 900,
-                              fontSize: '15px',
-                              color: '#0F172A',
-                              textDecoration: 'underline',
-                              textDecorationThickness: '2px',
-                              textUnderlineOffset: '4px',
-                              letterSpacing: '0.5px',
-                            }}
-                          >
-                            {groupComp}
-                          </Typography>
-                          <Chip
-                            label={`${items.length} ${items.length === 1 ? 'item' : 'items'}`}
-                            size="small"
-                            sx={{
-                              height: '22px',
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              backgroundColor: '#FFFFFF',
-                              color: '#475569',
-                              border: '1px solid #CBD5E1',
-                            }}
-                          />
-                        </Box>
-
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Chip
-                            label={`Subtotal: ${groupCases} Cases • ₹${groupAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
-                            size="small"
-                            sx={{
-                              height: '24px',
-                              fontSize: '12px',
-                              fontWeight: 800,
-                              backgroundColor: '#F0FDF4',
-                              color: '#15803D',
-                              border: '1px solid #BBF7D0',
-                            }}
-                          />
-                        </Box>
-                      </Box>
-
-                      {/* Items Table */}
-                      <TableContainer>
-                        <Table size="small">
-                          <TableHead sx={{ backgroundColor: '#FFFFFF' }}>
-                            <TableRow>
-                              <TableCell sx={{ fontWeight: 800, color: '#64748B', width: '55px', textAlign: 'center', fontSize: '11px', textTransform: 'uppercase' }}>
-                                S.NO
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, color: '#64748B', width: '90px', fontSize: '11px', textTransform: 'uppercase' }}>
-                                P.CODE
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
-                                P.NAME
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, textAlign: 'center', color: '#64748B', width: '80px', fontSize: '11px', textTransform: 'uppercase' }}>
-                                NOS
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, textAlign: 'center', color: '#64748B', width: '90px', fontSize: '11px', textTransform: 'uppercase' }}>
-                                UNIT QTY
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, textAlign: 'center', color: '#64748B', width: '95px', fontSize: '11px', textTransform: 'uppercase' }}>
-                                QUANTITY
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, textAlign: 'right', color: '#64748B', width: '105px', fontSize: '11px', textTransform: 'uppercase' }}>
-                                RATE (₹)
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, textAlign: 'center', color: '#64748B', width: '70px', fontSize: '11px', textTransform: 'uppercase' }}>
-                                PER
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, textAlign: 'right', color: '#64748B', width: '125px', fontSize: '11px', textTransform: 'uppercase' }}>
-                                AMOUNT (₹)
-                              </TableCell>
-                              <TableCell sx={{ fontWeight: 800, textAlign: 'center', width: '95px', fontSize: '11px', textTransform: 'uppercase' }}>
-                                ACTION
-                              </TableCell>
-                            </TableRow>
-                          </TableHead>
-                          <TableBody>
-                            {items.map((row, idx) => {
-                              const qtyVal =
-                                row.totalQuantity ||
-                                row.quantity ||
-                                String((parseFloat(row.requiredCases) || 0) * (parseFloat(row.pktUnit) || 1));
-                              return (
-                                <TableRow key={row.id} hover sx={{ '&:last-child td': { borderBottom: 0 } }}>
-                                  <TableCell sx={{ textAlign: 'center', fontWeight: 700, color: '#64748B', fontSize: '12.5px' }}>
-                                    {idx + 1}
-                                  </TableCell>
-                                  <TableCell sx={{ fontWeight: 600, color: '#475569', fontSize: '12.5px' }}>
-                                    {row.productCode}
-                                  </TableCell>
-                                  <TableCell sx={{ fontWeight: 700, color: '#0F172A', fontSize: '13.5px' }}>
-                                    {row.productName}
-                                  </TableCell>
-                                  <TableCell sx={{ textAlign: 'center', fontWeight: 800, color: '#15803D', fontSize: '13px' }}>
-                                    {row.requiredCases}
-                                  </TableCell>
-                                  <TableCell sx={{ textAlign: 'center', color: '#64748B', fontSize: '12.5px' }}>
-                                    {row.pktUnit}
-                                  </TableCell>
-                                  <TableCell sx={{ textAlign: 'center', fontWeight: 700, color: '#0F172A', fontSize: '13px' }}>
-                                    {qtyVal}
-                                  </TableCell>
-                                  <TableCell sx={{ textAlign: 'right', fontWeight: 600, color: '#334155', fontSize: '13px' }}>
-                                    ₹{parseFloat(row.rate).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                                  </TableCell>
-                                  <TableCell sx={{ textAlign: 'center', color: '#64748B', fontSize: '12.5px' }}>
-                                    {row.perUnit || row.per || '1'}
-                                  </TableCell>
-                                  <TableCell sx={{ textAlign: 'right', fontWeight: 800, color: '#16A34A', fontSize: '13px' }}>
-                                    ₹{parseFloat(row.allocatedAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                                  </TableCell>
-                                  <TableCell sx={{ textAlign: 'center' }}>
-                                    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.4 }}>
-                                      <Tooltip title="Edit item">
-                                        <IconButton
-                                          size="small"
-                                          onClick={() => handleEditProductRow(row)}
-                                          sx={{ color: '#15803D', '&:hover': { backgroundColor: '#DCFCE7' } }}
-                                        >
-                                          <ModeEditOutlineRoundedIcon sx={{ fontSize: 18 }} />
-                                        </IconButton>
-                                      </Tooltip>
-                                      <Tooltip title="Remove item">
-                                        <IconButton
-                                          size="small"
-                                          onClick={() => handleRemoveProductRow(row.id)}
-                                          sx={{ color: '#EF4444', '&:hover': { backgroundColor: '#FEE2E2' } }}
-                                        >
-                                          <DeleteOutlineRoundedIcon sx={{ fontSize: 18 }} />
-                                        </IconButton>
-                                      </Tooltip>
-                                    </Box>
-                                  </TableCell>
-                                </TableRow>
-                              );
-                            })}
-                          </TableBody>
-                        </Table>
-                      </TableContainer>
-                    </Box>
-                  );
-                })
-              )}
-            </Box>
+            {/* Old Billing Style Inline Spreadsheet Grid */}
+            <SalesBillingGrid
+              mode="performa"
+              showCompanyBadge
+              rows={gridRows}
+              draftRow={draftRow}
+              products={products}
+              onChangeRows={handleGridRowsChange}
+              onChangeDraftRow={setDraftRow}
+              onCommitDraftRow={handleCommitDraftRow}
+              onValidationError={(message) => setToast({ open: true, message, severity: 'error' })}
+              productPlaceholder="Type product name or code..."
+            />
 
             {/* 4. Total Cases & Items Summary Strip */}
             <Box
@@ -1839,7 +1435,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Box sx={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: '#16A34A' }} />
                 <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#334155' }}>
-                  {productRows.length} items entered for{' '}
+                  {effectiveProductRows.length} items entered for{' '}
                   <span style={{ color: '#15803D', fontWeight: 800 }}>{selectedCustomer?.name || 'Selected Customer'}</span>
                 </Typography>
               </Box>
@@ -2214,7 +1810,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     variant="contained"
                     disableElevation
                     onClick={handleCreatePerforma}
-                    disabled={submitLoading || productRows.length === 0 || !selectedCustomer}
+                    disabled={submitLoading || effectiveProductRows.length === 0 || !selectedCustomer}
                     startIcon={<CheckCircleOutlineRoundedIcon />}
                     sx={{
                       backgroundColor: '#15803D',

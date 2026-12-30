@@ -6,14 +6,6 @@ import {
   Paper,
   TextField,
   Autocomplete,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  IconButton,
-  Tooltip,
   Chip,
   Snackbar,
   Alert,
@@ -26,15 +18,11 @@ import {
   RadioGroup,
   FormControlLabel,
 } from '@mui/material';
-import AddRoundedIcon from '@mui/icons-material/AddRounded';
-import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
-import ModeEditOutlineRoundedIcon from '@mui/icons-material/ModeEditOutlineRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
-import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import {
   CustomersApi,
   ProductsApi,
@@ -43,21 +31,24 @@ import {
   AgentsApi,
   TaxMasterApi,
 } from '../services/api';
-
-interface GstBillRow {
-  id: string;
-  productId?: string;
-  nos: string;
-  pcode: string;
-  pname: string;
-  unitqty: string;
-  quantity: string;
-  rate: string;
-  per: string;
-  amount: string;
-}
+import {
+  SalesBillingGrid,
+  computeRowMetrics,
+  type SalesDraftRow,
+  type SalesGridRow,
+} from './SalesBillingGrid';
+import { BillPrintModal } from './BillPrintModal';
+import type { BillPrintData } from './BillPrintTemplate';
 
 const GST_BILLS_STORAGE_KEY = 'thalai_gst_bills';
+const EMPTY_DRAFT_ROW: SalesDraftRow = {
+  nos: '',
+  pcode: '',
+  pname: '',
+  unitqty: '1',
+  rate: '',
+  uom: 'BOX',
+};
 
 export const GstBillPage: FC = () => {
   const [customers, setCustomers] = useState<any[]>([]);
@@ -75,16 +66,9 @@ export const GstBillPage: FC = () => {
   const [agentName, setAgentName] = useState<string>('');
   const [taxType, setTaxType] = useState<string>('18% GST');
 
-  // Product Detail Entry
-  const [selectedProductObj, setSelectedProductObj] = useState<any | null>(null);
-  const [nos, setNos] = useState<string>('');
-  const [pcode, setPcode] = useState<string>('');
-  const [pname, setPname] = useState<string>('');
-  const [unitqty, setUnitqty] = useState<string>('1');
-  const [rate, setRate] = useState<string>('');
-  const [per, setPer] = useState<string>('1');
-  const [rows, setRows] = useState<GstBillRow[]>([]);
-  const [editingRowId, setEditingRowId] = useState<string | null>(null);
+  // Product Detail Entry (Inline Billing Grid)
+  const [draftRow, setDraftRow] = useState<SalesDraftRow>(EMPTY_DRAFT_ROW);
+  const [rows, setRows] = useState<SalesGridRow[]>([]);
 
   // Bottom Charges & Tax
   const [discount, setDiscount] = useState<string>('');
@@ -94,8 +78,6 @@ export const GstBillPage: FC = () => {
   const [vehicleNo, setVehicleNo] = useState<string>('');
   const [ewayBill, setEwayBill] = useState<string>('');
   const [copies, setCopies] = useState<string>('1');
-  const [copyFilter, setCopyFilter] = useState<string>('ALL');
-  const [outputFormat, setOutputFormat] = useState<string>('PDF');
 
   const [packingPct, setPackingPct] = useState<string>('0');
   const [mahamaiPct, setMahamaiPct] = useState<string>('0');
@@ -104,6 +86,8 @@ export const GstBillPage: FC = () => {
   const [igstRate, setIgstRate] = useState<string>('0');
 
   const [saving, setSaving] = useState(false);
+  const [printModalOpen, setPrintModalOpen] = useState(false);
+  const [billForPrint, setBillForPrint] = useState<BillPrintData | null>(null);
   const [toast, setToast] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
     open: false,
     message: '',
@@ -159,88 +143,45 @@ export const GstBillPage: FC = () => {
     }
   }, [taxType, salesType]);
 
-  const handleProductSelect = (prod: any | null) => {
-    setSelectedProductObj(prod);
-    if (prod) {
-      setPname(prod.name || '');
-      setPcode(prod.code || prod.idCode || '');
-      setRate(prod.rate ? String(prod.rate) : '');
-      setUnitqty(prod.pktUnit || '1');
-    } else {
-      setPname('');
-      setPcode('');
-      setRate('');
-      setUnitqty('1');
-    }
-  };
-
-  const handleAddOrUpdateRow = () => {
-    const trimmedName = pname.trim();
-    if (!trimmedName) {
-      setToast({ open: true, message: 'Please enter or select a product', severity: 'error' });
-      return;
-    }
-    const nosVal = parseFloat(nos) || 0;
-    const unitVal = parseFloat(unitqty) || 1;
-    const rateVal = parseFloat(rate) || 0;
-    const perVal = Math.max(0.01, parseFloat(per) || 1);
-    if (nosVal <= 0 || rateVal <= 0) {
-      setToast({ open: true, message: 'Please enter valid Nos and Rate > 0', severity: 'error' });
-      return;
-    }
-    const qtyVal = nosVal * unitVal;
-    const amtVal = ((qtyVal * rateVal) / perVal).toFixed(2);
-
-    const row: GstBillRow = {
-      id: editingRowId || Date.now().toString(),
-      productId: selectedProductObj?._id,
+  const buildRowFromDraft = (draft: SalesDraftRow): SalesGridRow | null => {
+    const trimmedName = draft.pname.trim();
+    const nosVal = parseFloat(draft.nos) || 0;
+    const rateVal = parseFloat(draft.rate) || 0;
+    if (!trimmedName || nosVal <= 0 || rateVal <= 0) return null;
+    const unitVal = parseFloat(draft.unitqty) || 1;
+    const uomVal = String(draft.uom || 'BOX').trim().toUpperCase() || 'BOX';
+    const metrics = computeRowMetrics('gst-bill', String(nosVal), String(unitVal), String(rateVal));
+    return {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      productId: draft.productId,
       nos: String(nosVal),
-      pcode: pcode.trim() || '-',
+      pcode: draft.pcode.trim() || '-',
       pname: trimmedName,
       unitqty: String(unitVal),
-      quantity: String(qtyVal),
+      quantity: metrics.quantity,
       rate: String(rateVal),
-      per: String(perVal),
-      amount: amtVal,
+      uom: uomVal,
+      amount: metrics.amount,
     };
-
-    if (editingRowId) {
-      setRows((prev) => prev.map((r) => (r.id === editingRowId ? row : r)));
-      setEditingRowId(null);
-    } else {
-      setRows((prev) => [...prev, row]);
-    }
-
-    setSelectedProductObj(null);
-    setNos('');
-    setPcode('');
-    setPname('');
-    setUnitqty('1');
-    setRate('');
-    setPer('1');
   };
 
-  const handleEditRow = (row: GstBillRow) => {
-    setEditingRowId(row.id);
-    setNos(row.nos);
-    setPcode(row.pcode === '-' ? '' : row.pcode);
-    setPname(row.pname);
-    setUnitqty(row.unitqty);
-    setRate(row.rate);
-    setPer(row.per);
-    const matched = row.productId ? products.find((p: any) => p._id === row.productId) || null : null;
-    setSelectedProductObj(matched);
+  const handleCommitDraftRow = (): boolean => {
+    const row = buildRowFromDraft(draftRow);
+    if (!row) return false;
+    setRows((prev) => [...prev, row]);
+    setDraftRow(EMPTY_DRAFT_ROW);
+    return true;
   };
 
-  const handleDeleteRow = (id: string) => {
-    if (editingRowId === id) setEditingRowId(null);
-    setRows((prev) => prev.filter((r) => r.id !== id));
-  };
+  const effectiveRows = useMemo(() => {
+    const pending = buildRowFromDraft(draftRow);
+    return pending ? [...rows, pending] : rows;
+  }, [rows, draftRow]);
 
   // Calculations
   const productTotal = useMemo(
-    () => Number(rows.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0).toFixed(2)),
-    [rows]
+    () => Number(effectiveRows.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0).toFixed(2)),
+    [effectiveRows]
   );
 
   const discountVal = useMemo(() => {
@@ -291,7 +232,7 @@ export const GstBillPage: FC = () => {
 
   const handleClear = () => {
     setRows([]);
-    setEditingRowId(null);
+    setDraftRow(EMPTY_DRAFT_ROW);
     setDistance('');
     setAgentName('');
     setDiscount('');
@@ -302,12 +243,56 @@ export const GstBillPage: FC = () => {
     setCopies('1');
     setPackingPct('0');
     setMahamaiPct('0');
-    setNos('');
-    setPcode('');
-    setPname('');
-    setUnitqty('1');
-    setRate('');
-    setPer('1');
+  };
+
+  const buildBillPrintData = (): BillPrintData => {
+    const activeCompany = localStorage.getItem('thalai_active_company') || '';
+    const totalTax = Number((cgstAmount + sgstAmount + igstAmount).toFixed(2));
+    const totalCases = effectiveRows.reduce((sum, r) => sum + (parseFloat(r.nos) || 0), 0);
+    const copyCount = Math.max(1, parseInt(copies, 10) || 1);
+
+    return {
+      billNo: billNumber,
+      date,
+      customerName: selectedCustomer?.name || 'Customer',
+      companyName: activeCompany,
+      phone: selectedCustomer?.mobile || selectedCustomer?.phone || '',
+      transport,
+      lrNo,
+      vehicleNo,
+      ewayBill,
+      hsnCode,
+      salesType,
+      isGstBill: true,
+      copies: copyCount,
+      caseCount: totalCases,
+      products: effectiveRows.map((r) => ({
+        particular: r.pname,
+        quantity: r.nos,
+        rate: r.rate,
+        pktUnit: r.unitqty || '1',
+        uom: r.uom || 'BOX',
+        amount: r.amount,
+      })),
+      amount: productTotal,
+      discount: discountVal > 0 ? `₹${discountVal}` : '0',
+      packing: packingAmount + mahamaiAmount > 0 ? `₹${packingAmount + mahamaiAmount}` : '0',
+      tax: totalTax,
+      total: netAmount,
+    };
+  };
+
+  const handleOpenPrintPreview = () => {
+    if (!selectedCustomer) {
+      setToast({ open: true, message: 'Please select a customer first', severity: 'error' });
+      return;
+    }
+    if (effectiveRows.length === 0) {
+      setToast({ open: true, message: 'Please add at least one product item', severity: 'error' });
+      return;
+    }
+    setBillForPrint(buildBillPrintData());
+    setPrintModalOpen(true);
   };
 
   const handleSave = async () => {
@@ -315,7 +300,7 @@ export const GstBillPage: FC = () => {
       setToast({ open: true, message: 'Please select a customer first', severity: 'error' });
       return;
     }
-    if (rows.length === 0) {
+    if (effectiveRows.length === 0) {
       setToast({ open: true, message: 'Please add at least one product item', severity: 'error' });
       return;
     }
@@ -324,12 +309,14 @@ export const GstBillPage: FC = () => {
       setSaving(true);
       const activeCompany = localStorage.getItem('thalai_active_company') || '';
       const totalTax = Number((cgstAmount + sgstAmount + igstAmount).toFixed(2));
+      const copyCount = Math.max(1, parseInt(copies, 10) || 1);
+      const printData = buildBillPrintData();
       const billRecord = {
         billNo: billNumber,
         date,
         customerName: selectedCustomer.name,
         companyName: activeCompany,
-        particular: rows.map((r) => `${r.pname} (${r.nos})`).join(', '),
+        particular: effectiveRows.map((r) => `${r.pname} (${r.nos} ${r.uom || 'BOX'})`).join(', '),
         amount: String(taxableAmount),
         tax: String(totalTax),
         total: String(netAmount),
@@ -342,8 +329,8 @@ export const GstBillPage: FC = () => {
         lrNo,
         vehicleNo,
         ewayBill,
-        copies,
-        items: rows,
+        copies: copyCount,
+        items: effectiveRows,
       };
 
       await ParticularsApi.create(billRecord).catch(() => null);
@@ -352,6 +339,8 @@ export const GstBillPage: FC = () => {
 
       setToast({ open: true, message: `GST Bill #${billNumber} saved successfully!`, severity: 'success' });
       handleClear();
+      setBillForPrint(printData);
+      setPrintModalOpen(true);
     } catch (err: any) {
       setToast({ open: true, message: err?.message || 'Failed to save GST Bill', severity: 'error' });
     } finally {
@@ -360,7 +349,7 @@ export const GstBillPage: FC = () => {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3.5 }, maxWidth: '1440px', margin: '0 auto' }}>
+    <Box sx={{ width: '100%', p: { xs: 1.5, sm: 2, md: 2.5 }, boxSizing: 'border-box' }}>
       {/* Top Banner */}
       <Paper
         elevation={0}
@@ -534,136 +523,33 @@ export const GstBillPage: FC = () => {
         </Paper>
       </Box>
 
-      {/* Sales Details — Product Detail Entry */}
+      {/* Sales Details — Old Billing Style Inline Spreadsheet Grid */}
       <Paper elevation={0} sx={{ p: 3, mb: 3, borderRadius: '12px', border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF' }}>
         <Typography variant="h6" sx={{ fontSize: '17px', fontWeight: 800, color: '#0F172A', mb: 2 }}>
           Sales Details — Product Detail Entry
         </Typography>
 
-        {/* Entry Row in exact order: nos | pcode | pname | unitqty | Quantity | Rate | Per */}
-        <Box
-          sx={{
-            p: 2,
-            mb: 2.5,
-            borderRadius: '10px',
-            border: '1px solid #E2E8F0',
-            backgroundColor: '#F8FAFC',
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', sm: '0.7fr 0.8fr 2fr 0.7fr 0.8fr 0.8fr 0.6fr auto' },
-            gap: 1.2,
-            alignItems: 'center',
-          }}
-        >
-          <TextField label="Nos" size="small" type="number" value={nos} onChange={(e) => setNos(e.target.value)} placeholder="0" />
-          <TextField label="P.Code" size="small" value={pcode} onChange={(e) => setPcode(e.target.value)} placeholder="Code" />
-          <Autocomplete
-            options={products}
-            getOptionLabel={(option) => (typeof option === 'string' ? option : option?.name || '')}
-            value={selectedProductObj}
-            onChange={(_e, val) => handleProductSelect(val)}
-            freeSolo
-            onInputChange={(_e, val) => setPname(val)}
-            renderInput={(params) => <TextField {...params} label="Product Name (pname)" size="small" placeholder="Type product..." />}
-          />
-          <TextField label="Unit Qty" size="small" type="number" value={unitqty} onChange={(e) => setUnitqty(e.target.value)} />
-          <TextField
-            label="Quantity"
-            size="small"
-            value={String((parseFloat(nos) || 0) * (parseFloat(unitqty) || 1))}
-            slotProps={{ input: { readOnly: true } }}
-            sx={{ backgroundColor: '#FFFFFF' }}
-          />
-          <TextField label="Rate (₹)" size="small" type="number" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="0" />
-          <TextField label="Per" size="small" type="number" value={per} onChange={(e) => setPer(e.target.value)} />
-
-          <Box sx={{ display: 'flex', gap: 0.6 }}>
-            <Button
-              variant="contained"
-              disableElevation
-              onClick={handleAddOrUpdateRow}
-              startIcon={editingRowId ? <ModeEditOutlineRoundedIcon /> : <AddRoundedIcon />}
-              sx={{ backgroundColor: '#15803D', fontWeight: 700, textTransform: 'none', height: '40px', borderRadius: '8px' }}
-            >
-              {editingRowId ? 'Update' : '+ Add'}
-            </Button>
-            {editingRowId && (
-              <IconButton
-                size="small"
-                onClick={() => {
-                  setEditingRowId(null);
-                  setNos('');
-                  setPcode('');
-                  setPname('');
-                  setUnitqty('1');
-                  setRate('');
-                  setPer('1');
-                }}
-                sx={{ border: '1px solid #CBD5E1', borderRadius: '8px', height: '40px', width: '40px' }}
-              >
-                <CloseRoundedIcon fontSize="small" />
-              </IconButton>
-            )}
-          </Box>
-        </Box>
-
-        {/* Product Table */}
-        <TableContainer sx={{ border: '1px solid #E2E8F0', borderRadius: '10px', mb: 3 }}>
-          <Table size="small">
-            <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
-              <TableRow>
-                <TableCell sx={{ fontWeight: 800, fontSize: '11px' }}>NOS</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '11px' }}>P.CODE</TableCell>
-                <TableCell sx={{ fontWeight: 800, fontSize: '11px' }}>P.NAME</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 800, fontSize: '11px' }}>UNIT QTY</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 800, fontSize: '11px' }}>QUANTITY</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 800, fontSize: '11px' }}>RATE (₹)</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 800, fontSize: '11px' }}>PER</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 800, fontSize: '11px' }}>AMOUNT (₹)</TableCell>
-                <TableCell align="center" sx={{ fontWeight: 800, fontSize: '11px' }}>ACTION</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {rows.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={9} align="center" sx={{ py: 4, color: '#64748B' }}>
-                    No items added yet. Enter product details above and click + Add.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                rows.map((row) => (
-                  <TableRow key={row.id} hover>
-                    <TableCell sx={{ fontWeight: 700, color: '#15803D' }}>{row.nos}</TableCell>
-                    <TableCell>{row.pcode}</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>{row.pname}</TableCell>
-                    <TableCell align="center">{row.unitqty}</TableCell>
-                    <TableCell align="center" sx={{ fontWeight: 700 }}>{row.quantity}</TableCell>
-                    <TableCell align="right">₹{parseFloat(row.rate).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</TableCell>
-                    <TableCell align="center">{row.per}</TableCell>
-                    <TableCell align="right" sx={{ fontWeight: 800, color: '#15803D' }}>
-                      ₹{parseFloat(row.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </TableCell>
-                    <TableCell align="center">
-                      <Tooltip title="Edit">
-                        <IconButton size="small" onClick={() => handleEditRow(row)} sx={{ color: '#15803D' }}>
-                          <ModeEditOutlineRoundedIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Delete">
-                        <IconButton size="small" onClick={() => handleDeleteRow(row.id)} sx={{ color: '#EF4444' }}>
-                          <DeleteOutlineRoundedIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <SalesBillingGrid
+          mode="gst-bill"
+          rows={rows}
+          draftRow={draftRow}
+          products={products}
+          onChangeRows={setRows}
+          onChangeDraftRow={setDraftRow}
+          onCommitDraftRow={handleCommitDraftRow}
+          onValidationError={(message) => setToast({ open: true, message, severity: 'error' })}
+          footerLeft={
+            <Chip
+              label={`${effectiveRows.length} ${effectiveRows.length === 1 ? 'item' : 'items'}`}
+              size="small"
+              sx={{ backgroundColor: '#F0FDF4', color: '#15803D', fontWeight: 700, border: '1px solid #BBF7D0' }}
+            />
+          }
+        />
 
         {/* Bottom Section matching Image 2 alignment */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.5fr 1fr' }, gap: 3, alignItems: 'flex-start' }}>
-          {/* Left: Product Total, Disc, Sub Total, HSN Code, Transport, LR No, Vehicle No, EwayBill, Copies, ALL/PDF */}
+          {/* Left: Product Total, Disc, Sub Total, HSN Code, Transport, LR No, Vehicle No, EwayBill, Copies */}
           <Box sx={{ p: 2.5, borderRadius: '10px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2, mb: 2 }}>
               <TextField
@@ -713,7 +599,7 @@ export const GstBillPage: FC = () => {
               />
             </Box>
 
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 0.7fr 0.7fr 0.7fr' }, gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1.2fr 1.2fr 0.8fr' }, gap: 2 }}>
               <TextField
                 label="Vehicle No."
                 size="small"
@@ -734,19 +620,6 @@ export const GstBillPage: FC = () => {
                 onChange={(e) => setCopies(e.target.value)}
                 slotProps={{ htmlInput: { min: 1 } }}
               />
-              <FormControl size="small" fullWidth>
-                <Select value={copyFilter} onChange={(e) => setCopyFilter(e.target.value)}>
-                  <MenuItem value="ALL">ALL</MenuItem>
-                  <MenuItem value="ORIGINAL">ORIGINAL</MenuItem>
-                  <MenuItem value="DUPLICATE">DUPLICATE</MenuItem>
-                </Select>
-              </FormControl>
-              <FormControl size="small" fullWidth>
-                <Select value={outputFormat} onChange={(e) => setOutputFormat(e.target.value)}>
-                  <MenuItem value="PDF">PDF</MenuItem>
-                  <MenuItem value="LASER">LASER</MenuItem>
-                </Select>
-              </FormControl>
             </Box>
           </Box>
 
@@ -858,14 +731,14 @@ export const GstBillPage: FC = () => {
           <Button variant="outlined" onClick={handleClear} startIcon={<RestartAltRoundedIcon />} sx={{ textTransform: 'none', fontWeight: 600 }}>
             Clear
           </Button>
-          <Button variant="outlined" onClick={() => window.print()} startIcon={<PrintOutlinedIcon />} sx={{ textTransform: 'none', fontWeight: 600 }}>
+          <Button variant="outlined" onClick={handleOpenPrintPreview} startIcon={<PrintOutlinedIcon />} sx={{ textTransform: 'none', fontWeight: 600 }}>
             Laser / Print
           </Button>
           <Button
             variant="contained"
             disableElevation
             onClick={handleSave}
-            disabled={saving || rows.length === 0 || !selectedCustomer}
+            disabled={saving || effectiveRows.length === 0 || !selectedCustomer}
             startIcon={<CheckCircleOutlineRoundedIcon />}
             sx={{ backgroundColor: '#15803D', fontWeight: 700, textTransform: 'none', px: 3, '&:hover': { backgroundColor: '#166534' } }}
           >
@@ -873,6 +746,12 @@ export const GstBillPage: FC = () => {
           </Button>
         </Box>
       </Paper>
+
+      <BillPrintModal
+        open={printModalOpen}
+        onClose={() => setPrintModalOpen(false)}
+        bill={billForPrint}
+      />
 
       <Snackbar open={toast.open} autoHideDuration={3500} onClose={() => setToast((t) => ({ ...t, open: false }))}>
         <Alert severity={toast.severity} variant="filled" onClose={() => setToast((t) => ({ ...t, open: false }))}>
