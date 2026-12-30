@@ -109,13 +109,13 @@ const parseProductsCsv = (csvText: string): BulkProductRow[] => {
   const headers = parseCsvLine(lines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
   const findIdx = (candidates: string[]) => headers.findIndex((h) => candidates.includes(h));
 
-  const idxProductId = findIdx(['productid', 'id', 'code', 'slno']);
-  const idxName = findIdx(['name', 'productname', 'itemname', 'product']);
-  const idxCase = findIdx(['casecontents', 'case', 'contents', 'casecontent']);
-  const idxPRate = findIdx(['proformarate', 'performarate', 'particularrate', 'prate', 'rate']);
-  const idxBRate = findIdx(['gstrate', 'billrate', 'brate']);
-  const idxPer = findIdx(['per', 'pktunit', 'qtyper']);
-  const idxUm = findIdx(['rateum', 'um', 'unit', 'uom']);
+  const idxProductId = findIdx(['productcode', 'pcode', 'productid', 'id', 'code', 'slno']);
+  const idxName = findIdx(['productname', 'name', 'itemname', 'product']);
+  const idxCase = findIdx(['casequantity', 'caseqty', 'casecontents', 'case', 'contents', 'casecontent', 'per', 'pktunit', 'qtyper']);
+  const idxPRate = findIdx(['caseamount', 'caseamt', 'proformarate', 'performarate', 'particularrate', 'prate', 'rate']);
+  const idxBRate = findIdx(['pcsamount', 'pcsamt', 'gstrate', 'billrate', 'brate']);
+  const idxPer = findIdx(['per', 'pktunit', 'qtyper', 'casequantity']);
+  const idxUm = findIdx(['uom', 'rateum', 'um', 'unit']);
 
   const rows: BulkProductRow[] = [];
   for (let i = 1; i < lines.length; i += 1) {
@@ -155,6 +155,16 @@ const EMPTY_PRODUCT_FORM = {
 
 export const ProductsPage: FC = () => {
   const [products, setProducts] = useState<ProductItem[]>([]);
+  const [uomOptions, setUomOptions] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('thalai_product_uoms');
+      return raw ? JSON.parse(raw) : RATE_UM_OPTIONS;
+    } catch {
+      return RATE_UM_OPTIONS;
+    }
+  });
+  const [addingNewUom, setAddingNewUom] = useState(false);
+  const [newUomInput, setNewUomInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -365,9 +375,9 @@ export const ProductsPage: FC = () => {
 
   const handleDownloadTemplate = () => {
     const csvContent = [
-      'Product ID,Name,Case Contents,Proforma Rate,GST Rate,Per,Rate UM',
-      '76,"100 RIDER (FATHERS)",15,2100,2100,15,BOX',
-      '1,"4"" Lakshmi",100,2200,2000,20,BOX',
+      'Product Code,Product Name,Case Amount,Pcs Amount,Case Quantity,UOM',
+      '76,"100 RIDER (FATHERS)",2100,2100,15,BOX',
+      '1,"4"" Lakshmi",2200,2000,100,BOX',
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -461,7 +471,7 @@ export const ProductsPage: FC = () => {
 
           <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>P.CODE</Typography>
+              <Typography sx={FIELD_LABEL_SX}>Product Code</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -472,7 +482,7 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Name *</Typography>
+              <Typography sx={FIELD_LABEL_SX}>Product Name *</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -483,18 +493,7 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Case Contents</Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={formData.caseContents}
-                onChange={(e) => setFormData({ ...formData, caseContents: e.target.value })}
-                placeholder="e.g. 15"
-                sx={COMPACT_FIELD_SX}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Proforma Rate</Typography>
+              <Typography sx={FIELD_LABEL_SX}>Case Amount</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -507,7 +506,7 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>GST Rate</Typography>
+              <Typography sx={FIELD_LABEL_SX}>Pcs Amount</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -520,52 +519,82 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Per</Typography>
+              <Typography sx={FIELD_LABEL_SX}>Case Quantity</Typography>
               <TextField
                 fullWidth
                 size="small"
-                value={formData.per}
-                onChange={(e) => setFormData({ ...formData, per: e.target.value })}
+                value={formData.caseContents}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    caseContents: e.target.value,
+                    per: e.target.value,
+                  })
+                }
                 placeholder="e.g. 15"
                 sx={COMPACT_FIELD_SX}
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Rate UM</Typography>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                value={formData.rateUm}
-                onChange={(e) => setFormData({ ...formData, rateUm: e.target.value })}
-                sx={COMPACT_FIELD_SX}
-                slotProps={{
-                  select: {
-                    MenuProps: {
-                      variant: 'menu',
-                      anchorOrigin: { vertical: 'bottom', horizontal: 'left' },
-                      transformOrigin: { vertical: 'top', horizontal: 'left' },
-                      slotProps: {
-                        paper: {
-                          sx: {
-                            mt: 0.5,
-                            maxHeight: 240,
-                            borderRadius: '10px',
-                            border: '1px solid #E2E8F0',
-                            boxShadow: '0 10px 25px rgba(15, 23, 42, 0.1)',
-                          },
-                        },
-                      },
-                    },
-                  },
-                }}
-              >
-                {RATE_UM_OPTIONS.map((um) => (
-                  <MenuItem key={um} value={um}>
-                    {um}
-                  </MenuItem>
-                ))}
-              </TextField>
+              <Typography sx={FIELD_LABEL_SX}>UOM</Typography>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    value={formData.rateUm}
+                    onChange={(e) => setFormData({ ...formData, rateUm: e.target.value })}
+                    sx={COMPACT_FIELD_SX}
+                  >
+                    {!uomOptions.includes(formData.rateUm) && formData.rateUm && (
+                      <MenuItem value={formData.rateUm}>{formData.rateUm}</MenuItem>
+                    )}
+                    {uomOptions.map((um) => (
+                      <MenuItem key={um} value={um}>
+                        {um}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={() => setAddingNewUom((prev) => !prev)}
+                    sx={{ whiteSpace: 'nowrap', height: '38px' }}
+                  >
+                    + Add
+                  </Button>
+                </Box>
+                {addingNewUom && (
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      placeholder="Enter new UOM (e.g. BAG)"
+                      value={newUomInput}
+                      onChange={(e) => setNewUomInput(e.target.value.toUpperCase())}
+                    />
+                    <Button
+                      variant="contained"
+                      size="small"
+                      onClick={() => {
+                        const trimmed = newUomInput.trim().toUpperCase();
+                        if (!trimmed) return;
+                        if (!uomOptions.includes(trimmed)) {
+                          const next = [...uomOptions, trimmed];
+                          setUomOptions(next);
+                          localStorage.setItem('thalai_product_uoms', JSON.stringify(next));
+                        }
+                        setFormData((prev) => ({ ...prev, rateUm: trimmed }));
+                        setNewUomInput('');
+                        setAddingNewUom(false);
+                      }}
+                    >
+                      Save
+                    </Button>
+                  </Box>
+                )}
+              </Box>
             </Grid>
           </Grid>
 
@@ -850,22 +879,22 @@ export const ProductsPage: FC = () => {
                   />
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  P.CODE
+                  Product Code
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Name
+                  Product Name
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Case Contents
+                  Case Quantity
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Proforma Rate
+                  Case Amount
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  GST Rate
+                  Pcs Amount
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Per / UM
+                  UOM
                 </TableCell>
                 <TableCell align="right" sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
                   Actions
@@ -1030,7 +1059,7 @@ export const ProductsPage: FC = () => {
                 Upload a CSV file with product details
               </Typography>
               <Typography sx={{ fontSize: '12px', color: '#475569' }}>
-                Columns: P.CODE, Name, Case Contents, Proforma Rate, GST Rate, Per, Rate UM
+                Columns: Product Code, Product Name, Case Amount, Pcs Amount, Case Quantity, UOM
               </Typography>
             </Box>
 
@@ -1087,13 +1116,12 @@ export const ProductsPage: FC = () => {
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
-                    <TableCell>P.CODE</TableCell>
-                    <TableCell>Name</TableCell>
-                    <TableCell>Case Contents</TableCell>
-                    <TableCell align="right">Proforma Rate</TableCell>
-                    <TableCell align="right">GST Rate</TableCell>
-                    <TableCell>Per</TableCell>
-                    <TableCell>Rate UM</TableCell>
+                    <TableCell>Product Code</TableCell>
+                    <TableCell>Product Name</TableCell>
+                    <TableCell>Case Quantity</TableCell>
+                    <TableCell align="right">Case Amount</TableCell>
+                    <TableCell align="right">Pcs Amount</TableCell>
+                    <TableCell>UOM</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -1111,7 +1139,6 @@ export const ProductsPage: FC = () => {
                       <TableCell>{row.caseContents || '-'}</TableCell>
                       <TableCell align="right">{row.particularRate}</TableCell>
                       <TableCell align="right">{row.billRate}</TableCell>
-                      <TableCell>{row.per || '-'}</TableCell>
                       <TableCell>{row.rateUm}</TableCell>
                     </TableRow>
                   ))}

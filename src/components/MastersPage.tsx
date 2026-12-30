@@ -22,6 +22,7 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
 import TuneRoundedIcon from '@mui/icons-material/TuneRounded';
 import AccountBalanceWalletRoundedIcon from '@mui/icons-material/AccountBalanceWalletRounded';
@@ -32,6 +33,7 @@ import SaveRoundedIcon from '@mui/icons-material/SaveRounded';
 import { CompaniesPage } from './CompaniesPage';
 import { AddCompanyPage } from './AddCompanyPage';
 import { ProductsPage } from './ProductsPage';
+import { CustomerDetailsPage } from './CustomerDetailsPage';
 import { sanitizeMobile, sanitizePan } from '../utils/inputValidation';
 import {
   TaxMasterApi,
@@ -48,6 +50,7 @@ import {
 
 export type MasterSubSection =
   | 'Company Details'
+  | 'Customer Details'
   | 'Tax Master'
   | 'Setup Details'
   | 'Ledger Master'
@@ -57,6 +60,7 @@ export type MasterSubSection =
 
 export const MASTER_SUB_SECTIONS: MasterSubSection[] = [
   'Company Details',
+  'Customer Details',
   'Tax Master',
   'Setup Details',
   'Ledger Master',
@@ -74,6 +78,7 @@ interface MastersPageProps {
 
 const SUB_SECTION_ICONS: Record<MasterSubSection, ReactNode> = {
   'Company Details': <BusinessRoundedIcon sx={{ fontSize: 18 }} />,
+  'Customer Details': <PersonOutlineRoundedIcon sx={{ fontSize: 18 }} />,
   'Tax Master': <ReceiptLongRoundedIcon sx={{ fontSize: 18 }} />,
   'Setup Details': <TuneRoundedIcon sx={{ fontSize: 18 }} />,
   'Ledger Master': <AccountBalanceWalletRoundedIcon sx={{ fontSize: 18 }} />,
@@ -227,6 +232,8 @@ export const MastersPage: FC<MastersPageProps> = ({
           )}
         </>
       )}
+
+      {activeSubSection === 'Customer Details' && <CustomerDetailsPage />}
 
       {activeSubSection === 'Product Master' && <ProductsPage />}
 

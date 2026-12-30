@@ -217,5 +217,35 @@ export const theme = createTheme({
         },
       },
     },
+    MuiMenu: {
+      styleOverrides: {
+        paper: {
+          maxHeight: 280,
+          overflowY: 'auto',
+        },
+      },
+    },
+    MuiSelect: {
+      defaultProps: {
+        MenuProps: {
+          slotProps: {
+            paper: {
+              sx: {
+                maxHeight: 280,
+                overflowY: 'auto',
+              },
+            },
+          },
+        },
+      },
+    },
+    MuiAutocomplete: {
+      styleOverrides: {
+        listbox: {
+          maxHeight: 280,
+          overflowY: 'auto',
+        },
+      },
+    },
   },
 });
