@@ -1486,17 +1486,29 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
                       Disc. % @
                     </Typography>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      placeholder="e.g. 5% or 500"
-                      value={discount}
-                      onChange={(e) => setDiscount(e.target.value)}
-                      helperText={discountVal > 0 ? `- ₹${discountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : 'Optional discount'}
-                      slotProps={{
-                        formHelperText: { sx: { color: discountVal > 0 ? '#DC2626' : undefined, fontWeight: 700 } },
-                      }}
-                    />
+                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        placeholder="e.g. 5% or 500"
+                        value={discount}
+                        onChange={(e) => setDiscount(e.target.value)}
+                      />
+                      <TextField
+                        size="small"
+                        value={`₹${discountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
+                        slotProps={{ input: { readOnly: true } }}
+                        sx={{
+                          minWidth: '115px',
+                          backgroundColor: '#FFFFFF',
+                          '& .MuiInputBase-input': {
+                            color: discountVal > 0 ? '#DC2626' : '#0F172A',
+                            fontWeight: 700,
+                            textAlign: 'right',
+                          },
+                        }}
+                      />
+                    </Box>
                   </Box>
 
                   {/* 2. Packing */}

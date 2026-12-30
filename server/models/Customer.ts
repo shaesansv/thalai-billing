@@ -27,6 +27,19 @@ export interface ICustomer extends Document {
   priceList?: string;
   openingBalance?: number;
   balanceType?: 'Debit' | 'Credit';
+  accountYear?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  signature?: string;
+  bankName?: string;
+  bankAccountNo?: string;
+  ifsc?: string;
+  license1?: string;
+  license2?: string;
+  factory?: string;
+  shortName?: string;
+  web?: string;
+  companyType?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -59,6 +72,19 @@ const CustomerSchema: Schema = new Schema(
     priceList: { type: String, trim: true, default: '0' },
     openingBalance: { type: Number, default: 0 },
     balanceType: { type: String, enum: ['Debit', 'Credit'], default: 'Debit' },
+    accountYear: { type: String, trim: true, default: '' },
+    dateFrom: { type: String, default: '' },
+    dateTo: { type: String, default: '' },
+    signature: { type: String, trim: true, default: '' },
+    bankName: { type: String, trim: true, default: '' },
+    bankAccountNo: { type: String, trim: true, default: '' },
+    ifsc: { type: String, trim: true, default: '' },
+    license1: { type: String, trim: true, default: '' },
+    license2: { type: String, trim: true, default: '' },
+    factory: { type: String, trim: true, default: '' },
+    shortName: { type: String, trim: true, default: '' },
+    web: { type: String, trim: true, default: '' },
+    companyType: { type: String, trim: true, default: 'REGULAR' },
   },
   { timestamps: true }
 );

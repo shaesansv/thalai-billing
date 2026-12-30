@@ -764,7 +764,7 @@ export const GstBillPage: FC = () => {
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1.5fr 1fr' }, gap: 3, alignItems: 'flex-start' }}>
           {/* Left: Product Total, Disc, Sub Total, HSN Code, Transport, LR No, Vehicle No, EwayBill, Copies */}
           <Box sx={{ p: 2.5, borderRadius: '10px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0' }}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' }, gap: 2, mb: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 0.8fr 0.9fr 1fr' }, gap: 2, mb: 2 }}>
               <TextField
                 label="Product Total"
                 size="small"
@@ -778,6 +778,19 @@ export const GstBillPage: FC = () => {
                 value={discount}
                 onChange={(e) => setDiscount(e.target.value)}
                 placeholder="0"
+              />
+              <TextField
+                label="Disc. Amount"
+                size="small"
+                value={`₹${discountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
+                slotProps={{ input: { readOnly: true } }}
+                sx={{
+                  backgroundColor: '#FFFFFF',
+                  '& .MuiInputBase-input': {
+                    color: discountVal > 0 ? '#DC2626' : '#0F172A',
+                    fontWeight: 700,
+                  },
+                }}
               />
               <TextField
                 label="Sub Total"

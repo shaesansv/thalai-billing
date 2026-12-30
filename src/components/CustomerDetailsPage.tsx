@@ -17,6 +17,7 @@ import {
   TextField,
   Grid,
   Divider,
+  MenuItem,
 } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
@@ -38,30 +39,43 @@ interface CustomerRecord {
   address: string;
   mobile: string;
   gst: string;
-  street?: string;
-  addr1?: string;
-  place?: string;
   panNo?: string;
   email?: string;
-  stateName?: string;
-  transport?: string;
-  agentName?: string;
-  discountPercent?: string;
+  accountYear?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  signature?: string;
+  bankName?: string;
+  bankAccountNo?: string;
+  ifsc?: string;
+  license1?: string;
+  license2?: string;
+  factory?: string;
+  shortName?: string;
+  web?: string;
+  companyType?: string;
 }
 
 const EMPTY_FORM = {
   name: '',
-  street: '',
-  additionalAddress: '',
-  place: '',
+  address: '',
   gstin: '',
+  accountYear: '2026-2027',
+  dateFrom: '2026-04-01',
+  dateTo: '2027-03-31',
   mobileNo: '',
+  signature: '',
   panNo: '',
+  bankName: '',
+  bankAccountNo: '',
+  ifsc: '',
+  license1: '',
+  license2: '',
+  factory: '',
+  shortName: '',
   emailId: '',
-  stateName: 'Tamil Nadu - 33',
-  transport: '',
-  agentName: '',
-  discountPercent: '0',
+  web: '',
+  companyType: 'REGULAR',
 };
 
 export const CustomerDetailsPage: FC = () => {
@@ -100,46 +114,54 @@ export const CustomerDetailsPage: FC = () => {
     setEditingCustomer(c);
     setFormData({
       name: c.name || '',
-      street: c.street || '',
-      additionalAddress: c.addr1 || '',
-      place: c.place || '',
+      address: c.address || '',
       gstin: c.gst || '',
+      accountYear: c.accountYear || '2026-2027',
+      dateFrom: c.dateFrom || '2026-04-01',
+      dateTo: c.dateTo || '2027-03-31',
       mobileNo: c.mobile || '',
+      signature: c.signature || '',
       panNo: c.panNo || '',
+      bankName: c.bankName || '',
+      bankAccountNo: c.bankAccountNo || '',
+      ifsc: c.ifsc || '',
+      license1: c.license1 || '',
+      license2: c.license2 || '',
+      factory: c.factory || '',
+      shortName: c.shortName || '',
       emailId: c.email || '',
-      stateName: c.stateName || 'Tamil Nadu - 33',
-      transport: c.transport || '',
-      agentName: c.agentName || '',
-      discountPercent: c.discountPercent || '0',
+      web: c.web || '',
+      companyType: c.companyType || 'REGULAR',
     });
     setViewMode('form');
   };
 
   const handleSave = async () => {
-    const combinedAddress = [formData.street, formData.additionalAddress, formData.place]
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .join(', ');
-
-    if (!formData.name.trim() || !combinedAddress) {
-      alert('Please fill in Customer Name and Address (Street / Place)');
+    if (!formData.name.trim() || !formData.address.trim()) {
+      alert('Please fill in Customer Name and Address');
       return;
     }
 
     const payload = {
       name: formData.name.trim(),
-      street: formData.street.trim(),
-      addr1: formData.additionalAddress.trim(),
-      place: formData.place.trim(),
-      address: combinedAddress,
+      address: formData.address.trim(),
       gst: formData.gstin.trim() || 'N/A',
       mobile: formData.mobileNo.trim() || '0000000000',
       panNo: formData.panNo.trim(),
       email: formData.emailId.trim(),
-      stateName: formData.stateName.trim(),
-      transport: formData.transport.trim(),
-      agentName: formData.agentName.trim(),
-      discountPercent: formData.discountPercent.trim() || '0',
+      accountYear: formData.accountYear.trim(),
+      dateFrom: formData.dateFrom,
+      dateTo: formData.dateTo,
+      signature: formData.signature.trim(),
+      bankName: formData.bankName.trim(),
+      bankAccountNo: formData.bankAccountNo.trim(),
+      ifsc: formData.ifsc.trim(),
+      license1: formData.license1.trim(),
+      license2: formData.license2.trim(),
+      factory: formData.factory.trim(),
+      shortName: formData.shortName.trim(),
+      web: formData.web.trim(),
+      companyType: formData.companyType,
       avatarLetter: formData.name.trim().charAt(0).toUpperCase(),
     };
 
@@ -228,38 +250,14 @@ export const CustomerDetailsPage: FC = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Street *
+                Address *
               </Typography>
               <TextField
                 fullWidth
                 size="small"
-                value={formData.street}
-                onChange={(e) => setFormData({ ...formData, street: e.target.value })}
-                placeholder="Street / Door No."
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Addl. Address
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={formData.additionalAddress}
-                onChange={(e) => setFormData({ ...formData, additionalAddress: e.target.value })}
-                placeholder="Landmark / Area"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Place *
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={formData.place}
-                onChange={(e) => setFormData({ ...formData, place: e.target.value })}
-                placeholder="City / Town"
+                value={formData.address}
+                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
+                placeholder="Full Address"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -271,7 +269,43 @@ export const CustomerDetailsPage: FC = () => {
                 size="small"
                 value={formData.gstin}
                 onChange={(e) => setFormData({ ...formData, gstin: sanitizeGstin(e.target.value) })}
-                placeholder="15-character GSTIN"
+                placeholder="e.g. 33AADCS5678Q1Z4"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                A/c Year
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.accountYear}
+                onChange={(e) => setFormData({ ...formData, accountYear: e.target.value })}
+                placeholder="e.g. 2026-2027"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Date From
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                type="date"
+                value={formData.dateFrom}
+                onChange={(e) => setFormData({ ...formData, dateFrom: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Date To
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                type="date"
+                value={formData.dateTo}
+                onChange={(e) => setFormData({ ...formData, dateTo: e.target.value })}
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -288,6 +322,18 @@ export const CustomerDetailsPage: FC = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Signature
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.signature}
+                onChange={(e) => setFormData({ ...formData, signature: e.target.value })}
+                placeholder="Authorised Signatory Name / Path"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Pan No.
               </Typography>
               <TextField
@@ -298,6 +344,113 @@ export const CustomerDetailsPage: FC = () => {
                 placeholder="10-character PAN (e.g. ABCDE1234F)"
               />
             </Grid>
+          </Grid>
+
+          <Divider sx={{ my: 3.5 }} />
+
+          <Typography variant="h3" sx={{ mb: 2.5, color: '#0F172A' }}>
+            Bank Details
+          </Typography>
+
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Bank Name
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.bankName}
+                onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
+                placeholder="e.g. State Bank of India"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                A/c No.
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.bankAccountNo}
+                onChange={(e) => setFormData({ ...formData, bankAccountNo: e.target.value })}
+                placeholder="Bank Account Number"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                IFSC
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.ifsc}
+                onChange={(e) => setFormData({ ...formData, ifsc: e.target.value.toUpperCase() })}
+                placeholder="e.g. SBIN0001234"
+              />
+            </Grid>
+          </Grid>
+
+          <Divider sx={{ my: 3.5 }} />
+
+          <Typography variant="h3" sx={{ mb: 2.5, color: '#0F172A' }}>
+            License &amp; Factory Details
+          </Typography>
+
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                License 1
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.license1}
+                onChange={(e) => setFormData({ ...formData, license1: e.target.value })}
+                placeholder="Explosive / Trade License 1"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                License 2
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.license2}
+                onChange={(e) => setFormData({ ...formData, license2: e.target.value })}
+                placeholder="Explosive / Trade License 2"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Factory
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.factory}
+                onChange={(e) => setFormData({ ...formData, factory: e.target.value })}
+                placeholder="Factory Address / Details"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Short Name (Year Code)
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={formData.shortName}
+                onChange={(e) => setFormData({ ...formData, shortName: e.target.value })}
+                placeholder="e.g. BH2627"
+              />
+            </Grid>
+          </Grid>
+
+          <Divider sx={{ my: 3.5 }} />
+
+          <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Email ID
@@ -305,6 +458,7 @@ export const CustomerDetailsPage: FC = () => {
               <TextField
                 fullWidth
                 size="small"
+                type="email"
                 value={formData.emailId}
                 onChange={(e) => setFormData({ ...formData, emailId: e.target.value })}
                 placeholder="customer@example.com"
@@ -312,57 +466,36 @@ export const CustomerDetailsPage: FC = () => {
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                State Name
+                Web
               </Typography>
               <TextField
                 fullWidth
                 size="small"
-                value={formData.stateName}
-                onChange={(e) => setFormData({ ...formData, stateName: e.target.value })}
-                placeholder="Tamil Nadu - 33"
+                value={formData.web}
+                onChange={(e) => setFormData({ ...formData, web: e.target.value })}
+                placeholder="https://www.customer.com"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Transport
+                Company Type
               </Typography>
               <TextField
+                select
                 fullWidth
                 size="small"
-                value={formData.transport}
-                onChange={(e) => setFormData({ ...formData, transport: e.target.value })}
-                placeholder="Default transport"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Agent Name
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={formData.agentName}
-                onChange={(e) => setFormData({ ...formData, agentName: e.target.value })}
-                placeholder="Agent name"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Discount %
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                type="number"
-                value={formData.discountPercent}
-                onChange={(e) => setFormData({ ...formData, discountPercent: e.target.value })}
-              />
+                value={formData.companyType}
+                onChange={(e) => setFormData({ ...formData, companyType: e.target.value })}
+              >
+                <MenuItem value="REGULAR">REGULAR</MenuItem>
+                <MenuItem value="COMPOSITION">COMPOSITION</MenuItem>
+                <MenuItem value="UNREGISTERED">UNREGISTERED</MenuItem>
+                <MenuItem value="SEZ">SEZ</MenuItem>
+              </TextField>
             </Grid>
           </Grid>
 
-          <Divider sx={{ my: 3.5 }} />
-
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 4, pt: 3, borderTop: '1px solid #EEF2F6' }}>
             <Button
               variant="outlined"
               onClick={() => setViewMode('list')}
@@ -401,7 +534,7 @@ export const CustomerDetailsPage: FC = () => {
             Customer Details
           </Typography>
           <Typography sx={{ fontSize: '13px', color: '#64748B', mt: 0.3 }}>
-            Manage customer profiles, address, mobile &amp; GSTIN details
+            Manage customer profiles, address, bank, license &amp; GSTIN details
           </Typography>
         </Box>
 

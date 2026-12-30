@@ -398,20 +398,6 @@ export const GstReportsPage: FC = () => {
     });
   }, [performas, particulars, fromDate, toDate]);
 
-  const gstTotals = useMemo(() => {
-    return registerRows.reduce(
-      (acc, r) => ({
-        taxable: acc.taxable + r.taxable,
-        cgst: acc.cgst + r.cgst,
-        sgst: acc.sgst + r.sgst,
-        igst: acc.igst + r.igst,
-        totalTax: acc.totalTax + r.totalTax,
-        net: acc.net + r.net,
-      }),
-      { taxable: 0, cgst: 0, sgst: 0, igst: 0, totalTax: 0, net: 0 }
-    );
-  }, [registerRows]);
-
   const handleAddSrItem = () => {
     const qty = parseFloat(srItemInput.quantity) || 0;
     const price = parseFloat(srItemInput.pricePerUnit) || 0;
@@ -464,29 +450,6 @@ export const GstReportsPage: FC = () => {
       notes: '',
     }));
   };
-
-  const reports = [
-    {
-      title: 'GSTR-1 Sales Register',
-      description: `${registerRows.length} outward document(s) • Net ₹${gstTotals.net.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-      tag: 'Monthly / Quarterly',
-    },
-    {
-      title: 'GSTR-3B Summary',
-      description: `Taxable ₹${gstTotals.taxable.toLocaleString('en-IN', { minimumFractionDigits: 2 })} • Total Tax ₹${gstTotals.totalTax.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`,
-      tag: 'Tax Filing',
-    },
-    {
-      title: 'HSN / SAC Summary',
-      description: `CGST ₹${gstTotals.cgst.toFixed(2)} • SGST ₹${gstTotals.sgst.toFixed(2)} • IGST ₹${gstTotals.igst.toFixed(2)}`,
-      tag: 'HSN Wise',
-    },
-    {
-      title: 'Sale Returns Summary',
-      description: `${saleReturns.length} Sale Return note(s) recorded.`,
-      tag: 'Credit Notes',
-    },
-  ];
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -565,33 +528,6 @@ export const GstReportsPage: FC = () => {
               />
             </Box>
           </Box>
-
-          <Grid container spacing={2.5} sx={{ mb: 3 }}>
-            {reports.map((report) => (
-              <Grid key={report.title} size={{ xs: 12, sm: 6 }}>
-                <Paper
-                  sx={{
-                    p: 2.5,
-                    borderRadius: '12px',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: 'none',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 1,
-                  }}
-                >
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <AssessmentOutlinedIcon sx={{ color: '#15803D' }} />
-                      <Typography variant="h3">{report.title}</Typography>
-                    </Box>
-                    <Chip label={report.tag} size="small" sx={{ backgroundColor: '#F0FDF4', color: '#15803D', fontWeight: 600 }} />
-                  </Box>
-                  <Typography variant="body2">{report.description}</Typography>
-                </Paper>
-              </Grid>
-            ))}
-          </Grid>
 
           <TableContainer component={Paper} sx={{ borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
             <Table size="small">
