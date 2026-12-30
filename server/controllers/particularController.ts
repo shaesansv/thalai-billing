@@ -67,6 +67,16 @@ export const createParticular = async (req: Request, res: Response, next: NextFu
       total,
       date,
       products,
+      preparedBy,
+      salesType,
+      hsnCode,
+      lrNo,
+      vehicleNo,
+      ewayBill,
+      copies,
+      distance,
+      agentName,
+      taxType,
     } = req.body;
 
     let finalBillNo = billNo ? String(billNo).trim() : '';
@@ -97,6 +107,16 @@ export const createParticular = async (req: Request, res: Response, next: NextFu
       amount: amount || total || '0.00',
       total: total || amount || '0.00',
       date: date || new Date().toISOString().split('T')[0],
+      preparedBy: preparedBy ? String(preparedBy).trim() : '',
+      salesType: salesType ? String(salesType).trim() : '',
+      hsnCode: hsnCode ? String(hsnCode).trim() : '',
+      lrNo: lrNo ? String(lrNo).trim() : '',
+      vehicleNo: vehicleNo ? String(vehicleNo).trim() : '',
+      ewayBill: ewayBill ? String(ewayBill).trim() : '',
+      copies: copies ? Math.max(1, parseInt(String(copies), 10) || 1) : 1,
+      distance: distance ? String(distance).trim() : '',
+      agentName: agentName ? String(agentName).trim() : '',
+      taxType: taxType ? String(taxType).trim() : '',
       products: products || [],
     });
 
@@ -151,6 +171,16 @@ export const updateParticular = async (req: Request, res: Response, next: NextFu
       total,
       date,
       products,
+      preparedBy,
+      salesType,
+      hsnCode,
+      lrNo,
+      vehicleNo,
+      ewayBill,
+      copies,
+      distance,
+      agentName,
+      taxType,
     } = req.body;
 
     const updatedParticular = await Particular.findByIdAndUpdate(
@@ -167,6 +197,16 @@ export const updateParticular = async (req: Request, res: Response, next: NextFu
         ...(amount !== undefined && { amount }),
         ...(total !== undefined && { total }),
         ...(date !== undefined && { date }),
+        ...(preparedBy !== undefined && { preparedBy: String(preparedBy).trim() }),
+        ...(salesType !== undefined && { salesType: String(salesType).trim() }),
+        ...(hsnCode !== undefined && { hsnCode: String(hsnCode).trim() }),
+        ...(lrNo !== undefined && { lrNo: String(lrNo).trim() }),
+        ...(vehicleNo !== undefined && { vehicleNo: String(vehicleNo).trim() }),
+        ...(ewayBill !== undefined && { ewayBill: String(ewayBill).trim() }),
+        ...(copies !== undefined && { copies: Math.max(1, parseInt(String(copies), 10) || 1) }),
+        ...(distance !== undefined && { distance: String(distance).trim() }),
+        ...(agentName !== undefined && { agentName: String(agentName).trim() }),
+        ...(taxType !== undefined && { taxType: String(taxType).trim() }),
         ...(products !== undefined && { products }),
       },
       { new: true, runValidators: true }

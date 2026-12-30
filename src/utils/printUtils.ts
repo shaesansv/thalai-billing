@@ -1,4 +1,7 @@
-import type { BillPrintData } from '../components/BillPrintTemplate';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { BillPrintTemplate, type BillPrintData } from '../components/BillPrintTemplate';
+import { PerformaPrintTemplate, type PerformaPrintData } from '../components/PerformaPrintTemplate';
 
 /**
  * Robust date parser supporting DD-MM-YYYY, YYYY-MM-DD, DD/MM/YYYY, ISO, etc.
@@ -60,416 +63,42 @@ export const isDateInRange = (dateStr: string, fromDateStr: string, toDateStr: s
 };
 
 export const generateBillHtml = (bill: BillPrintData): string => {
-  // Calculate Subtotal from Products or bill.amount
-  const prodSubtotal = (bill.products || []).reduce((acc, p) => {
-    const amt = parseFloat(String(p.amount).replace(/,/g, '')) || 0;
-    return acc + amt;
-  }, 0);
-  const subtotal = prodSubtotal > 0 ? prodSubtotal : (parseFloat(String(bill.amount || bill.total || '0').replace(/,/g, '')) || 0);
-
-  // Discount calculation
-  const rawDiscStr = String(bill.discount ?? '').trim();
-  const cleanDisc = rawDiscStr.replace(/[^0-9.]/g, '');
-  const discNum = parseFloat(cleanDisc) || 0;
-  let discountAmt = 0;
-  let discountLabel = 'Discount Amount';
-  if (discNum > 0) {
-    const isDiscFlat = rawDiscStr.startsWith('₹') || rawDiscStr.toLowerCase().includes('rs');
-    if (rawDiscStr.includes('%') || (!isDiscFlat && discNum <= 100)) {
-      discountAmt = (subtotal * discNum) / 100;
-      discountLabel = `Discount (${cleanDisc}%)`;
-    } else {
-      discountAmt = discNum;
-      discountLabel = `Discount (₹${discNum.toLocaleString('en-IN')})`;
-    }
-  } else {
-    discountLabel = 'Discount Amount';
-  }
-
-  const baseAfterDiscount = Math.max(0, subtotal - discountAmt);
-
-  // Packing calculation (Calculated from reduced amount after discount or flat)
-  const rawPackStr = String(bill.packing ?? '').trim();
-  const cleanPack = rawPackStr.replace(/[^0-9.]/g, '');
-  const packNum = parseFloat(cleanPack) || 0;
-  let packingAmt = 0;
-  let packingLabel = 'Packing Charges';
-  if (packNum > 0) {
-    const isPackFlat = rawPackStr.startsWith('₹') || rawPackStr.toLowerCase().includes('rs');
-    if (rawPackStr.includes('%') || (!isPackFlat && packNum <= 100)) {
-      packingAmt = (baseAfterDiscount * packNum) / 100;
-      packingLabel = `Packing (${cleanPack}%)`;
-    } else {
-      packingAmt = packNum;
-      packingLabel = `Packing (₹${packNum.toLocaleString('en-IN')})`;
-    }
-  } else {
-    packingLabel = 'Packing Charges';
-  }
-
-  // Tax calculation (Manual flat amount)
-  const rawTaxStr = String(bill.tax ?? '').trim().replace(/[^0-9.]/g, '');
-  const taxNum = parseFloat(rawTaxStr) || 0;
-  let taxAmt = 0;
-  let taxLabel = 'Tax Amount';
-  if (taxNum > 0) {
-    taxAmt = taxNum;
-    taxLabel = `Tax Amount (₹${taxNum.toLocaleString('en-IN')})`;
-  } else {
-    taxLabel = 'Tax Amount';
-  }
-
-  // Grand Total calculation
-  const calculatedTotal = Math.max(0, subtotal - discountAmt + packingAmt + taxAmt);
-  const rawTotalNum = parseFloat(String(bill.total ?? bill.amount ?? '0').replace(/,/g, '')) || 0;
-  const finalTotalNum = rawTotalNum > 0 && Math.abs(rawTotalNum - calculatedTotal) < 0.05 ? rawTotalNum : calculatedTotal;
-  const formattedTotal = finalTotalNum.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-  const computedCases = bill.caseCount !== undefined && bill.caseCount !== ''
-    ? bill.caseCount
-    : (bill.products || []).reduce((acc, p) => acc + (parseFloat(String(p.quantity)) || 0), 0);
-
-  const preparedBy = bill.preparedBy || 'S.Nagaraj';
-  const transportName = bill.transport && bill.transport.trim() !== '' && bill.transport !== '-' ? bill.transport.trim() : '-';
-  const receiptSrc = bill.pdfData || bill.pdfUrl || '';
   const copyCount = Math.max(1, Math.min(20, parseInt(String(bill.copies ?? 1), 10) || 1));
-  const docBadgeText = bill.isGstBill ? 'TAX INVOICE' : 'ESTIMATE / PARTICULAR BILL';
-
-  const productRowsHtml = (bill.products || []).map((item, idx) => {
-    const numAmt = parseFloat(String(item.amount).replace(/,/g, '')) || 0;
-    const isEven = idx % 2 === 1;
-    const unitDisplay = item.uom
-      ? `${item.pktUnit && item.pktUnit !== '-' ? `${item.pktUnit} ` : ''}${item.uom}`
-      : (item.pktUnit && item.pktUnit !== '-' ? item.pktUnit : '-');
-    return `
-      <tr style="background-color: ${isEven ? '#F8FAFC' : '#FFFFFF'};">
-        <td style="border: 1px solid #CBD5E1; padding: 7px 8px; text-align: center; color: #475569; font-weight: 600;">${idx + 1}</td>
-        <td style="border: 1px solid #CBD5E1; padding: 7px 10px; text-align: left; font-weight: 700; color: #0F172A;">${item.particular || '-'}</td>
-        <td style="border: 1px solid #CBD5E1; padding: 7px 8px; text-align: center; font-weight: 700; color: #0F172A;">${item.quantity || '-'}</td>
-        <td style="border: 1px solid #CBD5E1; padding: 7px 8px; text-align: right; color: #334155;">₹ ${(parseFloat(String(item.rate)) || 0).toFixed(2)}</td>
-        <td style="border: 1px solid #CBD5E1; padding: 7px 8px; text-align: center; color: #64748B;">${unitDisplay}</td>
-        <td style="border: 1px solid #CBD5E1; padding: 7px 10px; text-align: right; font-weight: 800; color: #0F172A;">₹ ${numAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-      </tr>
-    `;
+  const pagesHtml = Array.from({ length: copyCount }, (_v, idx) => {
+    const markup = renderToStaticMarkup(
+      createElement(BillPrintTemplate, { bill, copyLabel: getCopyLabel(idx, copyCount) })
+    );
+    const pageBreak = idx < copyCount - 1 ? 'page-break-after: always; break-after: page;' : '';
+    return `<div style="${pageBreak}">${markup}</div>`;
   }).join('');
-
-  const buildSingleCopyHtml = (copyIndex: number): string => {
-    const copyLabel = getCopyLabel(copyIndex, copyCount);
-    const pageBreakStyle = copyIndex < copyCount - 1 ? 'page-break-after: always; break-after: page;' : '';
-    return `
-  <div class="bill-wrapper" style="${pageBreakStyle}">
-    <!-- Header -->
-    <div class="top-header">
-      ${copyLabel ? `<div style="position: absolute; left: 0; top: 0; font-size: 10.5px; font-weight: 800; color: #0F172A; border: 1px solid #CBD5E1; padding: 2px 8px; border-radius: 4px; background: #F8FAFC;">${copyLabel}</div>` : ''}
-      <div class="signatory">Prepared By: <b>${preparedBy}</b></div>
-      <div class="comp-name">Bala Harish Trade Link</div>
-      <div class="comp-sub">Wholesale & Retail Trading • Sivakasi</div>
-      <div><span class="doc-type-badge">${docBadgeText}</span></div>
-    </div>
-
-    <!-- Metadata Block -->
-    <div class="meta-box">
-      <div>
-        <div class="meta-row"><span class="meta-label">Bill No:</span><span class="meta-val" style="color:#15803D; font-size:14px;">#${bill.billNo || '-'}</span></div>
-        <div class="meta-row"><span class="meta-label">Customer Name:</span><span class="meta-val">${bill.customerName || '-'}</span></div>
-        ${bill.companyName && bill.companyName.trim() ? `<div class="meta-row"><span class="meta-label">Company Name:</span><span class="meta-val">${bill.companyName.trim()}</span></div>` : ''}
-        <div class="meta-row"><span class="meta-label">Transport Name:</span><span class="meta-val">${transportName}</span></div>
-        ${bill.vehicleNo ? `<div class="meta-row"><span class="meta-label">Vehicle No:</span><span class="meta-val">${bill.vehicleNo}</span></div>` : ''}
-      </div>
-      <div>
-        <div class="meta-row"><span class="meta-label">Date:</span><span class="meta-val">${bill.date || '-'}</span></div>
-        <div class="meta-row"><span class="meta-label">Total Cases:</span><span class="meta-val" style="font-size:13.5px; color:#15803D;">${computedCases}</span></div>
-        <div class="meta-row"><span class="meta-label">Phone:</span><span class="meta-val">${bill.phone || '+91 98765 43210'}</span></div>
-        ${bill.lrNo ? `<div class="meta-row"><span class="meta-label">L.R. No:</span><span class="meta-val">${bill.lrNo}</span></div>` : ''}
-        ${bill.ewayBill ? `<div class="meta-row"><span class="meta-label">E-Way Bill:</span><span class="meta-val">${bill.ewayBill}</span></div>` : ''}
-      </div>
-    </div>
-
-    <!-- Products Table -->
-    <table class="prod-table">
-      <thead>
-        <tr>
-          <th style="width: 40px; text-align: center;">#</th>
-          <th style="text-align: left;">Particular / Product Description</th>
-          <th style="width: 75px; text-align: center;">Qty / Cases</th>
-          <th style="width: 85px; text-align: right;">Rate (₹)</th>
-          <th style="width: 85px; text-align: center;">UOM / Unit</th>
-          <th style="width: 110px; text-align: right;">Amount (₹)</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${productRowsHtml || '<tr><td colspan="6" style="text-align:center; padding:16px; color:#64748B;">No product items attached.</td></tr>'}
-      </tbody>
-    </table>
-
-    <!-- Bottom Split Section: Left Uploaded Receipt & Right Summary Box -->
-    <div class="split-bottom">
-      <!-- Left Column: Uploaded Godown / Transport Receipt -->
-      <div class="receipt-box">
-        ${
-          receiptSrc
-            ? `<img src="${receiptSrc}" class="receipt-img" alt="Transport Receipt" />`
-            : `<div style="text-align: center; color: #64748B; font-size: 11.5px; padding: 14px;">
-                 <div style="font-weight: 700; color: #0F172A; margin-bottom: 4px; font-size: 12px;">TRANSPORT / GODOWN RECEIPT</div>
-                 <div>(No physical receipt attached for this bill)</div>
-               </div>`
-        }
-      </div>
-
-      <!-- Right Column: Summary Table -->
-      <div class="summary-box">
-        <table class="summary-table">
-          <tbody>
-            <tr>
-              <td class="summary-label-cell">Subtotal / Particular Amount</td>
-              <td class="summary-val-cell">₹ ${subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            </tr>
-            <tr>
-              <td class="summary-label-cell" style="color: ${discountAmt > 0 ? '#DC2626' : '#334155'};">${discountLabel}</td>
-              <td class="summary-val-cell" style="color: ${discountAmt > 0 ? '#DC2626' : '#64748B'};">- ₹ ${discountAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            </tr>
-            <tr>
-              <td class="summary-label-cell">${packingLabel}</td>
-              <td class="summary-val-cell" style="color: ${packingAmt > 0 ? '#0F172A' : '#64748B'};">+ ₹ ${packingAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            </tr>
-            <tr>
-              <td class="summary-label-cell">${taxLabel}</td>
-              <td class="summary-val-cell" style="color: ${taxAmt > 0 ? '#0F172A' : '#64748B'};">+ ₹ ${taxAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            </tr>
-            <tr class="summary-total-row">
-              <td>NET TOTAL AMOUNT</td>
-              <td class="summary-val-cell">₹ ${formattedTotal}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Signatures -->
-    <div class="sig-section">
-      <div class="sig-block">
-        <div style="height: 28px;"></div>
-        <div class="sig-line"></div>
-        <div style="font-weight: 700; color:#334155;">Customer Signature</div>
-      </div>
-      <div class="sig-block">
-        <div style="font-weight: 700; color:#0F172A; margin-bottom: 24px;">For Bala Harish Trade Link</div>
-        <div class="sig-line"></div>
-        <div style="font-weight: 700; color:#334155;">Authorized Signatory</div>
-      </div>
-    </div>
-  </div>
-    `;
-  };
-
-  const allCopiesHtml = Array.from({ length: copyCount }, (_v, idx) => buildSingleCopyHtml(idx)).join('');
 
   return `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Bill #${bill.billNo || 'Invoice'} - Bala Harish Trade Link</title>
+  <title>Bill #${bill.billNo || 'Invoice'}</title>
   <style>
     @page {
       size: A4 portrait;
-      margin: 8mm 10mm;
+      margin: 8mm;
     }
     *, *:before, *:after {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
     }
     html, body {
+      margin: 0;
+      padding: 0;
       background: #FFFFFF;
-      color: #0F172A;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
       -webkit-print-color-adjust: exact !important;
       print-color-adjust: exact !important;
-    }
-    .bill-wrapper {
-      width: 100%;
-      max-width: 794px;
-      margin: 0 auto;
-      padding: 6px;
-    }
-    .top-header {
-      position: relative;
-      text-align: center;
-      border-bottom: 2px solid #0F172A;
-      padding-bottom: 8px;
-      margin-bottom: 12px;
-    }
-    .signatory {
-      position: absolute;
-      right: 0;
-      top: 0;
-      font-size: 12px;
-      font-weight: 700;
-      color: #475569;
-    }
-    .comp-name {
-      font-size: 26px;
-      font-weight: 900;
-      color: #15803D;
-      margin-bottom: 2px;
-      letter-spacing: -0.01em;
-      text-transform: uppercase;
-    }
-    .comp-sub {
-      font-size: 11px;
-      font-weight: 700;
-      color: #475569;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    .doc-type-badge {
-      display: inline-block;
-      background: #0F172A;
-      color: #FFFFFF;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 3px 12px;
-      border-radius: 4px;
-      margin-top: 6px;
-    }
-    .meta-box {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr;
-      gap: 12px;
-      border: 1px solid #CBD5E1;
-      border-radius: 6px;
-      padding: 10px 14px;
-      background-color: #F8FAFC;
-      margin-bottom: 14px;
-      font-size: 12.5px;
-    }
-    .meta-row {
-      display: flex;
-      margin-bottom: 4px;
-      line-height: 1.4;
-    }
-    .meta-label {
-      width: 120px;
-      color: #64748B;
-      font-weight: 600;
-      font-size: 12px;
-    }
-    .meta-val {
-      font-weight: 700;
-      color: #0F172A;
-      flex: 1;
-    }
-    .prod-table {
-      width: 100%;
-      border-collapse: collapse;
-      border: 1px solid #0F172A;
-      font-size: 12px;
-      margin-bottom: 16px;
-    }
-    .prod-table th {
-      background-color: #0F172A;
-      color: #FFFFFF;
-      border: 1px solid #0F172A;
-      padding: 8px 8px;
-      font-weight: 800;
-      font-size: 11px;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-    }
-    .prod-table td {
-      border: 1px solid #CBD5E1;
-      padding: 7px 8px;
-      vertical-align: middle;
-    }
-    .split-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      page-break-inside: avoid;
-    }
-    .receipt-box {
-      flex: 1 1 50%;
-      max-width: 48%;
-      border: 1px solid #CBD5E1;
-      border-radius: 6px;
-      min-height: 160px;
-      max-height: 220px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #F8FAFC;
-      padding: 6px;
-      box-sizing: border-box;
-      overflow: hidden;
-    }
-    .receipt-img {
-      max-width: 100%;
-      max-height: 205px;
-      object-fit: contain;
-      display: block;
-      border-radius: 4px;
-    }
-    .summary-box {
-      flex: 1 1 50%;
-      max-width: 48%;
-    }
-    .summary-table {
-      width: 100%;
-      border-collapse: collapse;
-      border: 1px solid #0F172A;
-      font-size: 12px;
-    }
-    .summary-table td {
-      border: 1px solid #CBD5E1;
-      padding: 6px 10px;
-    }
-    .summary-label-cell {
-      font-weight: 600;
-      color: #334155;
-      background-color: #F8FAFC;
-    }
-    .summary-val-cell {
-      text-align: right;
-      font-weight: 700;
-      color: #0F172A;
-    }
-    .summary-total-row td {
-      background-color: #0F172A !important;
-      color: #FFFFFF !important;
-      font-weight: 900;
-      font-size: 14px;
-      padding: 8px 10px;
-      border: 1px solid #0F172A !important;
-    }
-    .summary-total-row .summary-val-cell {
-      color: #FFFFFF !important;
-    }
-    .sig-section {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      margin-top: 24px;
-      padding-top: 14px;
-      border-top: 1px dashed #CBD5E1;
-      font-size: 11.5px;
-      page-break-inside: avoid;
-    }
-    .sig-block {
-      text-align: center;
-      width: 160px;
-    }
-    .sig-line {
-      border-top: 1px solid #0F172A;
-      margin-bottom: 4px;
     }
   </style>
 </head>
 <body>
-  ${allCopiesHtml}
+  ${pagesHtml}
 </body>
 </html>
   `;
@@ -1921,276 +1550,45 @@ export const printProductsListDirectly = (products: any[]) => {
 /**
  * Print Performa Quotation / Invoice (A4 Standard)
  */
-export const generatePerformaHtml = (performa: any): string => {
-  const customer = performa.customerSnapshot || { name: performa.customerName || 'Customer' };
-  const formatCurrency = (val: number | undefined) => {
-    const num = val || 0;
-    return num.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  };
-
-  const rawSubtotal = (performa.products || []).reduce(
-    (acc: number, p: any) =>
-      acc +
-      (p.allocatedAmount !== undefined && Number(p.allocatedAmount) > 0
-        ? Number(p.allocatedAmount)
-        : (Number(p.requiredCases) || 0) * (Number(p.rate) || 0) * (Number(p.pktPerUnit || p.pktUnit) || 1)),
-    0
-  );
-  const subtotalVal = performa.subtotal !== undefined && performa.subtotal > 0 ? performa.subtotal : rawSubtotal;
-
-  const rawDisc = String(performa.discount ?? '').trim();
-  const cleanDisc = rawDisc.replace(/[^0-9.]/g, '');
-  const discNum = parseFloat(cleanDisc) || 0;
-  let discountAmt = 0;
-  if (performa.discountAmount !== undefined && Number(performa.discountAmount) > 0) {
-    discountAmt = Number(performa.discountAmount);
-  } else if (discNum > 0) {
-    if (rawDisc.includes('%') || discNum <= 100) {
-      discountAmt = (subtotalVal * discNum) / 100;
-    } else {
-      discountAmt = discNum;
-    }
-  }
-
-  const baseAfterDiscount = Math.max(0, subtotalVal - discountAmt);
-
-  const rawPack = String(performa.packing ?? '').trim();
-  const cleanPack = rawPack.replace(/[^0-9.]/g, '');
-  const packNum = parseFloat(cleanPack) || 0;
-  let packingAmt = 0;
-  if (performa.packingAmount !== undefined && Number(performa.packingAmount) > 0) {
-    packingAmt = Number(performa.packingAmount);
-  } else if (packNum > 0) {
-    if (rawPack.includes('%') || packNum <= 100) {
-      packingAmt = (baseAfterDiscount * packNum) / 100;
-    } else {
-      packingAmt = packNum;
-    }
-  }
-
-  const rawTax = String(performa.tax ?? '').trim().replace(/[^0-9.]/g, '');
-  const taxNum = parseFloat(rawTax) || 0;
-  let taxAmt = 0;
-  if (performa.taxAmount !== undefined && Number(performa.taxAmount) > 0) {
-    taxAmt = Number(performa.taxAmount);
-  } else if (taxNum > 0) {
-    taxAmt = taxNum;
-  }
-
-  const totalAllocatedVal = Math.max(0, subtotalVal - discountAmt + packingAmt + taxAmt);
-
-  const billsTotalCases = (performa.customerBills || []).reduce(
-    (acc: number, b: any) => acc + (parseFloat(String(b.caseCount || 0)) || 0),
-    0
-  );
-  const billsTotalAmt = (performa.customerBills || []).reduce(
-    (acc: number, b: any) => acc + (parseFloat(String(b.netTotal || b.total || b.amount || 0)) || 0),
-    0
-  );
-
-  const productRowsHtml = (performa.products || []).map((item: any, idx: number) => {
-    const isEven = idx % 2 === 1;
-    const prodName = item.productSnapshot?.productName || item.productName || item.particular || 'Product';
-    const prodCode = item.productSnapshot?.productCode || item.productCode || '';
-    const compName = (item.companyName && String(item.companyName).trim()) || item.productSnapshot?.companyName || performa.companyName || '';
-    const rateVal = parseFloat(String(item.rate || 0)) || 0;
-    const allocatedVal = parseFloat(String(item.allocatedAmount || ((parseFloat(item.requiredCases) || 0) * rateVal * (parseFloat(item.pktPerUnit || item.pktUnit) || 1)))) || 0;
-    const uomLabel = item.uom ? `${item.pktPerUnit || 1} ${item.uom}` : `${item.pktPerUnit || 1}`;
-
-    return `
-    <tr style="background-color: ${isEven ? '#F8FAFC' : '#FFFFFF'};">
-      <td style="padding: 7px 6px; text-align: center; color: #475569; border: 1px solid #CBD5E1; font-weight: 600;">${idx + 1}</td>
-      <td style="padding: 7px 10px; border: 1px solid #CBD5E1;">
-        <div style="font-weight: 700; color: #0F172A;">${prodName}</div>
-        ${prodCode ? `<div style="font-size: 10.5px; color: #64748B;">Code: ${prodCode}</div>` : ''}
-      </td>
-      <td style="padding: 7px 8px; border: 1px solid #CBD5E1; color: #15803D; font-weight: 600; font-size: 11.5px;">
-        ${compName || '-'}
-      </td>
-      <td style="padding: 7px 6px; text-align: center; font-weight: 800; color: #0F172A; border: 1px solid #CBD5E1;">
-        ${item.requiredCases}
-      </td>
-      <td style="padding: 7px 8px; text-align: right; border: 1px solid #CBD5E1; color: #334155;">
-        ₹ ${formatCurrency(rateVal)}
-      </td>
-      <td style="padding: 7px 6px; text-align: center; border: 1px solid #CBD5E1; color: #64748B;">
-        ${uomLabel}
-      </td>
-      <td style="padding: 7px 10px; text-align: right; font-weight: 800; color: #0F172A; border: 1px solid #CBD5E1;">
-        ₹ ${formatCurrency(allocatedVal)}
-      </td>
-    </tr>
-  `;
+export const generatePerformaHtml = (performa: PerformaPrintData): string => {
+  const copyCount = Math.max(1, Math.min(20, parseInt(String(performa.copies ?? 1), 10) || 1));
+  const pagesHtml = Array.from({ length: copyCount }, (_v, idx) => {
+    const markup = renderToStaticMarkup(
+      createElement(PerformaPrintTemplate, { performa, copyLabel: getCopyLabel(idx, copyCount) })
+    );
+    const pageBreak = idx < copyCount - 1 ? 'page-break-after: always; break-after: page;' : '';
+    return `<div style="${pageBreak}">${markup}</div>`;
   }).join('');
 
-  const copyCount = Math.max(1, Math.min(20, parseInt(String(performa.copies ?? 1), 10) || 1));
-
-  const buildSinglePerformaCopyHtml = (copyIndex: number): string => {
-    const copyLabel = getCopyLabel(copyIndex, copyCount);
-    const pageBreakStyle = copyIndex < copyCount - 1 ? 'page-break-after: always; break-after: page;' : '';
-    return `
-      <div class="performa-copy" style="${pageBreakStyle}">
-        <div style="position: relative; text-align: center; border-bottom: 2px solid #0F172A; padding-bottom: 8px; margin-bottom: 10px;">
-          ${copyLabel ? `<div style="position: absolute; left: 0; top: 0; font-size: 10.5px; font-weight: 800; color: #0F172A; border: 1px solid #CBD5E1; padding: 2px 8px; border-radius: 4px; background: #F8FAFC;">${copyLabel}</div>` : ''}
-          <div style="position: absolute; right: 0; top: 0; font-size: 12px; font-weight: 700; color: #475569;">Prepared By: <b>${performa.preparedBy || 'S.Nagaraj'}</b></div>
-          <h1 style="font-size: 26px; font-weight: 900; color: #15803D; margin: 0 0 2px 0; text-transform: uppercase;">Bala Harish Trade Link</h1>
-          <div style="font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase;">Wholesale & Retail Trading • Sivakasi</div>
-        </div>
-
-        <div class="banner">PERFORMA INVOICE / QUOTATION (NOT A TAX INVOICE)</div>
-
-        <div class="meta-card">
-          <div>
-            <div style="margin-bottom: 4px;"><span style="color: #64748B; font-weight: 600;">Performa No: </span><span style="font-weight: 900; color: #15803D; font-size: 15px;">#${performa.performaNumber || '-'}</span></div>
-            <div style="margin-bottom: 4px;"><span style="color: #64748B; font-weight: 600;">Date: </span><span style="font-weight: 700;">${performa.date || '-'}</span></div>
-            <div>
-              <span style="color: #64748B; font-weight: 600;">Status: </span>
-              <span style="font-weight: 800; color: ${performa.status === 'ACTIVE' ? '#16A34A' : performa.status === 'PARTIALLY_USED' ? '#D97706' : '#15803D'}; font-size: 11.5px;">
-                ${performa.status || 'ACTIVE'}
-              </span>
-            </div>
-          </div>
-          <div>
-            <div style="margin-bottom: 4px;"><span style="color: #64748B; font-weight: 600;">Customer: </span><span style="font-weight: 800; font-size: 13.5px; color: #0F172A;">${customer.name || '-'}</span></div>
-            ${customer.phone ? `<div style="margin-bottom: 4px;"><span style="color: #64748B; font-weight: 600;">Phone: </span><span style="font-weight: 600;">${customer.phone}</span></div>` : ''}
-            ${customer.companyName ? `<div style="margin-bottom: 4px;"><span style="color: #64748B; font-weight: 600;">Company: </span><span>${customer.companyName}</span></div>` : ''}
-            ${customer.address ? `<div><span style="color: #64748B; font-weight: 600;">Address: </span><span>${customer.address}</span></div>` : ''}
-          </div>
-        </div>
-
-        <table>
-          <thead>
-            <tr>
-              <th style="width: 35px; text-align: center;">#</th>
-              <th style="text-align: left;">Product Description</th>
-              <th style="width: 110px; text-align: left;">Company</th>
-              <th style="width: 70px; text-align: center;">Total Cases</th>
-              <th style="width: 80px; text-align: right;">Rate (₹)</th>
-              <th style="width: 70px; text-align: center;">UOM / Unit</th>
-              <th style="width: 105px; text-align: right;">Amount (₹)</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${productRowsHtml || '<tr><td colspan="7" style="text-align:center; padding:16px; color:#64748B;">No products allocated.</td></tr>'}
-          </tbody>
-        </table>
-
-        <!-- Summary Section -->
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 18px; page-break-inside: avoid;">
-          <div style="width: 52%; font-size: 11px; color: #64748B; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px 14px; background-color: #FAFAFA;">
-            ${performa.notes ? `<div style="font-size: 12px; color: #1E293B; margin-bottom: 6px;"><strong>Notes / Terms:</strong> <em>${performa.notes}</em></div>` : ''}
-            <div style="line-height: 1.4;">• This quotation reserves product requirement allocation.</div>
-          </div>
-
-          <div class="summary-card">
-            <div class="summary-row">
-              <span style="color:#475569;">Total Cases:</span><strong style="color:#0F172A;">${performa.totalRequiredCases || performa.totalCases || 0}</strong>
-            </div>
-            <div class="summary-row">
-              <span style="color:#475569;">Subtotal:</span><strong style="color:#0F172A;">₹ ${formatCurrency(subtotalVal)}</strong>
-            </div>
-            ${discountAmt > 0 ? `
-            <div class="summary-row" style="color: #DC2626;">
-              <span>Discount ${performa.discount ? `(${performa.discount}${String(performa.discount).includes('%') ? '' : '%'})` : ''}:</span><strong style="font-weight: 700;">- ₹ ${formatCurrency(discountAmt)}</strong>
-            </div>` : ''}
-            ${packingAmt > 0 ? `
-            <div class="summary-row" style="color: #475569;">
-              <span>Packing ${performa.packing ? `(${performa.packing}${String(performa.packing).includes('%') ? '' : '%'})` : ''}:</span><strong style="font-weight: 700; color: #0F172A;">+ ₹ ${formatCurrency(packingAmt)}</strong>
-            </div>` : ''}
-            ${taxAmt > 0 ? `
-            <div class="summary-row" style="color: #475569;">
-              <span>Tax (Amount):</span><strong style="font-weight: 700; color: #0F172A;">+ ₹ ${formatCurrency(taxAmt)}</strong>
-            </div>` : ''}
-            <div class="summary-row" style="padding-top: 6px; border-top: 2px solid #15803D; margin-top: 4px; font-size: 13px; color: #15803D;">
-              <span style="font-weight: 800;">Total Allocated Value:</span><strong style="font-weight: 900; font-size: 14px;">₹ ${formatCurrency(totalAllocatedVal)}</strong>
-            </div>
-          </div>
-        </div>
-
-        ${performa.customerBills && performa.customerBills.length > 0 ? `
-        <div style="margin-top: 14px; margin-bottom: 14px; page-break-inside: avoid;">
-          <div style="font-size: 11px; font-weight: 800; color: #0F172A; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px;">
-            Linked Particulars Purchase Bills (${performa.customerBills.length})
-          </div>
-          <table style="width: 100%; border-collapse: collapse; font-size: 11px; border: 1px solid #CBD5E1;">
-            <thead>
-              <tr style="background-color: #F1F5F9;">
-                <th style="padding: 4px 6px; text-align: center; border: 1px solid #CBD5E1; width: 30px;">#</th>
-                <th style="padding: 4px 8px; text-align: left; border: 1px solid #CBD5E1;">Bill No</th>
-                <th style="padding: 4px 8px; text-align: left; border: 1px solid #CBD5E1; width: 80px;">Date</th>
-                <th style="padding: 4px 8px; text-align: left; border: 1px solid #CBD5E1;">Company</th>
-                <th style="padding: 4px 6px; text-align: center; border: 1px solid #CBD5E1; width: 50px;">Cases</th>
-                <th style="padding: 4px 8px; text-align: right; border: 1px solid #CBD5E1; width: 90px;">Net Total (₹)</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${performa.customerBills.map((b: any, bIdx: number) => `
-                <tr style="background-color: ${bIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF'};">
-                  <td style="padding: 4px 6px; text-align: center; border: 1px solid #CBD5E1;">${bIdx + 1}</td>
-                  <td style="padding: 4px 8px; font-weight: 700; border: 1px solid #CBD5E1;">#${b.billNo}</td>
-                  <td style="padding: 4px 8px; border: 1px solid #CBD5E1;">${b.date}</td>
-                  <td style="padding: 4px 8px; border: 1px solid #CBD5E1; color: #15803D;">${b.companyName || '-'}</td>
-                  <td style="padding: 4px 6px; text-align: center; border: 1px solid #CBD5E1;">${b.caseCount || '0'}</td>
-                  <td style="padding: 4px 8px; text-align: right; font-weight: 700; border: 1px solid #CBD5E1;">₹ ${formatCurrency(b.netTotal || parseFloat(b.total || b.amount || 0))}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-            <tfoot>
-              <tr style="background-color: #F1F5F9; font-weight: 800;">
-                <td colspan="4" style="padding: 5px 8px; text-align: right; border: 1px solid #CBD5E1; color: #0F172A;">
-                  Total Particulars Purchases:
-                </td>
-                <td style="padding: 5px 6px; text-align: center; border: 1px solid #CBD5E1; color: #0F172A;">
-                  ${billsTotalCases}
-                </td>
-                <td style="padding: 5px 8px; text-align: right; border: 1px solid #CBD5E1; color: #DC2626;">
-                  ₹ ${formatCurrency(billsTotalAmt)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>` : ''}
-
-        <!-- Signatures -->
-        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-top: 28px; padding-top: 14px; border-top: 1px dashed #CBD5E1; font-size: 11px; page-break-inside: avoid;">
-          <div style="text-align: center; width: 160px;">
-            <div style="height: 28px;"></div>
-            <div style="border-top: 1px solid #0F172A; padding-top: 4px; font-weight: 700;">Customer Signature</div>
-          </div>
-          <div style="text-align: center; width: 160px;">
-            <div style="font-weight: 700; margin-bottom: 24px;">For Bala Harish Trade Link</div>
-            <div style="border-top: 1px solid #0F172A; padding-top: 4px; font-weight: 700;">Authorized Signatory</div>
-          </div>
-        </div>
-      </div>
-    `;
-  };
-
-  const allPerformaCopiesHtml = Array.from({ length: copyCount }, (_v, idx) => buildSinglePerformaCopyHtml(idx)).join('');
-
   return `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <title>Performa - ${performa.performaNumber || 'Quotation'}</title>
-        <style>
-          @page { size: A4 portrait; margin: 8mm 10mm; }
-          *, *:before, *:after { box-sizing: border-box; margin: 0; padding: 0; }
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; margin: 0; padding: 8px; color: #0F172A; background: #FFFFFF; }
-          .banner { background-color: #0F172A; color: #FFFFFF; text-align: center; padding: 6px 12px; border-radius: 4px; font-weight: 800; font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
-          .meta-card { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; border: 1px solid #CBD5E1; border-radius: 6px; padding: 12px 16px; margin-bottom: 14px; background-color: #F8FAFC; font-size: 12.5px; }
-          table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px; border: 1px solid #0F172A; }
-          th { background-color: #0F172A; color: #FFFFFF; border: 1px solid #0F172A; padding: 8px 6px; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 0.03em; }
-          td { border: 1px solid #CBD5E1; vertical-align: middle; }
-          .summary-card { width: 44%; font-size: 12.5px; border: 1px solid #CBD5E1; border-radius: 6px; background-color: #F8FAFC; padding: 10px 14px; }
-          .summary-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
-        </style>
-      </head>
-      <body>
-        ${allPerformaCopiesHtml}
-      </body>
-    </html>
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Performa - ${performa.performaNumber || 'Quotation'}</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 8mm;
+    }
+    *, *:before, *:after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #FFFFFF;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+  </style>
+</head>
+<body>
+  ${pagesHtml}
+</body>
+</html>
   `;
 };
 

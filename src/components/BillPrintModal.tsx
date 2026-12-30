@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,13 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { BillPrintTemplate, type BillPrintData } from './BillPrintTemplate';
 import { getCopyLabel, printBillDirectly } from '../utils/printUtils';
 import { shareBillOnWhatsApp } from '../utils/whatsappUtils';
+import { CompaniesApi, CustomersApi, SetupApi } from '../services/api';
+import {
+  buildSellerInfoFromCompany,
+  enrichSellerInfoWithSetup,
+  findActiveCompanyRecord,
+  getAuthenticatedUserName,
+} from '../utils/numberToWords';
 
 interface BillPrintModalProps {
   open: boolean;
@@ -24,19 +31,68 @@ interface BillPrintModalProps {
 
 export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, bill }) => {
   const [sharing, setSharing] = useState(false);
+  const [companies, setCompanies] = useState<any[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [setupData, setSetupData] = useState<any | null>(null);
 
-  if (!bill) return null;
+  useEffect(() => {
+    if (!open || !bill) return;
+    let active = true;
+    Promise.all([
+      CompaniesApi.getAll().catch(() => []),
+      SetupApi.get().catch(() => null),
+      !bill.customerAddress || !bill.customerGst
+        ? CustomersApi.getAll().catch(() => [])
+        : Promise.resolve([]),
+    ]).then(([compRes, setupRes, custRes]) => {
+      if (!active) return;
+      if (Array.isArray(compRes)) setCompanies(compRes);
+      if (setupRes) setSetupData(setupRes);
+      if (Array.isArray(custRes) && custRes.length > 0) setCustomers(custRes);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, bill]);
 
-  const copyCount = Math.max(1, Math.min(20, parseInt(String(bill.copies ?? 1), 10) || 1));
+  const hydratedBill = useMemo<BillPrintData | null>(() => {
+    if (!bill) return null;
+    const baseSeller =
+      bill.sellerInfo || buildSellerInfoFromCompany(findActiveCompanyRecord(companies, bill.companyName));
+    const sellerInfo = enrichSellerInfoWithSetup(baseSeller, setupData);
+
+    const matchedCustomer =
+      bill.customerName && customers.length > 0
+        ? customers.find(
+            (c) => String(c.name || '').trim().toLowerCase() === bill.customerName.trim().toLowerCase()
+          )
+        : null;
+
+    return {
+      ...bill,
+      companyName: sellerInfo?.name || bill.companyName,
+      sellerInfo,
+      preparedBy: bill.preparedBy || getAuthenticatedUserName(),
+      customerAddress: bill.customerAddress || matchedCustomer?.address || '',
+      customerPhone: bill.customerPhone || bill.phone || matchedCustomer?.mobile || matchedCustomer?.phone || '',
+      customerGst: bill.customerGst || matchedCustomer?.gst || '',
+      customerState: bill.customerState || matchedCustomer?.stateName || matchedCustomer?.state || '',
+      phone: bill.phone || sellerInfo?.phone || matchedCustomer?.mobile || matchedCustomer?.phone || '',
+    };
+  }, [bill, companies, customers, setupData]);
+
+  if (!hydratedBill) return null;
+
+  const copyCount = Math.max(1, Math.min(20, parseInt(String(hydratedBill.copies ?? 1), 10) || 1));
 
   const handleTriggerPrint = () => {
-    printBillDirectly(bill);
+    printBillDirectly(hydratedBill);
   };
 
   const handleShareWhatsApp = async () => {
     try {
       setSharing(true);
-      await shareBillOnWhatsApp(bill);
+      await shareBillOnWhatsApp(hydratedBill);
     } catch (err) {
       console.error('Failed to share bill on WhatsApp:', err);
     } finally {
@@ -102,16 +158,16 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
             justifyContent: 'space-between',
             px: 3,
             py: 1.8,
-            backgroundColor: '#15803D',
+            backgroundColor: '#0F172A',
             color: '#FFFFFF',
           }}
         >
           <Box>
             <Typography sx={{ fontSize: '16px', fontWeight: 800 }}>
-              Bill Preview - #{bill.billNo || 'New'}
+              Bill Preview - #{hydratedBill.billNo || 'New'}
             </Typography>
-            <Typography sx={{ fontSize: '12px', color: '#DCFCE7', fontWeight: 500 }}>
-              {bill.customerName} | {bill.companyName}
+            <Typography sx={{ fontSize: '12px', color: '#CBD5E1', fontWeight: 500 }}>
+              {hydratedBill.customerName} | {hydratedBill.companyName}
               {copyCount > 1 ? ` | ${copyCount} Copies` : ''}
             </Typography>
           </Box>
@@ -185,7 +241,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
             className="thalai-printable-section"
             sx={{
               width: '100%',
-              maxWidth: '750px',
+              maxWidth: '794px',
               display: 'flex',
               flexDirection: 'column',
               gap: 3,
@@ -204,7 +260,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
                 }}
               >
                 <BillPrintTemplate
-                  bill={bill}
+                  bill={hydratedBill}
                   copyLabel={getCopyLabel(idx, copyCount)}
                 />
               </Box>

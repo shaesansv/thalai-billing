@@ -191,7 +191,7 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       products = [],
       date,
       notes = '',
-      createdBy = 'Admin',
+      createdBy = '',
       performaNumber,
       discount = '0',
       packing = '0',
@@ -214,6 +214,7 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       transport = '',
       hsnCode = '3604',
       copies = 1,
+      preparedBy = '',
     } = req.body;
 
     if (!customerSnapshot || !customerSnapshot.name) {
@@ -422,7 +423,7 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       status: 'ACTIVE',
       date: performaDate,
       notes,
-      createdBy,
+      createdBy: String(preparedBy || createdBy || '').trim(),
     });
 
     res.status(201).json({ success: true, data: performa });

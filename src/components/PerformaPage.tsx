@@ -56,11 +56,18 @@ import {
   TaxMasterApi,
   TransportsApi,
   AgentsApi,
+  SetupApi,
 } from '../services/api';
 import { PerformaPrintModal } from './PerformaPrintModal';
 import type { PerformaPrintData } from './PerformaPrintTemplate';
 import { AllPerformaPage } from './AllPerformaPage';
 import { sharePerformaOnWhatsApp } from '../utils/whatsappUtils';
+import {
+  buildSellerInfoFromCompany,
+  enrichSellerInfoWithSetup,
+  findActiveCompanyRecord,
+  getAuthenticatedUserName,
+} from '../utils/numberToWords';
 import {
   SalesBillingGrid,
   computeRowMetrics,
@@ -138,6 +145,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
   const [customers, setCustomers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [companies, setCompanies] = useState<any[]>([]);
+  const [setupData, setSetupData] = useState<any | null>(null);
   const [taxSlabs, setTaxSlabs] = useState<any[]>([]);
   const [transportOptions, setTransportOptions] = useState<string[]>([]);
   const [agentOptions, setAgentOptions] = useState<string[]>([]);
@@ -221,10 +229,11 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     const initData = async () => {
       try {
         setLoadingInitial(true);
-        const [custList, prodList, compList, nextNumRes, taxList, transList, agList] = await Promise.all([
+        const [custList, prodList, compList, setupRes, nextNumRes, taxList, transList, agList] = await Promise.all([
           CustomersApi.getAll(),
           ProductsApi.getAll(),
           CompaniesApi.getAll(),
+          SetupApi.get().catch(() => null),
           PerformasApi.getNextNumber().catch(() => ({ nextPerformaNumber: 'PF-000001' })),
           TaxMasterApi.getAll().catch(() => []),
           TransportsApi.getAll().catch(() => []),
@@ -234,6 +243,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         setCustomers(custList || []);
         setProducts(prodList || []);
         setCompanies(compList || []);
+        if (setupRes) setSetupData(setupRes);
         setTaxSlabs(
           Array.isArray(taxList) && taxList.length > 0
             ? taxList
@@ -628,6 +638,8 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         igstAmount,
         lessAdvance: lessAdvanceVal,
         copies: requestedCopies,
+        preparedBy: getAuthenticatedUserName(),
+        createdBy: getAuthenticatedUserName(),
         products: effectiveProductRows.map((r) => ({
           productId: r.productId,
           productSnapshot: {
@@ -712,12 +724,36 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     const addlCred = 0;
     const bills = fullPerforma.customerBills || [];
 
+    const sellerInfo = enrichSellerInfoWithSetup(
+      buildSellerInfoFromCompany(
+        findActiveCompanyRecord(companies, fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName)
+      ),
+      setupData
+    );
+
     const printData: PerformaPrintData = {
       ...fullPerforma,
       performaNumber: fullPerforma.performaNumber,
-      companyName: fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName,
+      companyName: sellerInfo?.name || fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName,
+      sellerInfo,
+      preparedBy: fullPerforma.preparedBy || fullPerforma.createdBy || getAuthenticatedUserName(),
       date: fullPerforma.date,
       copies: Math.max(1, parseInt(String(fullPerforma.copies ?? 1), 10) || 1),
+      customerState: fullPerforma.customerState,
+      orderNo: fullPerforma.orderNo,
+      agentName: fullPerforma.agentName,
+      salesType: fullPerforma.salesType,
+      taxType: fullPerforma.taxType,
+      hsnCode: fullPerforma.hsnCode,
+      transport: fullPerforma.transport,
+      taxableAmount: fullPerforma.taxableAmount,
+      cgstRate: fullPerforma.cgstRate ?? fullPerforma.cgstPercent,
+      cgstAmount: fullPerforma.cgstAmount,
+      sgstRate: fullPerforma.sgstRate ?? fullPerforma.sgstPercent,
+      sgstAmount: fullPerforma.sgstAmount,
+      igstRate: fullPerforma.igstRate ?? fullPerforma.igstPercent,
+      igstAmount: fullPerforma.igstAmount,
+      lessAdvance: fullPerforma.lessAdvance ?? fullPerforma.advanceAmount,
       customerSnapshot: fullPerforma.customerSnapshot,
       advanceAmount: totalAvail,
       initialAdvance: initAdv,
@@ -745,6 +781,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         remainingCases: p.remainingCases,
         rate: p.rate,
         pktPerUnit: p.pktPerUnit || 1,
+        totalQuantity: p.totalQuantity || p.quantity || (Number(p.requiredCases) || 0) * (Number(p.pktPerUnit) || 1),
         uom: p.uom || 'BOX',
         allocatedAmount: p.allocatedAmount,
       })),

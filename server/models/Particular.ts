@@ -23,6 +23,16 @@ export interface IParticular extends Document {
   pdfData?: string;
   pdfName?: string;
   pdfPublicId?: string;
+  preparedBy?: string;
+  salesType?: string;
+  hsnCode?: string;
+  lrNo?: string;
+  vehicleNo?: string;
+  ewayBill?: string;
+  copies?: number;
+  distance?: string;
+  agentName?: string;
+  taxType?: string;
   products: IParticularProductItem[];
   createdAt: Date;
   updatedAt: Date;
@@ -52,6 +62,16 @@ const ParticularSchema: Schema = new Schema(
     pdfData: { type: String, default: '' },
     pdfName: { type: String, default: '' },
     pdfPublicId: { type: String, default: '' },
+    preparedBy: { type: String, default: '', trim: true },
+    salesType: { type: String, default: '', trim: true },
+    hsnCode: { type: String, default: '', trim: true },
+    lrNo: { type: String, default: '', trim: true },
+    vehicleNo: { type: String, default: '', trim: true },
+    ewayBill: { type: String, default: '', trim: true },
+    copies: { type: Number, default: 1 },
+    distance: { type: String, default: '', trim: true },
+    agentName: { type: String, default: '', trim: true },
+    taxType: { type: String, default: '', trim: true },
     products: [ParticularProductItemSchema],
   },
   { timestamps: true }
