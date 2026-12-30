@@ -43,6 +43,7 @@ import {
   ProductsApi,
   ParticularsApi,
   AccountsApi,
+  TransportsApi,
 } from '../services/api';
 import { BillPrintModal } from './BillPrintModal';
 import type { BillPrintData } from './BillPrintTemplate';
@@ -93,6 +94,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
   const [customerOptions, setCustomerOptions] = useState<{ id: string; name: string }[]>([]);
   const [companyOptions, setCompanyOptions] = useState<{ id: string; name: string }[]>([]);
   const [productOptions, setProductOptions] = useState<{ id: string; name: string }[]>([]);
+  const [transportOptions, setTransportOptions] = useState<string[]>([]);
 
   // Persistent Selected Customer for Creation & Filter
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
@@ -274,11 +276,16 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
   useEffect(() => {
     const loadOptions = async () => {
       try {
-        const [custRes, compRes, prodRes] = await Promise.all([
+        const [custRes, compRes, prodRes, transRes] = await Promise.all([
           CustomersApi.getAll(),
           CompaniesApi.getAll(),
           ProductsApi.getAll(),
+          TransportsApi.getAll().catch(() => []),
         ]);
+
+        if (Array.isArray(transRes)) {
+          setTransportOptions(transRes.map((t: any) => t.transport).filter(Boolean));
+        }
 
         if (custRes && custRes.length > 0) {
           const mapped = custRes.map((c: any) => ({ id: c._id || c.id, name: c.name }));
@@ -1035,7 +1042,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
     <Box
       sx={{
         width: '100%',
-        p: { xs: 2, sm: 2.5, md: 3 },
+        p: { xs: 1.5, sm: 2, md: 2.5 },
         boxSizing: 'border-box',
       }}
     >
@@ -1447,25 +1454,30 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
                   <Typography sx={{ fontSize: '12px', fontWeight: 600, color: '#475569', mb: 0.5 }}>
                     Transport
                   </Typography>
-                  <TextField
+                  <Autocomplete
+                    freeSolo
                     fullWidth
                     size="small"
+                    options={transportOptions}
                     value={transport}
-                    onChange={(e) => setTransport(e.target.value)}
-                    slotProps={{
-                      input: {
-                        sx: {
-                          fontSize: '13px',
-                          fontWeight: 500,
-                          height: '36px',
+                    onInputChange={(_e, val) => setTransport(val)}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        placeholder="Select or type transport..."
+                        sx={{
                           backgroundColor: '#FFFFFF',
                           borderRadius: '6px',
-                          '& .MuiOutlinedInput-notchedOutline': {
-                            borderColor: '#CBD5E1',
+                          '& .MuiOutlinedInput-root': {
+                            height: '36px',
+                            borderRadius: '6px',
+                            fontSize: '13px',
+                            fontWeight: 500,
+                            '& fieldset': { borderColor: '#CBD5E1' },
                           },
-                        },
-                      },
-                    }}
+                        }}
+                      />
+                    )}
                   />
                 </Box>
                 <Box>

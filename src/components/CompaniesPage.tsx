@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type FC } from 'react';
+import { useState, useEffect, useMemo, useRef, type FC } from 'react';
 import {
   Box,
   Typography,
@@ -24,7 +24,8 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import ModeEditOutlineRoundedIcon from '@mui/icons-material/ModeEditOutlineRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
-import { CompaniesApi, CustomersApi } from '../services/api';
+import { CompaniesApi } from '../services/api';
+import { sanitizeMobile, sanitizePan } from '../utils/inputValidation';
 import { printCompaniesListDirectly } from '../utils/printUtils';
 import {
   COMPACT_FORM_CONTAINER_SX,
@@ -60,13 +61,23 @@ export interface Company {
   bankName?: string;
   bankAccountNo?: string;
   ifsc?: string;
+  license1?: string;
+  license2?: string;
+  factory?: string;
+  shortName?: string;
 }
 
 interface CompaniesPageProps {
   onAddCompany?: () => void;
+  initialEditCompanyId?: string | null;
+  onClearInitialEdit?: () => void;
 }
 
-export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
+export const CompaniesPage: FC<CompaniesPageProps> = ({
+  onAddCompany,
+  initialEditCompanyId,
+  onClearInitialEdit,
+}) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,13 +103,17 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
     companyPicture: '',
     emailId: '',
     web: '',
-    companyType: 'Proprietorship',
+    companyType: 'REGULAR',
     bankName: '',
     bankAccountNo: '',
     ifsc: '',
+    license1: '',
+    license2: '',
+    factory: '',
+    shortName: '',
   });
   const [editLoading, setEditLoading] = useState(false);
-  const [customerOptions, setCustomerOptions] = useState<string[]>([]);
+  const autoOpenedActiveRef = useRef(false);
 
   const fetchCompanies = async () => {
     try {
@@ -114,14 +129,32 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
 
   useEffect(() => {
     fetchCompanies();
-    CustomersApi.getAll()
-      .then((res) => {
-        if (Array.isArray(res)) {
-          setCustomerOptions(res.map((c: any) => c.name).filter(Boolean));
-        }
-      })
-      .catch((err) => console.error('Failed to fetch customers:', err));
   }, []);
+
+  useEffect(() => {
+    if (companies.length === 0) return;
+    if (initialEditCompanyId) {
+      const match = companies.find((c) => (c._id || c.id) === initialEditCompanyId);
+      if (match) {
+        handleOpenEdit(match);
+        onClearInitialEdit?.();
+        autoOpenedActiveRef.current = true;
+      }
+      return;
+    }
+
+    if (!autoOpenedActiveRef.current) {
+      const activeId = localStorage.getItem('thalai_active_company_id') || '';
+      const activeName = (localStorage.getItem('thalai_active_company') || '').trim().toLowerCase();
+      const match =
+        companies.find((c) => activeId && (c._id || c.id) === activeId) ||
+        companies.find((c) => activeName && (c.name || '').trim().toLowerCase() === activeName);
+      if (match) {
+        autoOpenedActiveRef.current = true;
+        handleOpenEdit(match);
+      }
+    }
+  }, [initialEditCompanyId, companies]);
 
   const handleOpenEdit = (company: Company) => {
     setEditingCompany(company);
@@ -143,10 +176,14 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
       companyPicture: company.companyPicture || '',
       emailId: company.emailId || '',
       web: company.web || '',
-      companyType: company.companyType || 'Proprietorship',
+      companyType: company.companyType || 'REGULAR',
       bankName: company.bankName || '',
       bankAccountNo: company.bankAccountNo || '',
       ifsc: company.ifsc || '',
+      license1: company.license1 || '',
+      license2: company.license2 || '',
+      factory: company.factory || '',
+      shortName: company.shortName || '',
     });
     setOpenEditModal(true);
   };
@@ -191,6 +228,10 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
         bankName: editFormData.bankName.trim(),
         bankAccountNo: editFormData.bankAccountNo.trim(),
         ifsc: editFormData.ifsc.trim(),
+        license1: editFormData.license1.trim(),
+        license2: editFormData.license2.trim(),
+        factory: editFormData.factory.trim(),
+        shortName: editFormData.shortName.trim().toUpperCase(),
         avatarLetter: editFormData.name.trim().charAt(0).toUpperCase(),
       });
       setOpenEditModal(false);
@@ -253,25 +294,6 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
           </Typography>
 
           <Grid container spacing={2.5}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Select Customer
-              </Typography>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                value={editFormData.customerName}
-                onChange={(e) => setEditFormData({ ...editFormData, customerName: e.target.value })}
-              >
-                <MenuItem value="">Select Customer</MenuItem>
-                {customerOptions.map((cust) => (
-                  <MenuItem key={cust} value={cust}>
-                    {cust}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Company Name *
@@ -370,7 +392,8 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
                 fullWidth
                 size="small"
                 value={editFormData.mobileNo}
-                onChange={(e) => setEditFormData({ ...editFormData, mobileNo: e.target.value })}
+                onChange={(e) => setEditFormData({ ...editFormData, mobileNo: sanitizeMobile(e.target.value) })}
+                placeholder="10-digit mobile number"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -392,29 +415,8 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
                 fullWidth
                 size="small"
                 value={editFormData.panNo}
-                onChange={(e) => setEditFormData({ ...editFormData, panNo: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Phone Nos.
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.phoneNos}
-                onChange={(e) => setEditFormData({ ...editFormData, phoneNos: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Company Picture
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.companyPicture}
-                onChange={(e) => setEditFormData({ ...editFormData, companyPicture: e.target.value })}
+                onChange={(e) => setEditFormData({ ...editFormData, panNo: sanitizePan(e.target.value) })}
+                placeholder="10-character PAN (e.g. ABCDE1234F)"
               />
             </Grid>
           </Grid>
@@ -463,6 +465,59 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
 
           <Divider sx={{ my: 3.5 }} />
 
+          <Typography variant="h3" sx={{ mb: 2.5, color: '#0F172A' }}>
+            License &amp; Factory Details
+          </Typography>
+
+          <Grid container spacing={2.5}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                License 1
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={editFormData.license1}
+                onChange={(e) => setEditFormData({ ...editFormData, license1: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                License 2
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={editFormData.license2}
+                onChange={(e) => setEditFormData({ ...editFormData, license2: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Factory
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={editFormData.factory}
+                onChange={(e) => setEditFormData({ ...editFormData, factory: e.target.value })}
+              />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
+                Short Name (Year Code)
+              </Typography>
+              <TextField
+                fullWidth
+                size="small"
+                value={editFormData.shortName}
+                onChange={(e) => setEditFormData({ ...editFormData, shortName: e.target.value.toUpperCase() })}
+              />
+            </Grid>
+          </Grid>
+
+          <Divider sx={{ my: 3.5 }} />
+
           <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
@@ -491,11 +546,21 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
                 Company Type
               </Typography>
               <TextField
+                select
                 fullWidth
                 size="small"
                 value={editFormData.companyType}
                 onChange={(e) => setEditFormData({ ...editFormData, companyType: e.target.value })}
-              />
+              >
+                {!['REGULAR', 'COMPOSITION', 'UNREGISTERED', 'SEZ'].includes(editFormData.companyType) &&
+                  editFormData.companyType && (
+                    <MenuItem value={editFormData.companyType}>{editFormData.companyType}</MenuItem>
+                  )}
+                <MenuItem value="REGULAR">REGULAR</MenuItem>
+                <MenuItem value="COMPOSITION">COMPOSITION</MenuItem>
+                <MenuItem value="UNREGISTERED">UNREGISTERED</MenuItem>
+                <MenuItem value="SEZ">SEZ</MenuItem>
+              </TextField>
             </Grid>
           </Grid>
 
@@ -534,8 +599,8 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
     <Box
       sx={{
         width: '100%',
-        px: { xs: 2, sm: 3, md: 4 },
-        py: { xs: 2.5, md: 3 },
+        px: { xs: 1.5, sm: 2, md: 2.5 },
+        py: { xs: 2, md: 2.5 },
         boxSizing: 'border-box',
       }}
     >
@@ -777,312 +842,7 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({ onAddCompany }) => {
                   const slDisplay = company.slNo || (index + 1).toString().padStart(2, '0');
                   const avatarInitial = company.avatarLetter || company.name.charAt(0).toUpperCase();
 
-                  if (openEditModal) {
-    return (
-      <Box sx={COMPACT_FORM_CONTAINER_SX}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
-          <Typography
-            onClick={() => setOpenEditModal(false)}
-            sx={{
-              fontSize: '13.5px',
-              fontWeight: 600,
-              color: '#64748B',
-              cursor: 'pointer',
-              '&:hover': { color: '#15803D' },
-            }}
-          >
-            Company Details
-          </Typography>
-          <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
-            Edit Company Details
-          </Typography>
-        </Box>
-
-        <Paper elevation={0} sx={{ ...COMPACT_FORM_PAPER_SX, '& .MuiTextField-root': COMPACT_FIELD_SX, '& .MuiTypography-root': {} }}>
-          <Typography variant="h2" sx={{ mb: 3 }}>
-            Edit Company Details
-          </Typography>
-
-          <Grid container spacing={2.5}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Select Customer
-              </Typography>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                value={editFormData.customerName}
-                onChange={(e) => setEditFormData({ ...editFormData, customerName: e.target.value })}
-              >
-                <MenuItem value="">Select Customer</MenuItem>
-                {customerOptions.map((cust) => (
-                  <MenuItem key={cust} value={cust}>
-                    {cust}
-                  </MenuItem>
-                ))}
-              </TextField>
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Company Name *
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.name}
-                onChange={(e) => setEditFormData({ ...editFormData, name: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Street
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.street}
-                onChange={(e) => setEditFormData({ ...editFormData, street: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Addl. Address
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.additionalAddress}
-                onChange={(e) => setEditFormData({ ...editFormData, additionalAddress: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Place
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.place}
-                onChange={(e) => setEditFormData({ ...editFormData, place: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                GSTIN
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.gstin}
-                onChange={(e) => setEditFormData({ ...editFormData, gstin: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                A/c Year
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.accountYear}
-                onChange={(e) => setEditFormData({ ...editFormData, accountYear: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Date From
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                type="date"
-                value={editFormData.dateFrom}
-                onChange={(e) => setEditFormData({ ...editFormData, dateFrom: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Date To
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                type="date"
-                value={editFormData.dateTo}
-                onChange={(e) => setEditFormData({ ...editFormData, dateTo: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Mobile No.
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.mobileNo}
-                onChange={(e) => setEditFormData({ ...editFormData, mobileNo: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Signature
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.signature}
-                onChange={(e) => setEditFormData({ ...editFormData, signature: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Pan No.
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.panNo}
-                onChange={(e) => setEditFormData({ ...editFormData, panNo: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Phone Nos.
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.phoneNos}
-                onChange={(e) => setEditFormData({ ...editFormData, phoneNos: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Company Picture
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.companyPicture}
-                onChange={(e) => setEditFormData({ ...editFormData, companyPicture: e.target.value })}
-              />
-            </Grid>
-          </Grid>
-
-          <Divider sx={{ my: 3.5 }} />
-
-          <Typography variant="h3" sx={{ mb: 2.5, color: '#0F172A' }}>
-            Bank Details
-          </Typography>
-
-          <Grid container spacing={2.5}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Bank Name
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.bankName}
-                onChange={(e) => setEditFormData({ ...editFormData, bankName: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                A/c No.
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.bankAccountNo}
-                onChange={(e) => setEditFormData({ ...editFormData, bankAccountNo: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                IFSC
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.ifsc}
-                onChange={(e) => setEditFormData({ ...editFormData, ifsc: e.target.value })}
-              />
-            </Grid>
-          </Grid>
-
-          <Divider sx={{ my: 3.5 }} />
-
-          <Grid container spacing={2.5}>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Email ID
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.emailId}
-                onChange={(e) => setEditFormData({ ...editFormData, emailId: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Web
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.web}
-                onChange={(e) => setEditFormData({ ...editFormData, web: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Company Type
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.companyType}
-                onChange={(e) => setEditFormData({ ...editFormData, companyType: e.target.value })}
-              />
-            </Grid>
-          </Grid>
-
-          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, mt: 4, pt: 3, borderTop: '1px solid #EEF2F6' }}>
-            <Button
-              variant="outlined"
-              onClick={() => setOpenEditModal(false)}
-              sx={{ color: '#64748B', fontWeight: 600, textTransform: 'none' }}
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="contained"
-              disableElevation
-              onClick={handleSaveEdit}
-              disabled={editLoading}
-              sx={{
-                backgroundColor: '#15803D',
-                color: '#FFFFFF',
-                fontWeight: 700,
-                textTransform: 'none',
-                px: 2.5,
-                borderRadius: '6px',
-                '&:hover': { backgroundColor: '#166534' },
-              }}
-            >
-              {editLoading ? 'Saving...' : 'Save Changes'}
-            </Button>
-          </Box>
-        </Paper>
-      </Box>
-    );
-  }
-
-  return (
+                  return (
                     <TableRow
                       key={recordId || index}
                       sx={{

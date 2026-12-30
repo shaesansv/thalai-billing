@@ -26,6 +26,10 @@ export interface ICompany extends Document {
   bankName?: string;
   bankAccountNo?: string;
   ifsc?: string;
+  license1?: string;
+  license2?: string;
+  factory?: string;
+  shortName?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -57,6 +61,10 @@ const CompanySchema: Schema = new Schema(
     bankName: { type: String, trim: true, default: '' },
     bankAccountNo: { type: String, trim: true, default: '' },
     ifsc: { type: String, trim: true, default: '' },
+    license1: { type: String, trim: true, default: '' },
+    license2: { type: String, trim: true, default: '' },
+    factory: { type: String, trim: true, default: '' },
+    shortName: { type: String, trim: true, default: '' },
   },
   { timestamps: true }
 );

@@ -5,10 +5,12 @@ import {
   createCompany,
   updateCompany,
   deleteCompany,
+  yearTransferCompany,
 } from '../controllers/companyController';
 
 const router = Router();
 
+router.post('/year-transfer', yearTransferCompany);
 router.route('/').get(getCompanies).post(createCompany);
 router.route('/:id').get(getCompanyById).put(updateCompany).delete(deleteCompany);
 

@@ -95,6 +95,8 @@ export const CompaniesApi = {
   create: (data: any) => request<any>('/companies', { method: 'POST', body: JSON.stringify(data) }),
   update: (id: string, data: any) => request<any>(`/companies/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request<any>(`/companies/${id}`, { method: 'DELETE' }),
+  yearTransfer: (data: { companyId: string; newShortName: string; accountYear: string }) =>
+    request<any>('/companies/year-transfer', { method: 'POST', body: JSON.stringify(data) }),
 };
 
 // Products API
@@ -106,6 +108,11 @@ export const ProductsApi = {
     request<{ insertedCount: number; skippedCount: number; products: any[] }>('/products/bulk', {
       method: 'POST',
       body: JSON.stringify({ products }),
+    }),
+  bulkDelete: (payload: { ids?: string[]; deleteAll?: boolean }) =>
+    request<{ deletedCount: number }>('/products/bulk-delete', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     }),
   update: (id: string, data: any) => request<any>(`/products/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request<any>(`/products/${id}`, { method: 'DELETE' }),
@@ -208,4 +215,24 @@ export const AuthApi = {
 // Health Check API
 export const HealthApi = {
   check: () => request<{ status: string; message: string; timestamp: string }>('/health'),
+};
+
+// Masters, Daybook & Sale Returns APIs
+const makeCrudApi = (resource: string) => ({
+  getAll: () => request<any[]>(`/${resource}`),
+  create: (data: any) => request<any>(`/${resource}`, { method: 'POST', body: JSON.stringify(data) }),
+  update: (id: string, data: any) => request<any>(`/${resource}/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  delete: (id: string) => request<any>(`/${resource}/${id}`, { method: 'DELETE' }),
+});
+
+export const TaxMasterApi = makeCrudApi('tax-masters');
+export const LedgersApi = makeCrudApi('ledgers');
+export const TransportsApi = makeCrudApi('transports');
+export const AgentsApi = makeCrudApi('agents');
+export const DaybookApi = makeCrudApi('daybook');
+export const SaleReturnsApi = makeCrudApi('sale-returns');
+
+export const SetupApi = {
+  get: () => request<any>('/setup'),
+  save: (data: any) => request<any>('/setup', { method: 'PUT', body: JSON.stringify(data) }),
 };

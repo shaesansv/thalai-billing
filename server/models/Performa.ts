@@ -14,6 +14,11 @@ export interface IPerformaProductItem {
   caseOut: number;
   rate: number;
   pktPerUnit: number;
+  per?: number;
+  uom?: string;
+  quantity?: number;
+  perUnit?: number;
+  totalQuantity?: number;
   allocatedAmount: number;
   usedAmount: number;
   remainingAmount: number;
@@ -46,8 +51,27 @@ export interface IPerforma extends Document {
   discountAmount?: number;
   packing?: string | number;
   packingAmount?: number;
+  taxableAmount?: number;
+  salesType?: 'State Sales' | 'Central Sales';
+  taxType?: string;
+  cgstPercent?: number;
+  cgstAmount?: number;
+  sgstPercent?: number;
+  sgstAmount?: number;
+  igstPercent?: number;
+  igstAmount?: number;
   tax?: string | number;
   taxAmount?: number;
+  customerState?: string;
+  orderNo?: string;
+  agentName?: string;
+  transport?: string;
+  hsnCode?: string;
+  cgstRate?: number;
+  sgstRate?: number;
+  igstRate?: number;
+  lessAdvance?: number;
+  copies?: number;
   totalAllocatedAmount: number;
   totalUsedAmount: number;
   totalRemainingAmount: number;
@@ -73,6 +97,11 @@ const PerformaProductItemSchema: Schema = new Schema({
   caseOut: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   rate: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   pktPerUnit: { type: Number, required: true, min: 0, default: 1 },
+  per: { type: Number, min: 0.01, default: 1 },
+  uom: { type: String, trim: true, uppercase: true, default: 'BOX' },
+  quantity: { type: Number, min: 0, default: 0 },
+  perUnit: { type: Number, min: 0.01, default: 1 },
+  totalQuantity: { type: Number, min: 0, default: 0 },
   allocatedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   usedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
   remainingAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
@@ -104,8 +133,27 @@ const PerformaSchema: Schema = new Schema(
     discountAmount: { type: Number, default: 0 },
     packing: { type: String, trim: true, default: '0' },
     packingAmount: { type: Number, default: 0 },
+    taxableAmount: { type: Number, default: 0 },
+    salesType: { type: String, enum: ['State Sales', 'Central Sales'], default: 'State Sales' },
+    taxType: { type: String, trim: true, default: '18% GST' },
+    cgstPercent: { type: Number, default: 0 },
+    cgstAmount: { type: Number, default: 0 },
+    sgstPercent: { type: Number, default: 0 },
+    sgstAmount: { type: Number, default: 0 },
+    igstPercent: { type: Number, default: 0 },
+    igstAmount: { type: Number, default: 0 },
     tax: { type: String, trim: true, default: '0' },
     taxAmount: { type: Number, default: 0 },
+    customerState: { type: String, trim: true, default: '' },
+    orderNo: { type: String, trim: true, default: '0' },
+    agentName: { type: String, trim: true, default: '' },
+    transport: { type: String, trim: true, default: '' },
+    hsnCode: { type: String, trim: true, default: '3604' },
+    cgstRate: { type: Number, default: 0 },
+    sgstRate: { type: Number, default: 0 },
+    igstRate: { type: Number, default: 0 },
+    lessAdvance: { type: Number, default: 0 },
+    copies: { type: Number, default: 1 },
     totalAllocatedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
     totalUsedAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },
     totalRemainingAmount: { type: Number, required: true, min: 0, default: 0, set: (v: number) => Math.max(0, Number(v) || 0) },

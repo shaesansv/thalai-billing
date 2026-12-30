@@ -23,6 +23,8 @@ import {
   DialogActions,
   Alert,
   Chip,
+  Checkbox,
+  Snackbar,
 } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ClearRoundedIcon from '@mui/icons-material/ClearRounded';
@@ -58,7 +60,7 @@ export interface ProductItem {
   pktUnit?: string;
 }
 
-const RATE_UM_OPTIONS = ['BOX', 'PCS', 'PKT', 'CASE', 'NOS', 'KG', 'SET'];
+const RATE_UM_OPTIONS = ['BOX', 'CTN', 'PCS', 'PKT', 'CASE', 'NOS', 'KG', 'SET'];
 
 interface BulkProductRow {
   productId: string;
@@ -110,8 +112,8 @@ const parseProductsCsv = (csvText: string): BulkProductRow[] => {
   const idxProductId = findIdx(['productid', 'id', 'code', 'slno']);
   const idxName = findIdx(['name', 'productname', 'itemname', 'product']);
   const idxCase = findIdx(['casecontents', 'case', 'contents', 'casecontent']);
-  const idxPRate = findIdx(['particularrate', 'prate', 'rate']);
-  const idxBRate = findIdx(['billrate', 'brate']);
+  const idxPRate = findIdx(['proformarate', 'performarate', 'particularrate', 'prate', 'rate']);
+  const idxBRate = findIdx(['gstrate', 'billrate', 'brate']);
   const idxPer = findIdx(['per', 'pktunit', 'qtyper']);
   const idxUm = findIdx(['rateum', 'um', 'unit', 'uom']);
 
@@ -170,6 +172,16 @@ export const ProductsPage: FC = () => {
   const [bulkUploading, setBulkUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  // Bulk Delete State
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkDeleteMode, setBulkDeleteMode] = useState<'selected' | 'all' | null>(null);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [toast, setToast] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
+
   const fetchProducts = async () => {
     try {
       setLoading(true);
@@ -193,10 +205,68 @@ export const ProductsPage: FC = () => {
       (p) =>
         p.name.toLowerCase().includes(term) ||
         String(p.slNo).includes(term) ||
-        (p.productId || '').toLowerCase().includes(term) ||
-        (p.group || '').toLowerCase().includes(term)
+        (p.productId || '').toLowerCase().includes(term)
     );
   }, [products, searchTerm]);
+
+  const getRecordId = (p: ProductItem): string => p._id || p.id || '';
+
+  const visibleIds = useMemo(
+    () => filteredProducts.map(getRecordId).filter(Boolean),
+    [filteredProducts]
+  );
+
+  const selectedVisibleCount = useMemo(
+    () => visibleIds.filter((id) => selectedIds.includes(id)).length,
+    [visibleIds, selectedIds]
+  );
+
+  const allVisibleSelected = visibleIds.length > 0 && selectedVisibleCount === visibleIds.length;
+  const someVisibleSelected = selectedVisibleCount > 0 && selectedVisibleCount < visibleIds.length;
+
+  const handleToggleSelectAll = () => {
+    if (allVisibleSelected) {
+      const visibleSet = new Set(visibleIds);
+      setSelectedIds((prev) => prev.filter((id) => !visibleSet.has(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const handleToggleRowSelect = (id: string) => {
+    if (!id) return;
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (!bulkDeleteMode) return;
+    try {
+      setBulkDeleting(true);
+      const result = await ProductsApi.bulkDelete(
+        bulkDeleteMode === 'all' ? { deleteAll: true } : { ids: selectedIds }
+      );
+      const deletedCount = result?.deletedCount ?? (bulkDeleteMode === 'all' ? products.length : selectedIds.length);
+      setSelectedIds([]);
+      setBulkDeleteMode(null);
+      await fetchProducts();
+      setToast({
+        open: true,
+        message: `Deleted ${deletedCount} product(s) successfully!`,
+        severity: 'success',
+      });
+    } catch (err: any) {
+      console.error('Failed to bulk delete products:', err);
+      setToast({
+        open: true,
+        message: err?.message || 'Error deleting products',
+        severity: 'error',
+      });
+    } finally {
+      setBulkDeleting(false);
+    }
+  };
 
   const handleOpenAdd = () => {
     const nextSlNo = products.length > 0 ? Math.max(...products.map((p) => p.slNo || 0)) + 1 : 1;
@@ -279,6 +349,7 @@ export const ProductsPage: FC = () => {
     try {
       await ProductsApi.delete(id);
       setProducts((prev) => prev.filter((p) => (p._id || p.id) !== id));
+      setSelectedIds((prev) => prev.filter((item) => item !== id));
     } catch (err) {
       console.error('Failed to delete product:', err);
       alert('Error deleting product');
@@ -294,9 +365,9 @@ export const ProductsPage: FC = () => {
 
   const handleDownloadTemplate = () => {
     const csvContent = [
-      'Product ID,Name,Case Contents,Particular Rate,Bill Rate,Per,Rate UM',
+      'Product ID,Name,Case Contents,Proforma Rate,GST Rate,Per,Rate UM',
+      '76,"100 RIDER (FATHERS)",15,2100,2100,15,BOX',
       '1,"4"" Lakshmi",100,2200,2000,20,BOX',
-      '2,Cotton Shirt Fabric 40s,50,1500,1450,10,PCS',
     ].join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -390,7 +461,7 @@ export const ProductsPage: FC = () => {
 
           <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Product ID</Typography>
+              <Typography sx={FIELD_LABEL_SX}>P.CODE</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -423,7 +494,7 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Particular Rate</Typography>
+              <Typography sx={FIELD_LABEL_SX}>Proforma Rate</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -436,7 +507,7 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Bill Rate</Typography>
+              <Typography sx={FIELD_LABEL_SX}>GST Rate</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -515,7 +586,7 @@ export const ProductsPage: FC = () => {
     <Box
       sx={{
         width: '100%',
-        p: { xs: 2, sm: 2.5, md: 3 },
+        p: { xs: 1.5, sm: 2, md: 2.5 },
         boxSizing: 'border-box',
       }}
     >
@@ -679,6 +750,59 @@ export const ProductsPage: FC = () => {
               Bulk Upload
             </Button>
 
+            {/* Delete Selected Button */}
+            {selectedIds.length > 0 && (
+              <Button
+                variant="contained"
+                disableElevation
+                onClick={() => setBulkDeleteMode('selected')}
+                startIcon={<DeleteOutlineRoundedIcon sx={{ fontSize: 18 }} />}
+                sx={{
+                  backgroundColor: '#DC2626',
+                  color: '#FFFFFF',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  px: 1.8,
+                  height: '36px',
+                  borderRadius: '6px',
+                  whiteSpace: 'nowrap',
+                  '&:hover': {
+                    backgroundColor: '#B91C1C',
+                  },
+                }}
+              >
+                Delete Selected ({selectedIds.length})
+              </Button>
+            )}
+
+            {/* Delete All Button */}
+            {products.length > 0 && (
+              <Button
+                variant="contained"
+                disableElevation
+                onClick={() => setBulkDeleteMode('all')}
+                startIcon={<DeleteOutlineRoundedIcon sx={{ fontSize: 18 }} />}
+                sx={{
+                  backgroundColor: 'rgba(220, 38, 38, 0.9)',
+                  color: '#FFFFFF',
+                  border: '1px solid rgba(255, 255, 255, 0.35)',
+                  fontSize: '13px',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  px: 1.8,
+                  height: '36px',
+                  borderRadius: '6px',
+                  whiteSpace: 'nowrap',
+                  '&:hover': {
+                    backgroundColor: '#B91C1C',
+                  },
+                }}
+              >
+                Delete All
+              </Button>
+            )}
+
             {/* Add Product Button */}
             <Button
               variant="contained"
@@ -712,23 +836,33 @@ export const ProductsPage: FC = () => {
           <Table sx={{ minWidth: 800 }}>
             <TableHead>
               <TableRow sx={{ backgroundColor: '#F8FAFC' }}>
+                <TableCell padding="checkbox" sx={{ pl: 2 }}>
+                  <Checkbox
+                    size="small"
+                    checked={allVisibleSelected}
+                    indeterminate={someVisibleSelected}
+                    onChange={handleToggleSelectAll}
+                    disabled={visibleIds.length === 0}
+                    sx={{
+                      color: '#94A3B8',
+                      '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: '#15803D' },
+                    }}
+                  />
+                </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Product ID
+                  P.CODE
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
                   Name
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Group
-                </TableCell>
-                <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
                   Case Contents
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Particular Rate
+                  Proforma Rate
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Bill Rate
+                  GST Rate
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
                   Per / UM
@@ -754,24 +888,39 @@ export const ProductsPage: FC = () => {
               ) : (
                 filteredProducts.map((product, index) => {
                   const isLast = index === filteredProducts.length - 1;
-                  const recordId = product._id || product.id || index;
+                  const recordId = getRecordId(product);
+                  const rowKey = recordId || String(index);
+                  const isSelected = Boolean(recordId) && selectedIds.includes(recordId);
                   return (
                     <TableRow
-                      key={recordId}
+                      key={rowKey}
                       sx={{
-                        backgroundColor: index % 2 === 1 ? '#FBFDFF' : '#FFFFFF',
-                        '&:hover': { backgroundColor: '#F1F5F9' },
+                        backgroundColor: isSelected
+                          ? '#FEF2F2'
+                          : index % 2 === 1
+                            ? '#FBFDFF'
+                            : '#FFFFFF',
+                        '&:hover': { backgroundColor: isSelected ? '#FEE2E2' : '#F1F5F9' },
                         transition: 'background-color 0.15s ease',
                       }}
                     >
+                      <TableCell padding="checkbox" sx={{ pl: 2, borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
+                        <Checkbox
+                          size="small"
+                          checked={isSelected}
+                          onChange={() => handleToggleRowSelect(recordId)}
+                          disabled={!recordId}
+                          sx={{
+                            color: '#94A3B8',
+                            '&.Mui-checked': { color: '#DC2626' },
+                          }}
+                        />
+                      </TableCell>
                       <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13.5px', fontWeight: 600, borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
                         {product.productId || product.slNo}
                       </TableCell>
                       <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13.5px', fontWeight: 600, borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
                         {product.name}
-                      </TableCell>
-                      <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13.5px', borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
-                        {product.group || 'NA'}
                       </TableCell>
                       <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13.5px', borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
                         {product.caseContents || '-'}
@@ -881,7 +1030,7 @@ export const ProductsPage: FC = () => {
                 Upload a CSV file with product details
               </Typography>
               <Typography sx={{ fontSize: '12px', color: '#475569' }}>
-                Columns: Product ID, Name, Case Contents, Particular Rate, Bill Rate, Per, Rate UM
+                Columns: P.CODE, Name, Case Contents, Proforma Rate, GST Rate, Per, Rate UM
               </Typography>
             </Box>
 
@@ -938,11 +1087,11 @@ export const ProductsPage: FC = () => {
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Product ID</TableCell>
+                    <TableCell>P.CODE</TableCell>
                     <TableCell>Name</TableCell>
                     <TableCell>Case Contents</TableCell>
-                    <TableCell align="right">Particular Rate</TableCell>
-                    <TableCell align="right">Bill Rate</TableCell>
+                    <TableCell align="right">Proforma Rate</TableCell>
+                    <TableCell align="right">GST Rate</TableCell>
                     <TableCell>Per</TableCell>
                     <TableCell>Rate UM</TableCell>
                   </TableRow>
@@ -989,6 +1138,59 @@ export const ProductsPage: FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Bulk Delete Confirmation Dialog */}
+      <Dialog
+        open={bulkDeleteMode !== null}
+        onClose={() => !bulkDeleting && setBulkDeleteMode(null)}
+        maxWidth="xs"
+        fullWidth
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, fontWeight: 800, color: '#0F172A' }}>
+          <DeleteOutlineRoundedIcon sx={{ color: '#DC2626' }} />
+          {bulkDeleteMode === 'all' ? 'Delete All Products?' : 'Delete Selected Products?'}
+        </DialogTitle>
+        <DialogContent>
+          <Alert severity="warning" sx={{ mb: 1.5 }}>
+            This action cannot be undone.
+          </Alert>
+          <Typography sx={{ fontSize: '14px', color: '#334155' }}>
+            {bulkDeleteMode === 'all'
+              ? `Are you sure you want to permanently delete all ${products.length} product(s) from Product Master?`
+              : `Are you sure you want to permanently delete ${selectedIds.length} selected product(s)?`}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 2, borderTop: '1px solid #E2E8F0' }}>
+          <Button
+            variant="outlined"
+            onClick={() => setBulkDeleteMode(null)}
+            disabled={bulkDeleting}
+            sx={{ textTransform: 'none', fontWeight: 600 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            color="error"
+            disableElevation
+            onClick={handleConfirmBulkDelete}
+            disabled={bulkDeleting}
+            sx={{ textTransform: 'none', fontWeight: 700 }}
+          >
+            {bulkDeleting
+              ? 'Deleting...'
+              : bulkDeleteMode === 'all'
+                ? `Delete All (${products.length})`
+                : `Delete (${selectedIds.length})`}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar open={toast.open} autoHideDuration={3500} onClose={() => setToast((t) => ({ ...t, open: false }))}>
+        <Alert severity={toast.severity} variant="filled" onClose={() => setToast((t) => ({ ...t, open: false }))}>
+          {toast.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
