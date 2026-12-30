@@ -30,15 +30,23 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
   const handleChange = (field: string) => (
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
+    const raw = e.target.value;
+    const value = field === 'mobileNumber' ? raw.replace(/\D/g, '').slice(0, 10) : raw;
     setFormData((prev) => ({
       ...prev,
-      [field]: e.target.value,
+      [field]: value,
     }));
   };
 
   const handleSubmit = async () => {
     if (!formData.fullName.trim() || !formData.billingAddress.trim()) {
       alert('Please fill in required fields (Full Name and Address)');
+      return;
+    }
+
+    const cleanedMobile = formData.mobileNumber.trim();
+    if (cleanedMobile && cleanedMobile.length !== 10) {
+      alert('Mobile number must be exactly 10 digits');
       return;
     }
 
@@ -201,9 +209,10 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
               >
                 <InputBase
                   fullWidth
-                  placeholder="e.g. +91 98765 43210"
+                  placeholder="10-digit mobile number"
                   value={formData.mobileNumber}
                   onChange={handleChange('mobileNumber')}
+                  inputProps={{ maxLength: 10, inputMode: 'numeric' }}
                   sx={{
                     fontSize: '13.5px',
                     fontWeight: 500,

@@ -16,6 +16,8 @@ import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import LogoutRoundedIcon from '@mui/icons-material/LogoutRounded';
 import AdminPanelSettingsRoundedIcon from '@mui/icons-material/AdminPanelSettingsRounded';
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded';
+import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
+import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 import ChevronLeftRoundedIcon from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRoundedIcon from '@mui/icons-material/ChevronRightRounded';
 import FolderSpecialOutlinedIcon from '@mui/icons-material/FolderSpecialOutlined';
@@ -256,6 +258,8 @@ interface TopHeaderProps {
   activeTab: NavTab;
   activeMasterSubSection?: MasterSubSection;
   collapsed: boolean;
+  activeCompanyName?: string;
+  onSwitchCompany?: () => void;
   onOpenMobileMenu: () => void;
   onToggleCollapse: () => void;
   onLogout: () => void;
@@ -264,6 +268,8 @@ interface TopHeaderProps {
 export const TopHeader: FC<TopHeaderProps> = ({
   activeTab,
   activeMasterSubSection,
+  activeCompanyName,
+  onSwitchCompany,
   onOpenMobileMenu,
   onLogout,
 }) => {
@@ -314,8 +320,44 @@ export const TopHeader: FC<TopHeaderProps> = ({
         </Typography>
       </Box>
 
-      {/* Right Profile / Logout */}
+      {/* Right Company Switcher & Profile / Logout */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+        {onSwitchCompany && (
+          <Box
+            onClick={onSwitchCompany}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 0.8,
+              px: 1.4,
+              py: 0.6,
+              borderRadius: '999px',
+              border: '1px solid #CBD5E1',
+              backgroundColor: activeCompanyName ? '#F0FDF4' : '#F8FAFC',
+              cursor: 'pointer',
+              transition: 'all 0.16s ease',
+              maxWidth: { xs: '170px', sm: '260px' },
+              '&:hover': {
+                borderColor: '#15803D',
+                backgroundColor: '#DCFCE7',
+              },
+            }}
+          >
+            <BusinessRoundedIcon sx={{ fontSize: 16, color: '#15803D', flexShrink: 0 }} />
+            <Typography
+              noWrap
+              sx={{
+                fontSize: '12.5px',
+                fontWeight: 700,
+                color: '#0F172A',
+              }}
+            >
+              {activeCompanyName || 'Select Company'}
+            </Typography>
+            <SwapHorizRoundedIcon sx={{ fontSize: 15, color: '#64748B', flexShrink: 0 }} />
+          </Box>
+        )}
+
         <Box
           onClick={handleProfileClick}
           sx={{

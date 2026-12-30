@@ -274,8 +274,13 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
               <LabeledInput
                 label="Mobile No."
                 value={formData.mobileNo}
-                onChange={handleChange('mobileNo')}
-                placeholder="e.g. 9876543210"
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    mobileNo: e.target.value.replace(/\D/g, '').slice(0, 10),
+                  }))
+                }
+                placeholder="10-digit mobile number"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>

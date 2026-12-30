@@ -1,6 +1,21 @@
-import { useState } from 'react';
-import { ThemeProvider, CssBaseline, Box } from '@mui/material';
+import { useState, useEffect } from 'react';
+import {
+  ThemeProvider,
+  CssBaseline,
+  Box,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Button,
+  Typography,
+  Autocomplete,
+  TextField,
+  CircularProgress,
+} from '@mui/material';
+import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
 import { theme } from './theme/theme';
+import { CompaniesApi } from './services/api';
 import { Sidebar, TopHeader, type NavTab } from './components/Navbar';
 import { LoginPage } from './components/LoginPage';
 import { type ParticularSubTab } from './components/ParticularsPage';
@@ -71,12 +86,58 @@ function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
 
+  const [activeCompanyName, setActiveCompanyName] = useState<string>(() => {
+    return localStorage.getItem('thalai_active_company') || '';
+  });
+  const [companyModalOpen, setCompanyModalOpen] = useState<boolean>(() => {
+    return Boolean(localStorage.getItem('thalai_auth_token')) && !localStorage.getItem('thalai_active_company');
+  });
+  const [companiesList, setCompaniesList] = useState<any[]>([]);
+  const [companiesLoading, setCompaniesLoading] = useState<boolean>(false);
+  const [pendingCompanyName, setPendingCompanyName] = useState<string>(() => {
+    return localStorage.getItem('thalai_active_company') || '';
+  });
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let active = true;
+    const loadCompanies = async () => {
+      try {
+        setCompaniesLoading(true);
+        const data = await CompaniesApi.getAll();
+        if (active) {
+          setCompaniesList(Array.isArray(data) ? data : []);
+        }
+      } catch (err) {
+        console.error('Failed to fetch companies:', err);
+      } finally {
+        if (active) setCompaniesLoading(false);
+      }
+    };
+    loadCompanies();
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated]);
+
   const [particularInitialSubTab, setParticularInitialSubTab] = useState<ParticularSubTab>(() => {
     return (localStorage.getItem('thalai_particular_subtab') as ParticularSubTab) || 'Select Customer';
   });
 
   const handleLoginSuccess = () => {
     setIsAuthenticated(true);
+    if (!localStorage.getItem('thalai_active_company')) {
+      setPendingCompanyName('');
+      setCompanyModalOpen(true);
+    }
+  };
+
+  const handleConfirmCompany = () => {
+    const chosen = pendingCompanyName.trim();
+    if (!chosen) return;
+    setActiveCompanyName(chosen);
+    localStorage.setItem('thalai_active_company', chosen);
+    setCompanyModalOpen(false);
   };
 
   const handleLogout = () => {
@@ -90,6 +151,10 @@ function App() {
     localStorage.removeItem('thalai_customer_subview');
     localStorage.removeItem('thalai_particular_subtab');
     localStorage.removeItem('thalai_active_customer');
+    localStorage.removeItem('thalai_active_company');
+    setActiveCompanyName('');
+    setPendingCompanyName('');
+    setCompanyModalOpen(false);
     setIsAuthenticated(false);
   };
 
@@ -199,6 +264,11 @@ function App() {
             activeTab={activeTab}
             activeMasterSubSection={masterSubSection}
             collapsed={sidebarCollapsed}
+            activeCompanyName={activeCompanyName}
+            onSwitchCompany={() => {
+              setPendingCompanyName(activeCompanyName);
+              setCompanyModalOpen(true);
+            }}
             onOpenMobileMenu={() => setMobileMenuOpen(true)}
             onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
             onLogout={handleLogout}
@@ -245,6 +315,111 @@ function App() {
           </Box>
         </Box>
       </Box>
+
+      {/* Startup / Switch Company Selection Modal */}
+      <Dialog
+        open={companyModalOpen}
+        onClose={() => {
+          if (activeCompanyName) setCompanyModalOpen(false);
+        }}
+        maxWidth="xs"
+        fullWidth
+        slotProps={{
+          paper: {
+            sx: {
+              borderRadius: '14px',
+              p: 0.5,
+            },
+          },
+        }}
+      >
+        <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1.2, pb: 1 }}>
+          <Box
+            sx={{
+              width: 36,
+              height: 36,
+              borderRadius: '10px',
+              backgroundColor: '#DCFCE7',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#15803D',
+            }}
+          >
+            <BusinessRoundedIcon fontSize="small" />
+          </Box>
+          <Box>
+            <Typography sx={{ fontSize: '17px', fontWeight: 700, color: '#0F172A' }}>
+              Select Company
+            </Typography>
+            <Typography sx={{ fontSize: '12px', color: '#64748B' }}>
+              Choose the active company to continue
+            </Typography>
+          </Box>
+        </DialogTitle>
+
+        <DialogContent sx={{ pt: 1.5 }}>
+          {companiesLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 3 }}>
+              <CircularProgress size={26} />
+            </Box>
+          ) : companiesList.length === 0 ? (
+            <Typography sx={{ fontSize: '13.5px', color: '#475569', py: 1 }}>
+              No companies found yet. Add a company in Masters → Company Details.
+            </Typography>
+          ) : (
+            <Autocomplete
+              fullWidth
+              autoHighlight
+              options={companiesList.map((c) => c.name)}
+              value={pendingCompanyName || null}
+              onChange={(_, val) => setPendingCompanyName(val || '')}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  autoFocus
+                  label="Company Name"
+                  placeholder="Search or select company..."
+                  size="small"
+                  sx={{ mt: 0.5 }}
+                />
+              )}
+            />
+          )}
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, pb: 2, pt: 1 }}>
+          {activeCompanyName && (
+            <Button
+              variant="outlined"
+              onClick={() => setCompanyModalOpen(false)}
+            >
+              Cancel
+            </Button>
+          )}
+          {companiesList.length === 0 ? (
+            <Button
+              variant="contained"
+              onClick={() => {
+                setCompanyModalOpen(false);
+                handleSelectTab('Masters');
+                handleSelectMasterSubSection('Company Details');
+                handleSetCompanySubView('add');
+              }}
+            >
+              Add Company
+            </Button>
+          ) : (
+            <Button
+              variant="contained"
+              disabled={!pendingCompanyName.trim()}
+              onClick={handleConfirmCompany}
+            >
+              Continue
+            </Button>
+          )}
+        </DialogActions>
+      </Dialog>
     </ThemeProvider>
   );
 }
