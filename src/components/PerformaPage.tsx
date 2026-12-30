@@ -59,6 +59,7 @@ import {
 } from '../services/api';
 import { PerformaPrintModal } from './PerformaPrintModal';
 import type { PerformaPrintData } from './PerformaPrintTemplate';
+import { AllPerformaPage } from './AllPerformaPage';
 import { sharePerformaOnWhatsApp } from '../utils/whatsappUtils';
 import {
   SalesBillingGrid,
@@ -1010,20 +1011,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 ) : (
                   <ListAltRoundedIcon sx={{ fontSize: 18, color: isActive ? '#15803D' : '#94A3B8' }} />
                 )}
-                {tab === 'Create Performa' ? 'Proforma Invoice' : tab}
-                {tab === 'Customer Performa List' && selectedCustomer && (
-                  <Chip
-                    label={customerPerformas.length}
-                    size="small"
-                    sx={{
-                      height: '20px',
-                      fontSize: '11px',
-                      fontWeight: 700,
-                      backgroundColor: isActive ? '#DCFCE7' : '#F1F5F9',
-                      color: isActive ? '#15803D' : '#64748B',
-                    }}
-                  />
-                )}
+                {tab === 'Create Performa' ? 'Proforma Invoice' : 'All Proforma'}
               </Typography>
 
               {/* Active Tab Indicator */}
@@ -1791,7 +1779,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                 </Box>
 
                 {/* Buttons */}
-                <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto' }}>
+                <Box sx={{ display: 'flex', gap: 1.5, ml: 'auto', flexWrap: 'wrap' }}>
                   <Button
                     variant="outlined"
                     onClick={handleReset}
@@ -1805,6 +1793,71 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     }}
                   >
                     Clear
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    onClick={() => {
+                      if (!selectedCustomer || effectiveProductRows.length === 0) {
+                        setToast({
+                          open: true,
+                          message: 'Please select a customer and add at least one item to print',
+                          severity: 'error',
+                        });
+                        return;
+                      }
+                      const combinedCompanyName =
+                        uniqueAddedCompanies.length > 0
+                          ? uniqueAddedCompanies.join(', ')
+                          : localStorage.getItem('thalai_active_company') ||
+                            selectedCustomer.companyName ||
+                            '';
+                      handleOpenPrintModal({
+                        performaNumber,
+                        companyName: combinedCompanyName,
+                        date,
+                        copies: Math.max(1, parseInt(copies, 10) || 1),
+                        customerSnapshot: {
+                          name: selectedCustomer.name,
+                          phone: selectedCustomer.mobile || selectedCustomer.phone || '',
+                          companyName: combinedCompanyName || selectedCustomer.companyName || '',
+                          address: selectedCustomer.address || '',
+                          gst: selectedCustomer.gst || '',
+                        },
+                        advanceAmount: lessAdvanceVal,
+                        subtotal: subtotalAllocatedValue,
+                        discount: discount || '0',
+                        discountAmount: discountVal,
+                        packing: packing || '0',
+                        packingAmount: packingVal,
+                        tax: String(taxVal || '0'),
+                        taxAmount: taxVal,
+                        totalAllocatedAmount: finalTotalAllocatedValue,
+                        products: effectiveProductRows.map((r) => ({
+                          productId: r.productId,
+                          productSnapshot: {
+                            productCode: r.productCode,
+                            productName: r.productName,
+                            companyName: r.companyName || '',
+                            category: r.category,
+                          },
+                          requiredCases: parseFloat(r.requiredCases) || 0,
+                          rate: parseFloat(r.rate) || 0,
+                          pktPerUnit: parseFloat(r.pktUnit) || 1,
+                          allocatedAmount: parseFloat(r.allocatedAmount) || 0,
+                        })),
+                      });
+                    }}
+                    startIcon={<PrintOutlinedIcon />}
+                    sx={{
+                      borderColor: '#15803D',
+                      color: '#15803D',
+                      fontWeight: 700,
+                      textTransform: 'none',
+                      borderRadius: '8px',
+                      '&:hover': { backgroundColor: '#F0FDF4' },
+                    }}
+                  >
+                    Print
                   </Button>
                   <Button
                     variant="contained"
@@ -1835,8 +1888,11 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         </Box>
       )}
 
-      {/* SUB-TAB 2: CUSTOMER PERFORMA LIST */}
-      {activeSubTab === 'Customer Performa List' && (
+      {/* SUB-TAB 2: ALL PROFORMA */}
+      {activeSubTab === 'Customer Performa List' && <AllPerformaPage />}
+
+      {/* Hidden legacy placeholder removed */}
+      {false && (
         <Box>
           {/* Top Customer Filter Card */}
           <Paper

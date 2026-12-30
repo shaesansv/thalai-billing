@@ -57,7 +57,7 @@ function App() {
 
   const [gstSalesSubTab, setGstSalesSubTab] = useState<GstSalesSubTab>(() => {
     const saved = localStorage.getItem('thalai_gst_sales_sub') as GstSalesSubTab;
-    const valid: GstSalesSubTab[] = ['Performa', 'GST Bill', 'All Performa'];
+    const valid: GstSalesSubTab[] = ['Performa', 'GST Bill'];
     return valid.includes(saved) ? saved : 'Performa';
   });
 

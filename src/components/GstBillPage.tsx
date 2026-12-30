@@ -17,7 +17,19 @@ import {
   Radio,
   RadioGroup,
   FormControlLabel,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  IconButton,
+  Tooltip,
 } from '@mui/material';
+import AddRoundedIcon from '@mui/icons-material/AddRounded';
+import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
+import ListAltRoundedIcon from '@mui/icons-material/ListAltRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded';
@@ -51,6 +63,16 @@ const EMPTY_DRAFT_ROW: SalesDraftRow = {
 };
 
 export const GstBillPage: FC = () => {
+  const [billSubTab, setBillSubTab] = useState<'create' | 'list'>('create');
+  const [savedBills, setSavedBills] = useState<any[]>(() => {
+    try {
+      const raw = localStorage.getItem(GST_BILLS_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [billSearch, setBillSearch] = useState('');
   const [customers, setCustomers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [transportOptions, setTransportOptions] = useState<string[]>([]);
@@ -335,7 +357,9 @@ export const GstBillPage: FC = () => {
 
       await ParticularsApi.create(billRecord).catch(() => null);
       const existing = JSON.parse(localStorage.getItem(GST_BILLS_STORAGE_KEY) || '[]');
-      localStorage.setItem(GST_BILLS_STORAGE_KEY, JSON.stringify([{ ...billRecord, id: Date.now().toString() }, ...existing]));
+      const nextBills = [{ ...billRecord, id: Date.now().toString() }, ...existing];
+      localStorage.setItem(GST_BILLS_STORAGE_KEY, JSON.stringify(nextBills));
+      setSavedBills(nextBills);
 
       setToast({ open: true, message: `GST Bill #${billNumber} saved successfully!`, severity: 'success' });
       handleClear();
@@ -348,8 +372,197 @@ export const GstBillPage: FC = () => {
     }
   };
 
+  const filteredSavedBills = useMemo(() => {
+    const q = billSearch.trim().toLowerCase();
+    return savedBills.filter((b) => {
+      if (!q) return true;
+      return (
+        String(b.billNo || '').toLowerCase().includes(q) ||
+        String(b.customerName || '').toLowerCase().includes(q) ||
+        String(b.transport || '').toLowerCase().includes(q) ||
+        String(b.vehicleNo || '').toLowerCase().includes(q)
+      );
+    });
+  }, [savedBills, billSearch]);
+
+  const handleDeleteSavedBill = (id: string) => {
+    const next = savedBills.filter((b) => (b.id || b._id) !== id);
+    setSavedBills(next);
+    localStorage.setItem(GST_BILLS_STORAGE_KEY, JSON.stringify(next));
+  };
+
   return (
     <Box sx={{ width: '100%', p: { xs: 1.5, sm: 2, md: 2.5 }, boxSizing: 'border-box' }}>
+      {/* Sub-tabs: GST Bill | All GST Bill */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: { xs: 2, sm: 3, md: 4 },
+          mb: 2.5,
+          flexWrap: 'wrap',
+          borderBottom: '1px solid #EEF2F6',
+          pb: 0.5,
+        }}
+      >
+        {(
+          [
+            { key: 'create', label: 'GST Bill', icon: <ReceiptLongRoundedIcon sx={{ fontSize: 18 }} /> },
+            { key: 'list', label: 'All GST Bill', icon: <ListAltRoundedIcon sx={{ fontSize: 18 }} /> },
+          ] as const
+        ).map((tab) => {
+          const isActive = billSubTab === tab.key;
+          return (
+            <Box
+              key={tab.key}
+              onClick={() => setBillSubTab(tab.key)}
+              sx={{ position: 'relative', pb: 1.2, cursor: 'pointer' }}
+            >
+              <Typography
+                sx={{
+                  fontSize: '14.5px',
+                  fontWeight: isActive ? 800 : 600,
+                  color: isActive ? '#15803D' : '#64748B',
+                  px: 0.5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.8,
+                  '&:hover': { color: '#15803D' },
+                }}
+              >
+                {tab.icon}
+                {tab.label}
+                {tab.key === 'list' && (
+                  <Chip
+                    label={savedBills.length}
+                    size="small"
+                    sx={{
+                      height: '20px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      backgroundColor: isActive ? '#DCFCE7' : '#F1F5F9',
+                      color: isActive ? '#15803D' : '#64748B',
+                    }}
+                  />
+                )}
+              </Typography>
+              {isActive && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: '2.5px',
+                    backgroundColor: '#15803D',
+                    borderTopLeftRadius: '2px',
+                    borderTopRightRadius: '2px',
+                  }}
+                />
+              )}
+            </Box>
+          );
+        })}
+      </Box>
+
+      {billSubTab === 'list' ? (
+        <Paper elevation={0} sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', backgroundColor: '#FFFFFF' }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 2, mb: 2.5 }}>
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '18px' }}>
+                All GST Bills History
+              </Typography>
+              <Typography sx={{ fontSize: '13px', color: '#64748B' }}>
+                View, search, and manage saved GST Bills
+              </Typography>
+            </Box>
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+              <TextField
+                size="small"
+                placeholder="Search bill no, customer, vehicle..."
+                value={billSearch}
+                onChange={(e) => setBillSearch(e.target.value)}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchRoundedIcon fontSize="small" sx={{ color: '#64748B' }} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+              <Button
+                variant="contained"
+                disableElevation
+                startIcon={<AddRoundedIcon />}
+                onClick={() => setBillSubTab('create')}
+                sx={{ backgroundColor: '#15803D', fontWeight: 700, textTransform: 'none', borderRadius: '8px' }}
+              >
+                New GST Bill
+              </Button>
+            </Box>
+          </Box>
+
+          <TableContainer sx={{ border: '1px solid #E2E8F0', borderRadius: '10px' }}>
+            <Table size="small">
+              <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>BILL NO</TableCell>
+                  <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>DATE</TableCell>
+                  <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>CUSTOMER</TableCell>
+                  <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>SALES TYPE</TableCell>
+                  <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>TRANSPORT / LR</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 800, fontSize: '11.5px' }}>TAXABLE (₹)</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 800, fontSize: '11.5px' }}>TAX (₹)</TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 800, fontSize: '11.5px' }}>NET AMOUNT (₹)</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 800, fontSize: '11.5px' }}>ACTION</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {filteredSavedBills.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} align="center" sx={{ py: 5, color: '#64748B' }}>
+                      No GST Bills found. Save a GST Bill to see its history here.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredSavedBills.map((b, idx) => {
+                    const id = b.id || b._id || String(idx);
+                    return (
+                      <TableRow key={id} hover>
+                        <TableCell sx={{ fontWeight: 800, color: '#15803D' }}>#{b.billNo}</TableCell>
+                        <TableCell>{b.date || '-'}</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>{b.customerName || '-'}</TableCell>
+                        <TableCell>{b.salesType || 'State Sales'}</TableCell>
+                        <TableCell>{[b.transport, b.lrNo].filter(Boolean).join(' / ') || '-'}</TableCell>
+                        <TableCell align="right">₹{Number(b.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</TableCell>
+                        <TableCell align="right">₹{Number(b.tax || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 800, color: '#15803D' }}>
+                          ₹{Number(b.total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </TableCell>
+                        <TableCell align="center">
+                          <Tooltip title="Print">
+                            <IconButton size="small" onClick={() => window.print()} sx={{ color: '#15803D' }}>
+                              <PrintOutlinedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                          <Tooltip title="Delete">
+                            <IconButton size="small" onClick={() => handleDeleteSavedBill(id)} sx={{ color: '#EF4444' }}>
+                              <DeleteOutlineRoundedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Paper>
+      ) : (
+        <>
       {/* Top Banner */}
       <Paper
         elevation={0}
@@ -746,6 +959,8 @@ export const GstBillPage: FC = () => {
           </Button>
         </Box>
       </Paper>
+        </>
+      )}
 
       <BillPrintModal
         open={printModalOpen}

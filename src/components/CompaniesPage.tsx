@@ -419,29 +419,6 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
                 placeholder="10-character PAN (e.g. ABCDE1234F)"
               />
             </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Phone Nos.
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.phoneNos}
-                onChange={(e) => setEditFormData({ ...editFormData, phoneNos: sanitizeMobile(e.target.value) })}
-                placeholder="10-digit phone number"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Company Picture
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.companyPicture}
-                onChange={(e) => setEditFormData({ ...editFormData, companyPicture: e.target.value })}
-              />
-            </Grid>
           </Grid>
 
           <Divider sx={{ my: 3.5 }} />

@@ -40,7 +40,6 @@ import {
 import { type ParticularSubTab } from './ParticularsPage';
 import { AccountStatementPage } from './AccountStatementPage';
 import { PerformaPage } from './PerformaPage';
-import { AllPerformaPage } from './AllPerformaPage';
 import { GstBillPage } from './GstBillPage';
 import {
   CompaniesApi,
@@ -112,7 +111,7 @@ export const AccountsSectionPage: FC<AccountsSectionPageProps> = ({
 };
 
 /* ==================== GST SALES SECTION ==================== */
-export type GstSalesSubTab = 'Performa' | 'GST Bill' | 'All Performa';
+export type GstSalesSubTab = 'Performa' | 'GST Bill';
 
 interface GstSalesSectionPageProps {
   activeSubTab: GstSalesSubTab;
@@ -127,7 +126,7 @@ export const GstSalesSectionPage: FC<GstSalesSectionPageProps> = ({
   selectedCustomerName,
   onSelectCustomerForBill,
 }) => {
-  const subTabs: GstSalesSubTab[] = ['Performa', 'GST Bill', 'All Performa'];
+  const subTabs: GstSalesSubTab[] = ['Performa', 'GST Bill'];
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -169,19 +168,11 @@ export const GstSalesSectionPage: FC<GstSalesSectionPageProps> = ({
       {activeSubTab === 'Performa' && (
         <PerformaPage
           initialCustomerName={selectedCustomerName}
-          onNavigateAllPerforma={() => onSelectSubTab('All Performa')}
           onSelectCustomerForBill={onSelectCustomerForBill}
         />
       )}
 
       {activeSubTab === 'GST Bill' && <GstBillPage />}
-
-      {activeSubTab === 'All Performa' && (
-        <AllPerformaPage
-          onAddNewPerforma={() => onSelectSubTab('Performa')}
-          onSelectCustomerForBill={onSelectCustomerForBill}
-        />
-      )}
     </Box>
   );
 };

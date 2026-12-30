@@ -59,7 +59,6 @@ export interface ProductItem {
 }
 
 const RATE_UM_OPTIONS = ['BOX', 'CTN', 'PCS', 'PKT', 'CASE', 'NOS', 'KG', 'SET'];
-const PRODUCT_GROUP_OPTIONS = ['NA', 'FANCY', 'SHOTS', 'SPARKLERS', 'CHAKKAR', 'ROCKETS', 'GIFT BOX', 'OTHERS'];
 
 interface BulkProductRow {
   productId: string;
@@ -398,7 +397,7 @@ export const ProductsPage: FC = () => {
 
           <Grid container spacing={2.5}>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Product ID</Typography>
+              <Typography sx={FIELD_LABEL_SX}>P.CODE</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -418,26 +417,6 @@ export const ProductsPage: FC = () => {
                 placeholder="e.g. 100 RIDER (FATHERS)"
                 sx={COMPACT_FIELD_SX}
               />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Group</Typography>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                value={formData.group}
-                onChange={(e) => setFormData({ ...formData, group: e.target.value })}
-                sx={COMPACT_FIELD_SX}
-              >
-                {!PRODUCT_GROUP_OPTIONS.includes(formData.group) && formData.group && (
-                  <MenuItem value={formData.group}>{formData.group}</MenuItem>
-                )}
-                {PRODUCT_GROUP_OPTIONS.map((grp) => (
-                  <MenuItem key={grp} value={grp}>
-                    {grp}
-                  </MenuItem>
-                ))}
-              </TextField>
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={FIELD_LABEL_SX}>Case Contents</Typography>
@@ -741,13 +720,10 @@ export const ProductsPage: FC = () => {
             <TableHead>
               <TableRow sx={{ backgroundColor: '#F8FAFC' }}>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Product ID
+                  P.CODE
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
                   Name
-                </TableCell>
-                <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Group
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
                   Case Contents
@@ -797,9 +773,6 @@ export const ProductsPage: FC = () => {
                       </TableCell>
                       <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13.5px', fontWeight: 600, borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
                         {product.name}
-                      </TableCell>
-                      <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13.5px', borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
-                        {product.group || 'NA'}
                       </TableCell>
                       <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13.5px', borderBottom: isLast ? 'none' : '1px solid #EEF2F6' }}>
                         {product.caseContents || '-'}
@@ -909,7 +882,7 @@ export const ProductsPage: FC = () => {
                 Upload a CSV file with product details
               </Typography>
               <Typography sx={{ fontSize: '12px', color: '#475569' }}>
-                Columns: Product ID, Name, Case Contents, Particular Rate, Bill Rate, Per, Rate UM
+                Columns: P.CODE, Name, Case Contents, Particular Rate, Bill Rate, Per, Rate UM
               </Typography>
             </Box>
 
@@ -966,7 +939,7 @@ export const ProductsPage: FC = () => {
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Product ID</TableCell>
+                    <TableCell>P.CODE</TableCell>
                     <TableCell>Name</TableCell>
                     <TableCell>Case Contents</TableCell>
                     <TableCell align="right">Particular Rate</TableCell>

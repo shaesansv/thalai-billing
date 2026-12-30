@@ -274,22 +274,6 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
                 placeholder="e.g. AADCS5678Q"
               />
             </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <LabeledInput
-                label="Phone Nos."
-                value={formData.phoneNos}
-                onChange={handleChange('phoneNos')}
-                placeholder="Office / Landline Nos."
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <LabeledInput
-                label="Company Picture"
-                value={formData.companyPicture}
-                onChange={handleChange('companyPicture')}
-                placeholder="Company Logo / Picture Path or URL"
-              />
-            </Grid>
           </Grid>
 
           <Divider sx={{ my: 3.5 }} />
