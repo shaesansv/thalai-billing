@@ -45,6 +45,7 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { PerformasApi, CustomersApi, CompaniesApi, ProductsApi } from '../services/api';
 import { PerformaPrintModal } from './PerformaPrintModal';
 import type { PerformaPrintData } from './PerformaPrintTemplate';
+import { buildSellerInfoFromCompany, findActiveCompanyRecord, getAuthenticatedUserName } from '../utils/numberToWords';
 import { sharePerformaOnWhatsApp, shareAllPerformasOnWhatsApp } from '../utils/whatsappUtils';
 
 interface EditProductItem {
@@ -235,11 +236,33 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
     const addlCred = 0;
     const bills = fullPerforma.customerBills || [];
 
+    const sellerInfo = buildSellerInfoFromCompany(
+      findActiveCompanyRecord(companies, fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName)
+    );
+
     const printData: PerformaPrintData = {
       ...fullPerforma,
       performaNumber: fullPerforma.performaNumber,
-      companyName: fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName,
+      companyName: sellerInfo?.name || fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName,
+      sellerInfo,
+      preparedBy: fullPerforma.preparedBy || fullPerforma.createdBy || getAuthenticatedUserName(),
       date: fullPerforma.date,
+      copies: Math.max(1, parseInt(String(fullPerforma.copies ?? 1), 10) || 1),
+      customerState: fullPerforma.customerState,
+      orderNo: fullPerforma.orderNo,
+      agentName: fullPerforma.agentName,
+      salesType: fullPerforma.salesType,
+      taxType: fullPerforma.taxType,
+      hsnCode: fullPerforma.hsnCode,
+      transport: fullPerforma.transport,
+      taxableAmount: fullPerforma.taxableAmount,
+      cgstRate: fullPerforma.cgstRate ?? fullPerforma.cgstPercent,
+      cgstAmount: fullPerforma.cgstAmount,
+      sgstRate: fullPerforma.sgstRate ?? fullPerforma.sgstPercent,
+      sgstAmount: fullPerforma.sgstAmount,
+      igstRate: fullPerforma.igstRate ?? fullPerforma.igstPercent,
+      igstAmount: fullPerforma.igstAmount,
+      lessAdvance: fullPerforma.lessAdvance ?? fullPerforma.advanceAmount,
       customerSnapshot: fullPerforma.customerSnapshot,
       advanceAmount: totalAvail,
       initialAdvance: initAdv,
@@ -267,6 +290,8 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
         remainingCases: p.remainingCases,
         rate: p.rate,
         pktPerUnit: p.pktPerUnit || 1,
+        totalQuantity: p.totalQuantity || p.quantity || (Number(p.requiredCases) || 0) * (Number(p.pktPerUnit) || 1),
+        uom: p.uom || 'BOX',
         allocatedAmount: p.allocatedAmount,
       })),
       totalRequiredCases: fullPerforma.totalRequiredCases,

@@ -38,11 +38,20 @@ import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import {
   CustomersApi,
   ProductsApi,
+  CompaniesApi,
   ParticularsApi,
   TransportsApi,
   AgentsApi,
   TaxMasterApi,
+  SetupApi,
 } from '../services/api';
+import {
+  buildSellerInfoFromCompany,
+  enrichSellerInfoWithSetup,
+  findActiveCompanyRecord,
+  getAuthenticatedUserName,
+  type PrintSellerInfo,
+} from '../utils/numberToWords';
 import {
   SalesBillingGrid,
   computeRowMetrics,
@@ -75,6 +84,7 @@ export const GstBillPage: FC = () => {
   const [billSearch, setBillSearch] = useState('');
   const [customers, setCustomers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
+  const [sellerInfo, setSellerInfo] = useState<PrintSellerInfo | undefined>(undefined);
   const [transportOptions, setTransportOptions] = useState<string[]>([]);
   const [agentOptions, setAgentOptions] = useState<string[]>([]);
   const [taxSlabs, setTaxSlabs] = useState<any[]>([]);
@@ -120,13 +130,21 @@ export const GstBillPage: FC = () => {
     Promise.all([
       CustomersApi.getAll().catch(() => []),
       ProductsApi.getAll().catch(() => []),
+      CompaniesApi.getAll().catch(() => []),
+      SetupApi.get().catch(() => null),
       TransportsApi.getAll().catch(() => []),
       AgentsApi.getAll().catch(() => []),
       TaxMasterApi.getAll().catch(() => []),
       ParticularsApi.getNextBillNo().catch(() => null),
-    ]).then(([custRes, prodRes, transRes, agentRes, taxRes, nextNo]) => {
+    ]).then(([custRes, prodRes, compRes, setupRes, transRes, agentRes, taxRes, nextNo]) => {
       setCustomers(Array.isArray(custRes) ? custRes : []);
       setProducts(Array.isArray(prodRes) ? prodRes : []);
+      if (Array.isArray(compRes) || setupRes) {
+        const baseSeller = Array.isArray(compRes)
+          ? buildSellerInfoFromCompany(findActiveCompanyRecord(compRes))
+          : undefined;
+        setSellerInfo(enrichSellerInfoWithSetup(baseSeller, setupRes));
+      }
       if (Array.isArray(transRes)) {
         setTransportOptions(transRes.map((t: any) => t.transport).filter(Boolean));
       }
@@ -268,7 +286,7 @@ export const GstBillPage: FC = () => {
   };
 
   const buildBillPrintData = (): BillPrintData => {
-    const activeCompany = localStorage.getItem('thalai_active_company') || '';
+    const activeCompany = sellerInfo?.name || localStorage.getItem('thalai_active_company') || '';
     const totalTax = Number((cgstAmount + sgstAmount + igstAmount).toFixed(2));
     const totalCases = effectiveRows.reduce((sum, r) => sum + (parseFloat(r.nos) || 0), 0);
     const copyCount = Math.max(1, parseInt(copies, 10) || 1);
@@ -278,8 +296,16 @@ export const GstBillPage: FC = () => {
       date,
       customerName: selectedCustomer?.name || 'Customer',
       companyName: activeCompany,
+      sellerInfo,
+      preparedBy: getAuthenticatedUserName(),
+      customerAddress: selectedCustomer?.address || '',
+      customerPhone: selectedCustomer?.mobile || selectedCustomer?.phone || '',
+      customerGst: selectedCustomer?.gst || '',
+      customerState: selectedCustomer?.stateName || selectedCustomer?.state || '',
       phone: selectedCustomer?.mobile || selectedCustomer?.phone || '',
       transport,
+      agentName,
+      distance,
       lrNo,
       vehicleNo,
       ewayBill,
@@ -294,11 +320,22 @@ export const GstBillPage: FC = () => {
         rate: r.rate,
         pktUnit: r.unitqty || '1',
         uom: r.uom || 'BOX',
+        hsnCode,
         amount: r.amount,
       })),
       amount: productTotal,
       discount: discountVal > 0 ? `₹${discountVal}` : '0',
-      packing: packingAmount + mahamaiAmount > 0 ? `₹${packingAmount + mahamaiAmount}` : '0',
+      packingPct: parseFloat(packingPct) || 0,
+      packingAmount,
+      mahamaiPct: parseFloat(mahamaiPct) || 0,
+      mahamaiAmount,
+      taxableAmount,
+      cgstRate: parseFloat(cgstRate) || 0,
+      cgstAmount,
+      sgstRate: parseFloat(sgstRate) || 0,
+      sgstAmount,
+      igstRate: parseFloat(igstRate) || 0,
+      igstAmount,
       tax: totalTax,
       total: netAmount,
     };
@@ -352,6 +389,7 @@ export const GstBillPage: FC = () => {
         vehicleNo,
         ewayBill,
         copies: copyCount,
+        preparedBy: getAuthenticatedUserName(),
         items: effectiveRows,
       };
 

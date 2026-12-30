@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -15,6 +15,13 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { PerformaPrintTemplate, type PerformaPrintData } from './PerformaPrintTemplate';
 import { getCopyLabel, printPerformaDirectly } from '../utils/printUtils';
 import { sharePerformaOnWhatsApp } from '../utils/whatsappUtils';
+import { CompaniesApi, SetupApi } from '../services/api';
+import {
+  buildSellerInfoFromCompany,
+  enrichSellerInfoWithSetup,
+  findActiveCompanyRecord,
+  getAuthenticatedUserName,
+} from '../utils/numberToWords';
 
 interface PerformaPrintModalProps {
   open: boolean;
@@ -24,19 +31,52 @@ interface PerformaPrintModalProps {
 
 export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, onClose, performa }) => {
   const [sharing, setSharing] = useState(false);
+  const [companies, setCompanies] = useState<any[]>([]);
+  const [setupData, setSetupData] = useState<any | null>(null);
 
-  if (!performa) return null;
+  useEffect(() => {
+    if (!open || !performa) return;
+    let active = true;
+    Promise.all([
+      CompaniesApi.getAll().catch(() => []),
+      SetupApi.get().catch(() => null),
+    ]).then(([compRes, setupRes]) => {
+      if (!active) return;
+      if (Array.isArray(compRes)) setCompanies(compRes);
+      if (setupRes) setSetupData(setupRes);
+    });
+    return () => {
+      active = false;
+    };
+  }, [open, performa]);
 
-  const copyCount = Math.max(1, Math.min(20, parseInt(String(performa.copies ?? 1), 10) || 1));
+  const hydratedPerforma = useMemo<PerformaPrintData | null>(() => {
+    if (!performa) return null;
+    const baseSeller =
+      performa.sellerInfo ||
+      buildSellerInfoFromCompany(findActiveCompanyRecord(companies, performa.companyName));
+    const sellerInfo = enrichSellerInfoWithSetup(baseSeller, setupData);
+
+    return {
+      ...performa,
+      companyName: sellerInfo?.name || performa.companyName,
+      sellerInfo,
+      preparedBy: performa.preparedBy || performa.createdBy || getAuthenticatedUserName(),
+    };
+  }, [performa, companies, setupData]);
+
+  if (!hydratedPerforma) return null;
+
+  const copyCount = Math.max(1, Math.min(20, parseInt(String(hydratedPerforma.copies ?? 1), 10) || 1));
 
   const handleTriggerPrint = () => {
-    printPerformaDirectly(performa);
+    printPerformaDirectly(hydratedPerforma);
   };
 
   const handleShareWhatsApp = async () => {
     try {
       setSharing(true);
-      await sharePerformaOnWhatsApp(performa);
+      await sharePerformaOnWhatsApp(hydratedPerforma);
     } catch (err) {
       console.error('Failed to share performa on WhatsApp:', err);
     } finally {
@@ -105,10 +145,10 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
         >
           <Box>
             <Typography sx={{ fontSize: '16px', fontWeight: 800 }}>
-              Performa Preview - #{performa.performaNumber}
+              Performa Preview - #{hydratedPerforma.performaNumber}
             </Typography>
             <Typography sx={{ fontSize: '12px', color: '#94A3B8', fontWeight: 500 }}>
-              {performa.customerSnapshot?.name} | {performa.date}
+              {hydratedPerforma.customerSnapshot?.name} | {hydratedPerforma.date}
               {copyCount > 1 ? ` | ${copyCount} Copies` : ''}
             </Typography>
           </Box>
@@ -181,7 +221,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
             className="thalai-printable-performa"
             sx={{
               width: '100%',
-              maxWidth: '750px',
+              maxWidth: '794px',
               display: 'flex',
               flexDirection: 'column',
               gap: 3,
@@ -200,7 +240,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
                 }}
               >
                 <PerformaPrintTemplate
-                  performa={performa}
+                  performa={hydratedPerforma}
                   copyLabel={getCopyLabel(idx, copyCount)}
                 />
               </Box>

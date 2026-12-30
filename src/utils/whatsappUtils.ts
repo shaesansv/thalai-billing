@@ -199,7 +199,9 @@ export const shareBillOnWhatsApp = async (bill: BillPrintData, phone?: string) =
   const rawPack = parseFloat(String(bill.packing || '0').replace(/[^0-9.]/g, '')) || 0;
   const rawTax = parseFloat(String(bill.tax || '0').replace(/[^0-9.]/g, '')) || 0;
 
-  const text = `*BALA HARISH TRADE - INVOICE BILL* 🧾
+  const brandHeader = (bill.sellerInfo?.name || bill.companyName || 'INVOICE BILL').toUpperCase();
+  const brandFooter = bill.sellerInfo?.name || bill.companyName || '';
+  const text = `*${brandHeader}* 🧾
 ----------------------------------------
 *Bill No:* #${bill.billNo}
 *Customer:* ${bill.customerName}
@@ -216,8 +218,7 @@ ${itemsText || '-'}
 *Tax:* ₹${rawTax > 0 ? rawTax.toLocaleString('en-IN') : '0.00'}
 *NET TOTAL:* ₹${bill.total || '0.00'}
 ----------------------------------------
-_Thank you for your business!_
-*Bala Harish Trade*`;
+_Thank you for your business!_${brandFooter ? `\n*${brandFooter}*` : ''}`;
 
   const html = generateBillHtml(bill);
   await shareToWhatsApp({
@@ -358,7 +359,9 @@ export const sharePerformaOnWhatsApp = async (performa: any, phone?: string) => 
     })
     .join('\n');
 
-  const text = `*BALA HARISH TRADE - PERFORMA INVOICE / QUOTATION* 📝
+  const brandHeader = (performa.sellerInfo?.name || performa.companyName || 'PROFORMA INVOICE').toUpperCase();
+  const brandFooter = performa.sellerInfo?.name || performa.companyName || '';
+  const text = `*${brandHeader} - PROFORMA INVOICE* 📝
 ----------------------------------------
 *Performa No:* #${pfNum}
 *Customer:* ${custName}
@@ -371,8 +374,7 @@ ${itemsText || '-'}
 *Total Cases:* ${totalCases}
 *Subtotal:* ₹${subtotalVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
 ${discountAmt > 0 ? `*Discount:* ${performa.discount ? `${performa.discount}${String(performa.discount).includes('%') ? '' : '%'}` : ''} (-₹${discountAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })})\n` : ''}${packingAmt > 0 ? `*Packing:* ${performa.packing ? `${performa.packing}${String(performa.packing).includes('%') ? '' : '%'}` : ''} (+₹${packingAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })})\n` : ''}${taxAmt > 0 ? `*Tax:* ₹${taxAmt.toLocaleString('en-IN', { minimumFractionDigits: 2 })}\n` : ''}*TOTAL ALLOCATED VALUE:* ₹${Number(totalAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-----------------------------------------
-*Bala Harish Trade*`;
+----------------------------------------${brandFooter ? `\n*${brandFooter}*` : ''}`;
 
   const html = generatePerformaHtml(performa);
   await shareToWhatsApp({

@@ -44,6 +44,7 @@ import {
   ParticularsApi,
   AccountsApi,
   TransportsApi,
+  SetupApi,
 } from '../services/api';
 import { BillPrintModal } from './BillPrintModal';
 import type { BillPrintData } from './BillPrintTemplate';
@@ -55,6 +56,12 @@ import {
 } from '../utils/whatsappUtils';
 import { DateRangePrintModal } from './DateRangePrintModal';
 import { DatePickerField } from './DatePickerField';
+import {
+  buildSellerInfoFromCompany,
+  enrichSellerInfoWithSetup,
+  findActiveCompanyRecord,
+  getAuthenticatedUserName,
+} from '../utils/numberToWords';
 
 export type ParticularSubTab =
   | 'Select Customer'
@@ -95,6 +102,9 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
   const [companyOptions, setCompanyOptions] = useState<{ id: string; name: string }[]>([]);
   const [productOptions, setProductOptions] = useState<{ id: string; name: string }[]>([]);
   const [transportOptions, setTransportOptions] = useState<string[]>([]);
+  const [customerRecords, setCustomerRecords] = useState<any[]>([]);
+  const [companyRecords, setCompanyRecords] = useState<any[]>([]);
+  const [setupData, setSetupData] = useState<any | null>(null);
 
   // Persistent Selected Customer for Creation & Filter
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>('');
@@ -276,12 +286,17 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
   useEffect(() => {
     const loadOptions = async () => {
       try {
-        const [custRes, compRes, prodRes, transRes] = await Promise.all([
+        const [custRes, compRes, prodRes, transRes, setupRes] = await Promise.all([
           CustomersApi.getAll(),
           CompaniesApi.getAll(),
           ProductsApi.getAll(),
           TransportsApi.getAll().catch(() => []),
+          SetupApi.get().catch(() => null),
         ]);
+
+        if (setupRes) setSetupData(setupRes);
+        if (Array.isArray(custRes)) setCustomerRecords(custRes);
+        if (Array.isArray(compRes)) setCompanyRecords(compRes);
 
         if (Array.isArray(transRes)) {
           setTransportOptions(transRes.map((t: any) => t.transport).filter(Boolean));
@@ -509,6 +524,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
 
     try {
       setCreateLoading(true);
+      const currentUser = getAuthenticatedUserName();
       const created = await ParticularsApi.create({
         customerName: currentCustomerName || 'General',
         caseCount: caseCount || '0',
@@ -521,34 +537,26 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
         amount: subtotalAmount.toFixed(2),
         total: finalTotalAmount,
         date: date,
+        preparedBy: currentUser,
         products: productRows,
       });
 
       const assignedBillNo = created?.billNo || billNo.trim();
-      const createdBillData: BillPrintData = {
+      const createdBillData = buildParticularPrintData({
         billNo: assignedBillNo,
         customerName: currentCustomerName || 'General',
         companyName: company ? company.trim() : '',
-        preparedBy: 'S.Nagaraj',
-        phone: '+91 98765 43210',
-        email: 'info@balaharishtrade.com',
-        website: 'www.balaharishtrade.com',
+        preparedBy: created?.preparedBy || currentUser,
         transport: transport && transport.trim() !== '' && transport !== '-' ? transport.trim() : '-',
         caseCount: caseCount || '0',
-        date: date,
-        products: productRows.map((p) => ({
-          particular: p.particular,
-          quantity: p.quantity,
-          rate: p.rate,
-          pktUnit: p.pktUnit,
-          amount: p.amount,
-        })),
+        date,
+        products: productRows,
         amount: subtotalAmount.toFixed(2),
         discount: discount || '0',
         packing: packing || '0',
         tax: tax || '0',
         total: finalTotalAmount,
-      };
+      });
 
       const successMsg = `Particular bill #${assignedBillNo}${company && company.trim() ? ` for ${company.trim()}` : ''} created successfully!`;
       alert(successMsg);
@@ -662,24 +670,47 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
     }
   };
 
-  const handleOpenBillPrint = (billData: any, autoTrigger = false) => {
-    const formattedBill: BillPrintData = {
+  const buildParticularPrintData = (billData: any): BillPrintData => {
+    const compName = billData.companyName || company || '';
+    const custName = billData.customerName || currentCustomerName || 'General';
+    const sellerInfo = enrichSellerInfoWithSetup(
+      buildSellerInfoFromCompany(findActiveCompanyRecord(companyRecords, compName)),
+      setupData
+    );
+    const matchedCust = customerRecords.find(
+      (c) => String(c.name || '').trim().toLowerCase() === String(custName).trim().toLowerCase()
+    );
+
+    return {
       billNo: billData.billNo || '',
-      date: billData.date || '',
-      customerName: billData.customerName || currentCustomerName || '',
-      companyName: billData.companyName || company || '',
-      preparedBy: billData.preparedBy || 'S.Nagaraj',
-      phone: '+91 98765 43210',
-      email: 'info@balaharishtrade.com',
-      website: 'www.balaharishtrade.com',
-      transport: billData.transport && billData.transport.trim() !== '' && billData.transport !== '-' ? billData.transport.trim() : '-',
-      caseCount: billData.caseCount || billData.cases || (billData.products ? billData.products.reduce((acc: number, p: any) => acc + (parseFloat(p.quantity) || 0), 0) : 0),
+      date: billData.date || new Date().toISOString().split('T')[0],
+      customerName: custName,
+      companyName: sellerInfo?.name || compName,
+      sellerInfo,
+      customerAddress: matchedCust?.address || '',
+      customerPhone: matchedCust?.mobile || matchedCust?.phone || '',
+      customerGst: matchedCust?.gst || '',
+      customerState: matchedCust?.stateName || matchedCust?.state || '',
+      preparedBy: billData.preparedBy || getAuthenticatedUserName(),
+      phone: billData.phone || sellerInfo?.phone || matchedCust?.mobile || matchedCust?.phone || '',
+      email: sellerInfo?.email || '',
+      transport:
+        billData.transport && billData.transport.trim() !== '' && billData.transport !== '-'
+          ? billData.transport.trim()
+          : '-',
+      caseCount:
+        billData.caseCount ||
+        billData.cases ||
+        (billData.products
+          ? billData.products.reduce((acc: number, p: any) => acc + (parseFloat(p.quantity) || 0), 0)
+          : 0),
       products: (billData.products || []).map((p: any) => ({
-        particular: p.particular || p.particularName || p.name || '',
-        quantity: p.quantity || '',
-        rate: p.rate || '',
+        particular: p.particular || p.particularName || p.name || 'Product',
+        quantity: String(p.quantity || ''),
+        rate: String(p.rate || ''),
         pktUnit: p.pktUnit || p.pkt || '',
-        amount: p.amount || '',
+        uom: p.uom || '',
+        amount: String(p.amount || ''),
       })),
       amount: billData.amount || billData.total || '0.00',
       discount: billData.discount !== undefined && billData.discount !== null ? String(billData.discount) : '0',
@@ -690,6 +721,10 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
       pdfUrl: billData.pdfUrl || '',
       pdfName: billData.pdfName || '',
     };
+  };
+
+  const handleOpenBillPrint = (billData: any, autoTrigger = false) => {
+    const formattedBill = buildParticularPrintData(billData);
 
     setSelectedBillForPrint(formattedBill);
 
@@ -703,30 +738,7 @@ export const ParticularsPage: FC<ParticularsPageProps> = ({ initialCustomerName,
   // WhatsApp Share Handlers
   const handleShareBillWhatsApp = async (billData: any) => {
     try {
-      const formattedBill: BillPrintData = {
-        billNo: billData.billNo || '',
-        customerName: billData.customerName || 'General',
-        companyName: billData.companyName || '',
-        preparedBy: 'S.Nagaraj',
-        phone: billData.phone || '+91 98765 43210',
-        email: 'info@balaharishtrade.com',
-        website: 'www.balaharishtrade.com',
-        transport: billData.transport && billData.transport !== '-' ? billData.transport : '-',
-        caseCount: billData.caseCount || '0',
-        date: billData.date || new Date().toISOString().split('T')[0],
-        products: (billData.products || []).map((p: any) => ({
-          particular: p.particular || p.particularName || p.name || 'Product',
-          quantity: String(p.quantity || '0'),
-          rate: String(p.rate || '0'),
-          pktUnit: p.pktUnit || p.pkt || '-',
-          amount: String(p.amount || '0'),
-        })),
-        amount: billData.amount || '0.00',
-        discount: billData.discount !== undefined && billData.discount !== null ? String(billData.discount) : '0',
-        packing: billData.packing !== undefined && billData.packing !== null ? String(billData.packing) : '0',
-        tax: billData.tax !== undefined && billData.tax !== null ? String(billData.tax) : '0',
-        total: billData.total || billData.amount || '0.00',
-      };
+      const formattedBill = buildParticularPrintData(billData);
       await shareBillOnWhatsApp(formattedBill);
     } catch (err) {
       console.error('Failed to share bill on WhatsApp:', err);
