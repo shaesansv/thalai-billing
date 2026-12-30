@@ -113,8 +113,8 @@ const parseProductsCsv = (csvText: string): BulkProductRow[] => {
   const idxName = findIdx(['name', 'productname', 'itemname', 'product']);
   const idxGroup = findIdx(['group', 'category']);
   const idxCase = findIdx(['casecontents', 'case', 'contents', 'casecontent']);
-  const idxPRate = findIdx(['particularrate', 'prate', 'rate']);
-  const idxBRate = findIdx(['billrate', 'brate']);
+  const idxPRate = findIdx(['proformarate', 'performarate', 'particularrate', 'prate', 'rate']);
+  const idxBRate = findIdx(['gstrate', 'billrate', 'brate']);
   const idxPer = findIdx(['per', 'pktunit', 'qtyper']);
   const idxUm = findIdx(['rateum', 'um', 'unit', 'uom']);
 
@@ -302,7 +302,7 @@ export const ProductsPage: FC = () => {
 
   const handleDownloadTemplate = () => {
     const csvContent = [
-      'Product ID,Name,Group,Case Contents,Particular Rate,Bill Rate,Per,Rate UM',
+      'Product ID,Name,Group,Case Contents,Proforma Rate,GST Rate,Per,Rate UM',
       '76,"100 RIDER (FATHERS)",NA,15,2100,2100,15,BOX',
       '1,"4"" Lakshmi",FANCY,100,2200,2000,20,BOX',
     ].join('\n');
@@ -451,7 +451,7 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Particular Rate</Typography>
+              <Typography sx={FIELD_LABEL_SX}>Proforma Rate</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -464,7 +464,7 @@ export const ProductsPage: FC = () => {
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={FIELD_LABEL_SX}>Bill Rate</Typography>
+              <Typography sx={FIELD_LABEL_SX}>GST Rate</Typography>
               <TextField
                 fullWidth
                 size="small"
@@ -753,10 +753,10 @@ export const ProductsPage: FC = () => {
                   Case Contents
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Particular Rate
+                  Proforma Rate
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                  Bill Rate
+                  GST Rate
                 </TableCell>
                 <TableCell sx={{ py: 1.5, px: 2.5, fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
                   Per / UM
@@ -909,7 +909,7 @@ export const ProductsPage: FC = () => {
                 Upload a CSV file with product details
               </Typography>
               <Typography sx={{ fontSize: '12px', color: '#475569' }}>
-                Columns: Product ID, Name, Case Contents, Particular Rate, Bill Rate, Per, Rate UM
+                Columns: Product ID, Name, Case Contents, Proforma Rate, GST Rate, Per, Rate UM
               </Typography>
             </Box>
 
@@ -969,8 +969,8 @@ export const ProductsPage: FC = () => {
                     <TableCell>Product ID</TableCell>
                     <TableCell>Name</TableCell>
                     <TableCell>Case Contents</TableCell>
-                    <TableCell align="right">Particular Rate</TableCell>
-                    <TableCell align="right">Bill Rate</TableCell>
+                    <TableCell align="right">Proforma Rate</TableCell>
+                    <TableCell align="right">GST Rate</TableCell>
                     <TableCell>Per</TableCell>
                     <TableCell>Rate UM</TableCell>
                   </TableRow>
