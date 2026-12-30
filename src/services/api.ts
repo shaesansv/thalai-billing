@@ -109,6 +109,11 @@ export const ProductsApi = {
       method: 'POST',
       body: JSON.stringify({ products }),
     }),
+  bulkDelete: (payload: { ids?: string[]; deleteAll?: boolean }) =>
+    request<{ deletedCount: number }>('/products/bulk-delete', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   update: (id: string, data: any) => request<any>(`/products/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   delete: (id: string) => request<any>(`/products/${id}`, { method: 'DELETE' }),
 };

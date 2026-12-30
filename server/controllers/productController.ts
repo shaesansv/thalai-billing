@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import mongoose from 'mongoose';
 import { Product } from '../models/Product';
 
 export const getProducts = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -119,6 +120,41 @@ export const deleteProduct = async (req: Request, res: Response, next: NextFunct
       return;
     }
     res.status(200).json({ success: true, data: {} });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const bulkDeleteProducts = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const deleteAll = req.body?.deleteAll === true;
+    if (deleteAll) {
+      const result = await Product.deleteMany({});
+      res.status(200).json({
+        success: true,
+        data: { deletedCount: result.deletedCount || 0 },
+      });
+      return;
+    }
+
+    const rawIds = Array.isArray(req.body?.ids) ? req.body.ids : [];
+    const validIds = rawIds
+      .map((id: unknown) => String(id || '').trim())
+      .filter((id: string) => mongoose.Types.ObjectId.isValid(id));
+
+    if (validIds.length === 0) {
+      res.status(400).json({
+        success: false,
+        error: 'Please provide valid product IDs to delete or set deleteAll: true',
+      });
+      return;
+    }
+
+    const result = await Product.deleteMany({ _id: { $in: validIds } });
+    res.status(200).json({
+      success: true,
+      data: { deletedCount: result.deletedCount || 0 },
+    });
   } catch (error) {
     next(error);
   }
