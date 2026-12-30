@@ -19,10 +19,10 @@ import {
   FormControlLabel,
   Divider,
   Autocomplete,
+  LinearProgress,
+  Alert,
 } from '@mui/material';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
-import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
-import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
@@ -43,7 +43,6 @@ import { PerformaPage } from './PerformaPage';
 import { AllPerformaPage } from './AllPerformaPage';
 import { GstBillPage } from './GstBillPage';
 import {
-  API_BASE_URL,
   CompaniesApi,
   CustomersApi,
   PerformasApi,
@@ -925,84 +924,291 @@ export const GstReportsPage: FC = () => {
   );
 };
 
-/* ==================== MAINTENANCE SECTION ==================== */
+/* ==================== MAINTENANCE SECTION (YEAR TRANSFER) ==================== */
 export const MaintenancePage: FC = () => {
-  const [healthStatus, setHealthStatus] = useState<'idle' | 'checking' | 'ok' | 'error'>('idle');
-  const [healthMessage, setHealthMessage] = useState('');
+  const [companies, setCompanies] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [transferring, setTransferring] = useState(false);
 
-  const handleCheckHealth = async () => {
-    setHealthStatus('checking');
+  const [newShortName, setNewShortName] = useState('');
+  const [selectedCompanyId, setSelectedCompanyId] = useState<string>(() => {
+    return localStorage.getItem('thalai_active_company_id') || '';
+  });
+  const [targetYear, setTargetYear] = useState('');
+  const [statusMsg, setStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const loadCompanies = () => {
+    setLoading(true);
+    CompaniesApi.getAll()
+      .then((res) => {
+        const list = Array.isArray(res) ? res : [];
+        setCompanies(list);
+        if (!selectedCompanyId && list.length > 0) {
+          setSelectedCompanyId(list[0]._id || list[0].id || '');
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadCompanies();
+  }, []);
+
+  const handleUpdate = async () => {
+    setStatusMsg(null);
+    if (!newShortName.trim() || !selectedCompanyId || !targetYear.trim()) {
+      setStatusMsg({
+        type: 'error',
+        text: 'Please enter New Short Name, select Company Details, and enter Year (e.g. 2026-2027).',
+      });
+      return;
+    }
+
     try {
-      const res = await fetch(`${API_BASE_URL}/health`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      setHealthStatus('ok');
-      setHealthMessage(data.message || 'Server is healthy');
-    } catch (err) {
-      setHealthStatus('error');
-      setHealthMessage(err instanceof Error ? err.message : 'Unable to reach API server');
+      setTransferring(true);
+      await CompaniesApi.yearTransfer({
+        companyId: selectedCompanyId,
+        newShortName: newShortName.trim().toUpperCase(),
+        accountYear: targetYear.trim(),
+      });
+      setStatusMsg({
+        type: 'success',
+        text: `Company transferred successfully to ${newShortName.trim().toUpperCase()} (${targetYear.trim()})!`,
+      });
+      setNewShortName('');
+      setTargetYear('');
+      loadCompanies();
+    } catch (err: any) {
+      setStatusMsg({
+        type: 'error',
+        text: err?.message || 'Year transfer failed.',
+      });
+    } finally {
+      setTransferring(false);
     }
   };
 
+  const handleClear = () => {
+    setNewShortName('');
+    setTargetYear('');
+    setStatusMsg(null);
+  };
+
   return (
-    <Box sx={{ p: { xs: 2.5, md: 4.5 }, maxWidth: 1000, mx: 'auto' }}>
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h2">Maintenance</Typography>
-        <Typography variant="body2" sx={{ mt: 0.5 }}>
-          System diagnostics, API connectivity check, and local configuration utilities.
-        </Typography>
+    <Box sx={{ width: '100%' }}>
+      {/* Maintenance Sub-Tab Strip */}
+      <Box
+        sx={{
+          backgroundColor: '#FFFFFF',
+          borderBottom: '1px solid #E2E8F0',
+          px: { xs: 1.5, sm: 2, md: 2.5 },
+          py: 1.25,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+        }}
+      >
+        <Button
+          size="small"
+          sx={{
+            px: 1.75,
+            py: 0.85,
+            borderRadius: '8px',
+            fontSize: '13.5px',
+            fontWeight: 700,
+            color: '#15803D',
+            backgroundColor: '#F0FDF4',
+            border: '1px solid #BBF7D0',
+          }}
+        >
+          Year Transfer
+        </Button>
       </Box>
 
-      <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
-              <BuildOutlinedIcon sx={{ color: '#15803D' }} />
-              <Typography variant="h3">Backend API Health</Typography>
-            </Box>
-            <Typography variant="body2" sx={{ mb: 2 }}>
-              Endpoint: <code>{API_BASE_URL}/health</code>
-            </Typography>
-            <Button variant="contained" onClick={handleCheckHealth} disabled={healthStatus === 'checking'}>
-              {healthStatus === 'checking' ? 'Checking...' : 'Check Server Status'}
-            </Button>
-            {healthStatus === 'ok' && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 2, color: '#065F46' }}>
-                <CheckCircleOutlineRoundedIcon fontSize="small" />
-                <Typography sx={{ fontSize: '13.5px', fontWeight: 600 }}>{healthMessage}</Typography>
-              </Box>
-            )}
-            {healthStatus === 'error' && (
-              <Typography sx={{ mt: 2, color: '#DC2626', fontSize: '13.5px', fontWeight: 600 }}>
-                {healthMessage}
-              </Typography>
-            )}
-          </Paper>
-        </Grid>
+      <Box sx={{ p: { xs: 2, md: 3.5 }, maxWidth: 1000, mx: 'auto' }}>
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 2.5, md: 3.5 },
+            mb: 3,
+            borderRadius: '12px',
+            border: '1px solid #E2E8F0',
+            backgroundColor: '#FFFFFF',
+          }}
+        >
+          <Typography variant="h2" sx={{ fontSize: '20px', fontWeight: 800, color: '#0F172A', mb: 0.5 }}>
+            Company Year Transfer
+          </Typography>
+          <Typography sx={{ fontSize: '13px', color: '#64748B', mb: 3 }}>
+            Carry forward company details into a new accounting year with a new short name
+          </Typography>
 
-        <Grid size={{ xs: 12, md: 6 }}>
-          <Paper sx={{ p: 3, borderRadius: '12px', border: '1px solid #E2E8F0', boxShadow: 'none' }}>
-            <Typography variant="h3" sx={{ mb: 1 }}>
-              Year-End &amp; Data Utilities
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 2 }}>
-              Manage cached navigation state and master records stored locally in this browser.
-            </Typography>
-            <Button
-              variant="outlined"
-              color="warning"
-              onClick={() => {
-                localStorage.removeItem('thalai_active_tab');
-                localStorage.removeItem('thalai_master_sub');
-                localStorage.removeItem('thalai_accounts_sub');
-                localStorage.removeItem('thalai_gst_sales_sub');
-              }}
-            >
-              Reset UI Preferences
-            </Button>
-          </Paper>
-        </Grid>
-      </Grid>
+          {statusMsg && (
+            <Alert severity={statusMsg.type} sx={{ mb: 2.5, borderRadius: '8px' }}>
+              {statusMsg.text}
+            </Alert>
+          )}
+
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.2, maxWidth: 560 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '180px 1fr' }, alignItems: 'center', gap: 1.5 }}>
+              <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#1E293B' }}>
+                New Short Name
+              </Typography>
+              <TextField
+                size="small"
+                fullWidth
+                value={newShortName}
+                onChange={(e) => setNewShortName(e.target.value.toUpperCase())}
+                placeholder="e.g. BH2627"
+              />
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '180px 1fr' }, alignItems: 'center', gap: 1.5 }}>
+              <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#1E293B' }}>
+                Company Details
+              </Typography>
+              <TextField
+                select
+                size="small"
+                fullWidth
+                value={selectedCompanyId}
+                onChange={(e) => setSelectedCompanyId(e.target.value)}
+              >
+                <MenuItem value="">Select Company</MenuItem>
+                {companies.map((c) => {
+                  const id = c._id || c.id || '';
+                  return (
+                    <MenuItem key={id} value={id}>
+                      {c.name}{c.shortName ? ` (${c.shortName})` : ''}
+                    </MenuItem>
+                  );
+                })}
+              </TextField>
+            </Box>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '180px 1fr' }, alignItems: 'center', gap: 1.5 }}>
+              <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#1E293B' }}>
+                Year (2020-2021)
+              </Typography>
+              <TextField
+                size="small"
+                fullWidth
+                value={targetYear}
+                onChange={(e) => setTargetYear(e.target.value)}
+                placeholder="e.g. 2026-2027"
+              />
+            </Box>
+
+            <Box sx={{ display: 'flex', gap: 1.5, pt: 1, pl: { sm: '192px' } }}>
+              <Button
+                variant="contained"
+                disableElevation
+                onClick={handleUpdate}
+                disabled={transferring}
+                sx={{
+                  backgroundColor: '#15803D',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  px: 3,
+                  borderRadius: '8px',
+                  '&:hover': { backgroundColor: '#166534' },
+                }}
+              >
+                {transferring ? 'Updating...' : 'Update'}
+              </Button>
+              <Button
+                variant="outlined"
+                onClick={handleClear}
+                sx={{
+                  borderColor: '#CBD5E1',
+                  color: '#475569',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  px: 2.5,
+                  borderRadius: '8px',
+                }}
+              >
+                Clear
+              </Button>
+            </Box>
+          </Box>
+
+          {transferring && (
+            <Box sx={{ mt: 2.5 }}>
+              <LinearProgress sx={{ borderRadius: '4px', '& .MuiLinearProgress-bar': { backgroundColor: '#15803D' } }} />
+            </Box>
+          )}
+        </Paper>
+
+        {/* Short Name & Company Name List */}
+        <Paper
+          elevation={0}
+          sx={{
+            borderRadius: '12px',
+            border: '1px solid #E2E8F0',
+            backgroundColor: '#FFFFFF',
+            overflow: 'hidden',
+          }}
+        >
+          <TableContainer sx={{ maxHeight: 380 }}>
+            <Table stickyHeader size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell sx={{ fontWeight: 800, backgroundColor: '#F8FAFC', color: '#475569', fontSize: '12px' }}>
+                    SHORT NAME
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 800, backgroundColor: '#F8FAFC', color: '#475569', fontSize: '12px' }}>
+                    COMPANY NAME
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 800, backgroundColor: '#F8FAFC', color: '#475569', fontSize: '12px' }}>
+                    YEAR
+                  </TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {loading ? (
+                  <TableRow>
+                    <TableCell colSpan={3} align="center" sx={{ py: 4, color: '#64748B' }}>
+                      Loading companies...
+                    </TableCell>
+                  </TableRow>
+                ) : companies.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={3} align="center" sx={{ py: 4, color: '#64748B' }}>
+                      No companies found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  companies.map((c) => {
+                    const id = c._id || c.id || '';
+                    const isSelected = selectedCompanyId === id;
+                    return (
+                      <TableRow
+                        key={id}
+                        hover
+                        selected={isSelected}
+                        onClick={() => setSelectedCompanyId(id)}
+                        sx={{ cursor: 'pointer' }}
+                      >
+                        <TableCell sx={{ fontWeight: 700, color: '#15803D', fontSize: '13px' }}>
+                          {c.shortName || '-'}
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 600, color: '#0F172A', fontSize: '13px' }}>
+                          {c.name}
+                        </TableCell>
+                        <TableCell sx={{ color: '#64748B', fontSize: '13px' }}>
+                          {c.accountYear || '-'}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </Paper>
+      </Box>
     </Box>
   );
 };
