@@ -1590,9 +1590,16 @@ export const AllCustomersPage: FC<AllCustomersPageProps> = ({
               <TextField
                 fullWidth
                 size="small"
+                placeholder="10-digit mobile number"
                 value={editFormData.mobile}
-                onChange={(e) => setEditFormData({ ...editFormData, mobile: e.target.value })}
+                onChange={(e) =>
+                  setEditFormData({
+                    ...editFormData,
+                    mobile: e.target.value.replace(/\D/g, '').slice(0, 10),
+                  })
+                }
                 slotProps={{
+                  htmlInput: { maxLength: 10, inputMode: 'numeric' },
                   input: { sx: { fontSize: '13.5px', fontWeight: 500, borderRadius: '6px' } },
                 }}
               />

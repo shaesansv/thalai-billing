@@ -164,6 +164,12 @@ export const CustomersPage: FC<CustomersPageProps> = ({ onAddNew, onSelectCustom
       return;
     }
 
+    const cleanedMobile = editFormData.mobile.trim();
+    if (cleanedMobile && cleanedMobile.toUpperCase() !== 'N/A' && cleanedMobile.length !== 10) {
+      alert('Mobile number must be exactly 10 digits');
+      return;
+    }
+
     try {
       setEditLoading(true);
       await CustomersApi.update(id, {
@@ -1014,9 +1020,16 @@ export const CustomersPage: FC<CustomersPageProps> = ({ onAddNew, onSelectCustom
               <TextField
                 fullWidth
                 size="small"
+                placeholder="10-digit mobile number"
                 value={editFormData.mobile}
-                onChange={(e) => setEditFormData({ ...editFormData, mobile: e.target.value })}
+                onChange={(e) =>
+                  setEditFormData({
+                    ...editFormData,
+                    mobile: e.target.value.replace(/\D/g, '').slice(0, 10),
+                  })
+                }
                 slotProps={{
+                  htmlInput: { maxLength: 10, inputMode: 'numeric' },
                   input: { sx: { fontSize: '13.5px', fontWeight: 500, borderRadius: '6px' } },
                 }}
               />

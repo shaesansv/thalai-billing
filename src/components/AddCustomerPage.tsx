@@ -110,6 +110,13 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
     e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const val = e.target.value;
+    if (field === 'mobileNumber') {
+      setFormData((prev) => ({
+        ...prev,
+        mobileNumber: val.replace(/\D/g, '').slice(0, 10),
+      }));
+      return;
+    }
     if (field === 'gstin') {
       const upper = val.toUpperCase();
       const matchedState = GST_STATE_MAP[upper.trim().slice(0, 2)];
@@ -136,6 +143,12 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
 
     if (!formData.fullName.trim() || !combinedAddress) {
       alert('Please fill in required fields (Full Name and Address)');
+      return;
+    }
+
+    const cleanedMobile = formData.mobileNumber.trim();
+    if (cleanedMobile && cleanedMobile.length !== 10) {
+      alert('Mobile number must be exactly 10 digits');
       return;
     }
 
@@ -316,9 +329,10 @@ export const AddCustomerPage: FC<AddCustomerPageProps> = ({
               >
                 <InputBase
                   fullWidth
-                  placeholder="e.g. +91 98765 43210"
+                  placeholder="10-digit mobile number"
                   value={formData.mobileNumber}
                   onChange={handleChange('mobileNumber')}
+                  inputProps={{ maxLength: 10, inputMode: 'numeric' }}
                   sx={{
                     fontSize: '13.5px',
                     fontWeight: 500,
