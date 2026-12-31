@@ -269,23 +269,58 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
   if (openEditModal) {
     return (
       <Box sx={COMPACT_FORM_CONTAINER_SX}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5 }}>
-          <Typography
-            onClick={() => setOpenEditModal(false)}
-            sx={{
-              fontSize: '13.5px',
-              fontWeight: 600,
-              color: '#64748B',
-              cursor: 'pointer',
-              '&:hover': { color: '#15803D' },
-            }}
-          >
-            Company Details
-          </Typography>
-          <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
-          <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
-            Edit Company Details
-          </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5, mb: 2.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Typography
+              onClick={() => setOpenEditModal(false)}
+              sx={{
+                fontSize: '13.5px',
+                fontWeight: 600,
+                color: '#64748B',
+                cursor: 'pointer',
+                '&:hover': { color: '#15803D' },
+              }}
+            >
+              Company Details
+            </Typography>
+            <Typography sx={{ fontSize: '13.5px', color: '#94A3B8' }}>›</Typography>
+            <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#15803D' }}>
+              Edit Company Details
+            </Typography>
+          </Box>
+
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <Button
+              variant="outlined"
+              size="small"
+              onClick={() => setOpenEditModal(false)}
+              sx={{ borderColor: '#CBD5E1', color: '#475569', textTransform: 'none', fontWeight: 600, borderRadius: '8px' }}
+            >
+              All Companies
+            </Button>
+            {onAddCompany && (
+              <Button
+                variant="contained"
+                size="small"
+                disableElevation
+                startIcon={<AddRoundedIcon />}
+                onClick={() => {
+                  setOpenEditModal(false);
+                  onAddCompany();
+                }}
+                sx={{
+                  backgroundColor: '#15803D',
+                  color: '#FFFFFF',
+                  fontWeight: 700,
+                  textTransform: 'none',
+                  borderRadius: '8px',
+                  '&:hover': { backgroundColor: '#166534' },
+                }}
+              >
+                Add New Company
+              </Button>
+            )}
+          </Box>
         </Box>
 
         <Paper elevation={0} sx={{ ...COMPACT_FORM_PAPER_SX, '& .MuiTextField-root': COMPACT_FIELD_SX, '& .MuiTypography-root': {} }}>

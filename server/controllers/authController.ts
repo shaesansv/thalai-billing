@@ -93,3 +93,50 @@ export const getMe = async (_req: Request, res: Response, next: NextFunction): P
     next(error);
   }
 };
+
+export const updateCredentials = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { currentUsername, newUsername, newPassword } = req.body;
+
+    if (!newUsername && !newPassword) {
+      res.status(400).json({
+        success: false,
+        error: 'Please enter a new username or new password',
+      });
+      return;
+    }
+
+    const cleanCurrentUser = currentUsername ? String(currentUsername).trim().toLowerCase() : '';
+    let admin = cleanCurrentUser
+      ? await Admin.findOne({ username: cleanCurrentUser })
+      : await Admin.findOne();
+    if (!admin) {
+      admin = await Admin.findOne();
+    }
+
+    if (!admin) {
+      res.status(404).json({ success: false, error: 'Admin account not found' });
+      return;
+    }
+
+    if (newUsername && String(newUsername).trim()) {
+      admin.username = String(newUsername).trim().toLowerCase();
+    }
+    if (newPassword && String(newPassword).trim()) {
+      admin.password = hashPassword(String(newPassword).trim());
+    }
+
+    await admin.save();
+
+    res.status(200).json({
+      success: true,
+      message: 'Admin credentials updated successfully',
+      data: {
+        username: admin.username,
+        role: admin.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};

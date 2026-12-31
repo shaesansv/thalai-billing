@@ -596,10 +596,12 @@ export const PerformaPage: FC<PerformaPageProps> = ({
 
     try {
       setSubmitLoading(true);
+      const activeSelectedCompany = (localStorage.getItem('thalai_active_company') || '').trim();
       const combinedCompanyName =
-        uniqueAddedCompanies.length > 0
+        activeSelectedCompany ||
+        (uniqueAddedCompanies.length > 0
           ? uniqueAddedCompanies.join(', ')
-          : localStorage.getItem('thalai_active_company') || selectedCustomer.companyName || '';
+          : selectedCustomer.companyName || '');
 
       const requestedCopies = Math.max(1, parseInt(copies, 10) || 1);
       const payload = {
@@ -724,9 +726,13 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     const addlCred = 0;
     const bills = fullPerforma.customerBills || [];
 
+    const activeSelectedCompany = (localStorage.getItem('thalai_active_company') || '').trim();
+    const preferredCompanyName =
+      activeSelectedCompany || fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName;
+
     const sellerInfo = enrichSellerInfoWithSetup(
       buildSellerInfoFromCompany(
-        findActiveCompanyRecord(companies, fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName)
+        findActiveCompanyRecord(companies, preferredCompanyName)
       ),
       setupData
     );
@@ -734,7 +740,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     const printData: PerformaPrintData = {
       ...fullPerforma,
       performaNumber: fullPerforma.performaNumber,
-      companyName: sellerInfo?.name || fullPerforma.companyName || fullPerforma.customerSnapshot?.companyName,
+      companyName: sellerInfo?.name || preferredCompanyName,
       sellerInfo,
       preparedBy: fullPerforma.preparedBy || fullPerforma.createdBy || getAuthenticatedUserName(),
       date: fullPerforma.date,
@@ -1854,12 +1860,12 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                         });
                         return;
                       }
+                      const activeSelectedCompany = (localStorage.getItem('thalai_active_company') || '').trim();
                       const combinedCompanyName =
-                        uniqueAddedCompanies.length > 0
+                        activeSelectedCompany ||
+                        (uniqueAddedCompanies.length > 0
                           ? uniqueAddedCompanies.join(', ')
-                          : localStorage.getItem('thalai_active_company') ||
-                            selectedCustomer.companyName ||
-                            '';
+                          : selectedCustomer.companyName || '');
                       handleOpenPrintModal({
                         performaNumber,
                         companyName: combinedCompanyName,

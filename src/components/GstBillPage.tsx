@@ -286,7 +286,7 @@ export const GstBillPage: FC = () => {
   };
 
   const buildBillPrintData = (): BillPrintData => {
-    const activeCompany = sellerInfo?.name || localStorage.getItem('thalai_active_company') || '';
+    const activeCompany = localStorage.getItem('thalai_active_company') || sellerInfo?.name || '';
     const totalTax = Number((cgstAmount + sgstAmount + igstAmount).toFixed(2));
     const totalCases = effectiveRows.reduce((sum, r) => sum + (parseFloat(r.nos) || 0), 0);
     const copyCount = Math.max(1, parseInt(copies, 10) || 1);

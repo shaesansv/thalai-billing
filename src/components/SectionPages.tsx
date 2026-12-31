@@ -42,6 +42,7 @@ import { AccountStatementPage } from './AccountStatementPage';
 import { PerformaPage } from './PerformaPage';
 import { GstBillPage } from './GstBillPage';
 import {
+  AuthApi,
   CompaniesApi,
   CustomersApi,
   PerformasApi,
@@ -1091,18 +1092,21 @@ export const MaintenancePage: FC = () => {
                   <TableCell sx={{ fontWeight: 800, backgroundColor: '#F8FAFC', color: '#475569', fontSize: '12px' }}>
                     YEAR
                   </TableCell>
+                  <TableCell align="right" sx={{ fontWeight: 800, backgroundColor: '#F8FAFC', color: '#475569', fontSize: '12px' }}>
+                    ACTION
+                  </TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
                   <TableRow>
-                    <TableCell colSpan={3} align="center" sx={{ py: 4, color: '#64748B' }}>
+                    <TableCell colSpan={4} align="center" sx={{ py: 4, color: '#64748B' }}>
                       Loading companies...
                     </TableCell>
                   </TableRow>
                 ) : companies.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={3} align="center" sx={{ py: 4, color: '#64748B' }}>
+                    <TableCell colSpan={4} align="center" sx={{ py: 4, color: '#64748B' }}>
                       No companies found.
                     </TableCell>
                   </TableRow>
@@ -1126,6 +1130,25 @@ export const MaintenancePage: FC = () => {
                         </TableCell>
                         <TableCell sx={{ color: '#64748B', fontSize: '13px' }}>
                           {c.accountYear || '-'}
+                        </TableCell>
+                        <TableCell align="right">
+                          <IconButton
+                            size="small"
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (!window.confirm(`Delete "${c.name}" (${c.shortName || c.accountYear || ''})?`)) return;
+                              try {
+                                await CompaniesApi.delete(id);
+                                if (selectedCompanyId === id) setSelectedCompanyId('');
+                                loadCompanies();
+                              } catch (err: any) {
+                                setStatusMsg({ type: 'error', text: err?.message || 'Failed to delete company' });
+                              }
+                            }}
+                            sx={{ color: '#DC2626' }}
+                          >
+                            <DeleteOutlineRoundedIcon fontSize="small" />
+                          </IconButton>
                         </TableCell>
                       </TableRow>
                     );
@@ -1727,6 +1750,36 @@ export const SettingsPage: FC = () => {
   });
   const [savedNotice, setSavedNotice] = useState(false);
 
+  // Admin Credentials State
+  const [credForm, setCredForm] = useState(() => {
+    let savedUser = 'admin';
+    try {
+      const raw = localStorage.getItem('thalai_auth_user');
+      if (raw) savedUser = JSON.parse(raw)?.username || 'admin';
+    } catch {
+      // ignore
+    }
+    return {
+      currentUsername: savedUser,
+      newUsername: savedUser,
+      newPassword: '',
+    };
+  });
+  const [credLoading, setCredLoading] = useState(false);
+  const [credAlert, setCredAlert] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Admin Companies List (for Delete)
+  const [adminCompanies, setAdminCompanies] = useState<any[]>([]);
+  const [companiesLoading, setCompaniesLoading] = useState(true);
+
+  const loadAdminCompanies = () => {
+    setCompaniesLoading(true);
+    CompaniesApi.getAll()
+      .then((res) => setAdminCompanies(Array.isArray(res) ? res : []))
+      .catch(() => {})
+      .finally(() => setCompaniesLoading(false));
+  };
+
   useEffect(() => {
     SetupApi.get()
       .then((res) => {
@@ -1736,7 +1789,51 @@ export const SettingsPage: FC = () => {
         }
       })
       .catch(() => {});
+    loadAdminCompanies();
   }, []);
+
+  const handleUpdateCredentials = async () => {
+    setCredAlert(null);
+    if (!credForm.newUsername.trim() && !credForm.newPassword.trim()) {
+      setCredAlert({ type: 'error', text: 'Enter a new username or new password to update.' });
+      return;
+    }
+    try {
+      setCredLoading(true);
+      const updated = await AuthApi.updateCredentials({
+        currentUsername: credForm.currentUsername.trim(),
+        newUsername: credForm.newUsername.trim() || undefined,
+        newPassword: credForm.newPassword.trim() || undefined,
+      });
+      const updatedUsername = updated?.username || credForm.newUsername.trim() || credForm.currentUsername;
+      localStorage.setItem('thalai_auth_user', JSON.stringify({ username: updatedUsername, role: 'admin' }));
+      setCredForm((prev) => ({
+        ...prev,
+        currentUsername: updatedUsername,
+        newUsername: updatedUsername,
+        newPassword: '',
+      }));
+      setCredAlert({ type: 'success', text: 'Admin username & password updated successfully!' });
+    } catch (err: any) {
+      setCredAlert({ type: 'error', text: err?.message || 'Failed to update admin credentials.' });
+    } finally {
+      setCredLoading(false);
+    }
+  };
+
+  const handleAdminDeleteCompany = async (id: string, name: string) => {
+    if (!window.confirm(`Are you sure you want to delete company "${name}"?`)) return;
+    try {
+      await CompaniesApi.delete(id);
+      if (localStorage.getItem('thalai_active_company_id') === id) {
+        localStorage.removeItem('thalai_active_company_id');
+        localStorage.removeItem('thalai_active_company');
+      }
+      loadAdminCompanies();
+    } catch (err: any) {
+      alert(err?.message || 'Failed to delete company');
+    }
+  };
 
   const handleSave = async () => {
     localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
@@ -1863,6 +1960,119 @@ export const SettingsPage: FC = () => {
             label="Show GSTIN on Bill Print"
           />
         </Box>
+      </Paper>
+
+      {/* Admin Username & Password Update */}
+      <Paper elevation={0} sx={{ ...COMPACT_FORM_PAPER_SX, mt: 3, '& .MuiTextField-root': COMPACT_FIELD_SX }}>
+        <Typography variant="h3" sx={{ mb: 0.5 }}>
+          Admin Account Credentials
+        </Typography>
+        <Typography variant="body2" sx={{ mb: 2.5 }}>
+          Update the administrator login username and password.
+        </Typography>
+
+        {credAlert && (
+          <Alert severity={credAlert.type} sx={{ mb: 2.5, borderRadius: '8px' }}>
+            {credAlert.text}
+          </Alert>
+        )}
+
+        <Grid container spacing={2.5}>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <Typography sx={FIELD_LABEL_SX}>New Username</Typography>
+            <TextField
+              fullWidth
+              size="small"
+              value={credForm.newUsername}
+              onChange={(e) => setCredForm({ ...credForm, newUsername: e.target.value })}
+              placeholder="New admin username"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6 }}>
+            <Typography sx={FIELD_LABEL_SX}>New Password</Typography>
+            <TextField
+              fullWidth
+              size="small"
+              type="password"
+              value={credForm.newPassword}
+              onChange={(e) => setCredForm({ ...credForm, newPassword: e.target.value })}
+              placeholder="Enter new password"
+            />
+          </Grid>
+        </Grid>
+
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
+          <Button
+            variant="contained"
+            disableElevation
+            onClick={handleUpdateCredentials}
+            disabled={credLoading}
+            sx={{ backgroundColor: '#15803D', fontWeight: 700, '&:hover': { backgroundColor: '#166534' } }}
+          >
+            {credLoading ? 'Updating...' : 'Update Credentials'}
+          </Button>
+        </Box>
+      </Paper>
+
+      {/* Admin Company Management (Delete Company) */}
+      <Paper elevation={0} sx={{ ...COMPACT_FORM_PAPER_SX, mt: 3 }}>
+        <Typography variant="h3" sx={{ mb: 0.5 }}>
+          Manage Companies (Admin)
+        </Typography>
+        <Typography variant="body2" sx={{ mb: 2.5 }}>
+          Delete any company record if no longer needed.
+        </Typography>
+
+        <TableContainer sx={{ border: '1px solid #E2E8F0', borderRadius: '10px' }}>
+          <Table size="small">
+            <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
+              <TableRow>
+                <TableCell sx={{ fontWeight: 700 }}>Company Name</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Short Name</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Year</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 700 }}>Action</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {companiesLoading ? (
+                <TableRow>
+                  <TableCell colSpan={4} align="center" sx={{ py: 4, color: '#64748B' }}>
+                    Loading companies...
+                  </TableCell>
+                </TableRow>
+              ) : adminCompanies.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} align="center" sx={{ py: 4, color: '#64748B' }}>
+                    No companies found.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                adminCompanies.map((c) => {
+                  const id = c._id || c.id || '';
+                  return (
+                    <TableRow key={id} hover>
+                      <TableCell sx={{ fontWeight: 700, color: '#0F172A' }}>{c.name}</TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: '#15803D' }}>{c.shortName || '-'}</TableCell>
+                      <TableCell sx={{ color: '#64748B' }}>{c.accountYear || '-'}</TableCell>
+                      <TableCell align="right">
+                        <Button
+                          size="small"
+                          color="error"
+                          variant="outlined"
+                          startIcon={<DeleteOutlineRoundedIcon fontSize="small" />}
+                          onClick={() => handleAdminDeleteCompany(id, c.name)}
+                          sx={{ textTransform: 'none', fontWeight: 600 }}
+                        >
+                          Delete
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
       </Paper>
     </Box>
   );

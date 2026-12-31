@@ -21,6 +21,7 @@ import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlin
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import AssessmentOutlinedIcon from '@mui/icons-material/AssessmentOutlined';
 import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined';
+import SettingsOutlinedIcon from '@mui/icons-material/SettingsOutlined';
 import SwapHorizRoundedIcon from '@mui/icons-material/SwapHorizRounded';
 
 export type NavTab =
@@ -28,7 +29,8 @@ export type NavTab =
   | 'Accounts'
   | 'GST Sales'
   | 'GST Reports'
-  | 'Maintenance';
+  | 'Maintenance'
+  | 'Settings';
 
 const TABS: { label: NavTab; icon: ReactNode }[] = [
   { label: 'Masters', icon: <FolderSpecialOutlinedIcon sx={{ fontSize: 19 }} /> },
@@ -36,6 +38,7 @@ const TABS: { label: NavTab; icon: ReactNode }[] = [
   { label: 'GST Sales', icon: <ReceiptLongOutlinedIcon sx={{ fontSize: 19 }} /> },
   { label: 'GST Reports', icon: <AssessmentOutlinedIcon sx={{ fontSize: 19 }} /> },
   { label: 'Maintenance', icon: <BuildOutlinedIcon sx={{ fontSize: 19 }} /> },
+  { label: 'Settings', icon: <SettingsOutlinedIcon sx={{ fontSize: 19 }} /> },
 ];
 
 interface TopNavbarProps {

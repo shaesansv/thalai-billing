@@ -210,6 +210,16 @@ export const AuthApi = {
       body: JSON.stringify(credentials),
     }),
   getMe: () => request<any>('/auth/me'),
+  updateCredentials: (data: {
+    currentUsername?: string;
+    currentPassword?: string;
+    newUsername?: string;
+    newPassword?: string;
+  }) =>
+    request<{ username: string; role: string }>('/auth/credentials', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
 };
 
 // Health Check API

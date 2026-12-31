@@ -15,6 +15,7 @@ import {
   GstSalesSectionPage,
   GstReportsPage,
   MaintenancePage,
+  SettingsPage,
   type AccountsSubTab,
   type GstSalesSubTab,
 } from './components/SectionPages';
@@ -40,6 +41,7 @@ function App() {
       'GST Sales',
       'GST Reports',
       'Maintenance',
+      'Settings',
     ];
     return validTabs.includes(saved) ? saved : 'Masters';
   });
@@ -219,6 +221,8 @@ function App() {
           {activeTab === 'GST Reports' && <GstReportsPage />}
 
           {activeTab === 'Maintenance' && <MaintenancePage />}
+
+          {activeTab === 'Settings' && <SettingsPage />}
         </Box>
       </Box>
     </ThemeProvider>
