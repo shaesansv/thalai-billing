@@ -13,7 +13,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { PerformaPrintTemplate, type PerformaPrintData } from './PerformaPrintTemplate';
-import { getCopyLabel, printPerformaDirectly } from '../utils/printUtils';
+import { getGstInvoiceCopyLabel, printPerformaDirectly } from '../utils/printUtils';
 import { sharePerformaOnWhatsApp } from '../utils/whatsappUtils';
 import { CompaniesApi, SetupApi } from '../services/api';
 import {
@@ -241,7 +241,7 @@ export const PerformaPrintModal: React.FC<PerformaPrintModalProps> = ({ open, on
               >
                 <PerformaPrintTemplate
                   performa={hydratedPerforma}
-                  copyLabel={getCopyLabel(idx, copyCount)}
+                  copyLabel={getGstInvoiceCopyLabel(idx)}
                 />
               </Box>
             ))}

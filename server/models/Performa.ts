@@ -51,6 +51,8 @@ export interface IPerforma extends Document {
   discountAmount?: number;
   packing?: string | number;
   packingAmount?: number;
+  commission?: string | number;
+  commissionAmount?: number;
   taxableAmount?: number;
   salesType?: 'State Sales' | 'Central Sales';
   taxType?: string;
@@ -133,6 +135,8 @@ const PerformaSchema: Schema = new Schema(
     discountAmount: { type: Number, default: 0 },
     packing: { type: String, trim: true, default: '0' },
     packingAmount: { type: Number, default: 0 },
+    commission: { type: String, trim: true, default: '0' },
+    commissionAmount: { type: Number, default: 0 },
     taxableAmount: { type: Number, default: 0 },
     salesType: { type: String, enum: ['State Sales', 'Central Sales'], default: 'State Sales' },
     taxType: { type: String, trim: true, default: '18% GST' },

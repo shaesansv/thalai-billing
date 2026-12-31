@@ -195,6 +195,7 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       performaNumber,
       discount = '0',
       packing = '0',
+      commission = '0',
       tax = '0',
       salesType = 'State Sales',
       taxType = '18% GST',
@@ -338,17 +339,39 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
     }
     packingAmt = Number(packingAmt.toFixed(2));
 
-    const taxableAmt = Number((baseAfterDiscount + packingAmt).toFixed(2));
-    const cleanTax = String(tax || '0').trim().replace(/[^0-9.]/g, '');
+    const cleanComm = String(commission || '0').trim();
+    const commNum = parseFloat(cleanComm.replace(/[^0-9.]/g, '')) || 0;
+    let commissionAmt = 0;
+    if (commNum > 0) {
+      const isFlatComm = cleanComm.startsWith('₹') || cleanComm.toLowerCase().includes('rs');
+      if (cleanComm.endsWith('%') || (!isFlatComm && commNum <= 100)) {
+        commissionAmt = (baseAfterDiscount * commNum) / 100;
+      } else {
+        commissionAmt = commNum;
+      }
+    }
+    commissionAmt = Number(commissionAmt.toFixed(2));
+
+    const taxableAmt = Number((baseAfterDiscount + packingAmt + commissionAmt).toFixed(2));
+    const rawTaxStr = String(tax || '0').trim();
+    const cleanTax = rawTaxStr.replace(/[^0-9.]/g, '');
+    const taxNum = parseFloat(cleanTax) || 0;
+    const isFlatTax = rawTaxStr.startsWith('₹') || rawTaxStr.toLowerCase().includes('rs');
+    const parsedTaxFromStr =
+      taxNum > 0
+        ? rawTaxStr.endsWith('%') || (!isFlatTax && taxNum <= 100)
+          ? Number(((taxableAmt * taxNum) / 100).toFixed(2))
+          : Number(taxNum.toFixed(2))
+        : 0;
     const cgstAmtNum = Number((parseFloat(String(cgstAmount)) || 0).toFixed(2));
     const sgstAmtNum = Number((parseFloat(String(sgstAmount)) || 0).toFixed(2));
     const igstAmtNum = Number((parseFloat(String(igstAmount)) || 0).toFixed(2));
     const gstSum = Number((cgstAmtNum + sgstAmtNum + igstAmtNum).toFixed(2));
     const taxAmt = req.body.taxAmount !== undefined
       ? Number((parseFloat(String(req.body.taxAmount)) || 0).toFixed(2))
-      : gstSum > 0
-        ? gstSum
-        : Number((parseFloat(cleanTax) || 0).toFixed(2));
+      : parsedTaxFromStr > 0
+        ? parsedTaxFromStr
+        : gstSum;
     const lessAdvanceAmt = Math.max(0, Number((parseFloat(String(lessAdvance)) || 0).toFixed(2)));
 
     const finalAllocatedTotal = Math.max(0, Number((taxableAmt + taxAmt - lessAdvanceAmt).toFixed(2)));
@@ -396,6 +419,8 @@ export const createPerforma = async (req: Request, res: Response, next: NextFunc
       discountAmount: discountAmt,
       packing: cleanPack,
       packingAmount: packingAmt,
+      commission: cleanComm,
+      commissionAmount: commissionAmt,
       taxableAmount: taxableAmt,
       salesType,
       taxType,
@@ -584,7 +609,21 @@ export const updatePerforma = async (req: Request, res: Response, next: NextFunc
     }
     packingAmt = Number(packingAmt.toFixed(2));
 
-    const taxableAmt = Number((baseAfterDiscount + packingAmt).toFixed(2));
+    if (req.body.commission !== undefined) existing.commission = String(req.body.commission || '0');
+    const cleanComm = String(existing.commission || '0').trim();
+    const commNum = parseFloat(cleanComm.replace(/[^0-9.]/g, '')) || 0;
+    let commissionAmt = 0;
+    if (commNum > 0) {
+      const isFlatComm = cleanComm.startsWith('₹') || cleanComm.toLowerCase().includes('rs');
+      if (cleanComm.endsWith('%') || (!isFlatComm && commNum <= 100)) {
+        commissionAmt = (baseAfterDiscount * commNum) / 100;
+      } else {
+        commissionAmt = commNum;
+      }
+    }
+    commissionAmt = Number(commissionAmt.toFixed(2));
+
+    const taxableAmt = Number((baseAfterDiscount + packingAmt + commissionAmt).toFixed(2));
     const cleanTax = String(existing.tax || '0').trim().replace(/[^0-9.]/g, '');
     const gstSum = Number(((existing.cgstAmount || 0) + (existing.sgstAmount || 0) + (existing.igstAmount || 0)).toFixed(2));
     const taxAmt = req.body.taxAmount !== undefined
@@ -597,6 +636,7 @@ export const updatePerforma = async (req: Request, res: Response, next: NextFunc
 
     existing.discountAmount = discountAmt;
     existing.packingAmount = packingAmt;
+    existing.commissionAmount = commissionAmt;
     existing.taxableAmount = taxableAmt;
     existing.taxAmount = taxAmt;
     existing.totalAllocatedAmount = finalAlloc;

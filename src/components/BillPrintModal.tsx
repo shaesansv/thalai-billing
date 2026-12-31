@@ -13,7 +13,7 @@ import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { BillPrintTemplate, type BillPrintData } from './BillPrintTemplate';
-import { getCopyLabel, printBillDirectly } from '../utils/printUtils';
+import { getCopyLabel, getGstInvoiceCopyLabel, printBillDirectly } from '../utils/printUtils';
 import { shareBillOnWhatsApp } from '../utils/whatsappUtils';
 import { CompaniesApi, CustomersApi, SetupApi } from '../services/api';
 import {
@@ -74,6 +74,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
       sellerInfo,
       preparedBy: bill.preparedBy || getAuthenticatedUserName(),
       customerAddress: bill.customerAddress || matchedCustomer?.address || '',
+      customerPlace: bill.customerPlace || matchedCustomer?.place || '',
       customerPhone: bill.customerPhone || bill.phone || matchedCustomer?.mobile || matchedCustomer?.phone || '',
       customerGst: bill.customerGst || matchedCustomer?.gst || '',
       customerState: bill.customerState || matchedCustomer?.stateName || matchedCustomer?.state || '',
@@ -261,7 +262,7 @@ export const BillPrintModal: React.FC<BillPrintModalProps> = ({ open, onClose, b
               >
                 <BillPrintTemplate
                   bill={hydratedBill}
-                  copyLabel={getCopyLabel(idx, copyCount)}
+                  copyLabel={hydratedBill.isGstBill ? getGstInvoiceCopyLabel(idx) : getCopyLabel(idx, copyCount)}
                 />
               </Box>
             ))}

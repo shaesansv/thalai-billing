@@ -104,7 +104,7 @@ export const GstBillPage: FC = () => {
 
   // Bottom Charges & Tax
   const [discount, setDiscount] = useState<string>('');
-  const [hsnCode] = useState<string>('3604');
+  const [hsnCode, setHsnCode] = useState<string>('3604');
   const [transport, setTransport] = useState<string>('');
   const [lrNo, setLrNo] = useState<string>('');
   const [vehicleNo, setVehicleNo] = useState<string>('');
@@ -144,6 +144,9 @@ export const GstBillPage: FC = () => {
           ? buildSellerInfoFromCompany(findActiveCompanyRecord(compRes))
           : undefined;
         setSellerInfo(enrichSellerInfoWithSetup(baseSeller, setupRes));
+        if (setupRes?.defaultGstRate) {
+          setTaxType(`${setupRes.defaultGstRate}% GST`);
+        }
       }
       if (Array.isArray(transRes)) {
         setTransportOptions(transRes.map((t: any) => t.transport).filter(Boolean));
@@ -299,6 +302,7 @@ export const GstBillPage: FC = () => {
       sellerInfo,
       preparedBy: getAuthenticatedUserName(),
       customerAddress: selectedCustomer?.address || '',
+      customerPlace: selectedCustomer?.place || '',
       customerPhone: selectedCustomer?.mobile || selectedCustomer?.phone || '',
       customerGst: selectedCustomer?.gst || '',
       customerState: selectedCustomer?.stateName || selectedCustomer?.state || '',
@@ -316,7 +320,9 @@ export const GstBillPage: FC = () => {
       caseCount: totalCases,
       products: effectiveRows.map((r) => ({
         particular: r.pname,
-        quantity: r.nos,
+        cases: r.nos,
+        quantity: r.quantity || r.nos,
+        totalQuantity: r.quantity,
         rate: r.rate,
         pktUnit: r.unitqty || '1',
         uom: r.uom || 'BOX',
@@ -374,8 +380,26 @@ export const GstBillPage: FC = () => {
         billNo: billNumber,
         date,
         customerName: selectedCustomer.name,
+        customerAddress: selectedCustomer.address || '',
+        customerPlace: selectedCustomer.place || '',
+        customerPhone: selectedCustomer.mobile || selectedCustomer.phone || '',
+        customerGst: selectedCustomer.gst || '',
+        customerState: selectedCustomer.stateName || selectedCustomer.state || '',
         companyName: activeCompany,
-        particular: effectiveRows.map((r) => `${r.pname} (${r.nos} ${r.uom || 'BOX'})`).join(', '),
+        particular: effectiveRows.map((r) => `${r.pname} (${r.nos} ${r.uom || ''})`.trim()).join(', '),
+        productTotal,
+        discountVal,
+        packingPct: parseFloat(packingPct) || 0,
+        packingAmount,
+        mahamaiPct: parseFloat(mahamaiPct) || 0,
+        mahamaiAmount,
+        taxableAmount,
+        cgstRate: parseFloat(cgstRate) || 0,
+        cgstAmount,
+        sgstRate: parseFloat(sgstRate) || 0,
+        sgstAmount,
+        igstRate: parseFloat(igstRate) || 0,
+        igstAmount,
         amount: String(taxableAmount),
         tax: String(totalTax),
         total: String(netAmount),
@@ -408,6 +432,67 @@ export const GstBillPage: FC = () => {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handlePrintSavedBill = (b: any) => {
+    const billItems = Array.isArray(b.items) ? b.items : [];
+    const totalCases = billItems.reduce((sum: number, r: any) => sum + (parseFloat(r.nos) || 0), 0);
+    const matchedCust = customers.find(
+      (c) => String(c.name || '').trim().toLowerCase() === String(b.customerName || '').trim().toLowerCase()
+    );
+    const savedPrint: BillPrintData = {
+      billNo: b.billNo || '',
+      date: b.date || '',
+      customerName: b.customerName || '',
+      companyName: sellerInfo?.name || b.companyName || '',
+      sellerInfo,
+      preparedBy: b.preparedBy || getAuthenticatedUserName(),
+      customerAddress: b.customerAddress || matchedCust?.address || '',
+      customerPlace: b.customerPlace || matchedCust?.place || '',
+      customerPhone: b.customerPhone || matchedCust?.mobile || matchedCust?.phone || '',
+      customerGst: b.customerGst || matchedCust?.gst || '',
+      customerState: b.customerState || matchedCust?.stateName || matchedCust?.state || '',
+      phone: b.customerPhone || matchedCust?.mobile || matchedCust?.phone || '',
+      transport: b.transport || '',
+      agentName: b.agentName || '',
+      distance: b.distance || '',
+      lrNo: b.lrNo || '',
+      vehicleNo: b.vehicleNo || '',
+      ewayBill: b.ewayBill || '',
+      hsnCode: b.hsnCode || hsnCode,
+      salesType: b.salesType || 'State Sales',
+      isGstBill: true,
+      copies: Math.max(1, parseInt(String(b.copies || 1), 10) || 1),
+      caseCount: totalCases,
+      products: billItems.map((r: any) => ({
+        particular: r.pname || r.particular || '',
+        cases: r.nos,
+        quantity: r.quantity || r.nos,
+        totalQuantity: r.quantity,
+        rate: r.rate,
+        pktUnit: r.unitqty || '1',
+        uom: r.uom || '',
+        hsnCode: b.hsnCode || hsnCode,
+        amount: r.amount,
+      })),
+      amount: b.productTotal ?? b.amount ?? 0,
+      discount: b.discountVal > 0 ? `₹${b.discountVal}` : '0',
+      packingPct: b.packingPct || 0,
+      packingAmount: b.packingAmount || 0,
+      mahamaiPct: b.mahamaiPct || 0,
+      mahamaiAmount: b.mahamaiAmount || 0,
+      taxableAmount: b.taxableAmount !== undefined ? Number(b.taxableAmount) : Number(b.amount || 0),
+      cgstRate: b.cgstRate || 0,
+      cgstAmount: b.cgstAmount || 0,
+      sgstRate: b.sgstRate || 0,
+      sgstAmount: b.sgstAmount || 0,
+      igstRate: b.igstRate || 0,
+      igstAmount: b.igstAmount || 0,
+      tax: b.tax || 0,
+      total: b.total || 0,
+    };
+    setBillForPrint(savedPrint);
+    setPrintModalOpen(true);
   };
 
   const filteredSavedBills = useMemo(() => {
@@ -581,7 +666,7 @@ export const GstBillPage: FC = () => {
                         </TableCell>
                         <TableCell align="center">
                           <Tooltip title="Print">
-                            <IconButton size="small" onClick={() => window.print()} sx={{ color: '#15803D' }}>
+                            <IconButton size="small" onClick={() => handlePrintSavedBill(b)} sx={{ color: '#15803D' }}>
                               <PrintOutlinedIcon fontSize="small" />
                             </IconButton>
                           </Tooltip>
@@ -852,8 +937,7 @@ export const GstBillPage: FC = () => {
                 label="HSN Code"
                 size="small"
                 value={hsnCode}
-                slotProps={{ input: { readOnly: true } }}
-                sx={{ backgroundColor: '#F1F5F9' }}
+                onChange={(e) => setHsnCode(e.target.value)}
               />
               <TextField
                 label="L.R. No."

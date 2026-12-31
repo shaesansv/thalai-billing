@@ -302,6 +302,8 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
       discountAmount: fullPerforma.discountAmount,
       packing: fullPerforma.packing,
       packingAmount: fullPerforma.packingAmount,
+      commission: fullPerforma.commission,
+      commissionAmount: fullPerforma.commissionAmount,
       tax: fullPerforma.tax,
       taxAmount: fullPerforma.taxAmount,
       totalAllocatedAmount: fullPerforma.totalAllocatedAmount,

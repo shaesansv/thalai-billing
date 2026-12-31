@@ -112,12 +112,22 @@ export const buildSellerInfoFromCompany = (comp: any): PrintSellerInfo | undefin
     email: comp.emailId || '',
     gstin: comp.gstin || '',
     panNo: comp.panNo || '',
-    state: comp.gstin && String(comp.gstin).startsWith('33') ? '33-Tamil Nadu' : '',
+    state: '',
     bankName: comp.bankName || '',
     bankAccountNo: comp.bankAccountNo || '',
     ifsc: comp.ifsc || '',
     signature: comp.signature || 'Authorised Signatory',
   };
+};
+
+export const formatPrintDate = (dateStr?: string): string => {
+  if (!dateStr) return '-';
+  const clean = String(dateStr).trim();
+  const ymd = clean.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (ymd) {
+    return `${ymd[3].padStart(2, '0')}-${ymd[2].padStart(2, '0')}-${ymd[1]}`;
+  }
+  return clean;
 };
 
 export const getAuthenticatedUserName = (): string => {

@@ -40,6 +40,13 @@ export const getCopyLabel = (index: number, total: number): string => {
   return `Copy ${index + 1} of ${total}`;
 };
 
+export const getGstInvoiceCopyLabel = (index: number): string => {
+  if (index === 0) return 'ORIGINAL';
+  if (index === 1) return 'DUPLICATE';
+  if (index === 2) return 'TRIPLICATE';
+  return `COPY ${index + 1}`;
+};
+
 /**
  * Checks whether an item's date falls within [fromDate, toDate]
  */
@@ -65,8 +72,9 @@ export const isDateInRange = (dateStr: string, fromDateStr: string, toDateStr: s
 export const generateBillHtml = (bill: BillPrintData): string => {
   const copyCount = Math.max(1, Math.min(20, parseInt(String(bill.copies ?? 1), 10) || 1));
   const pagesHtml = Array.from({ length: copyCount }, (_v, idx) => {
+    const label = bill.isGstBill ? getGstInvoiceCopyLabel(idx) : getCopyLabel(idx, copyCount);
     const markup = renderToStaticMarkup(
-      createElement(BillPrintTemplate, { bill, copyLabel: getCopyLabel(idx, copyCount) })
+      createElement(BillPrintTemplate, { bill, copyLabel: label })
     );
     const pageBreak = idx < copyCount - 1 ? 'page-break-after: always; break-after: page;' : '';
     return `<div style="${pageBreak}">${markup}</div>`;
@@ -1554,7 +1562,7 @@ export const generatePerformaHtml = (performa: PerformaPrintData): string => {
   const copyCount = Math.max(1, Math.min(20, parseInt(String(performa.copies ?? 1), 10) || 1));
   const pagesHtml = Array.from({ length: copyCount }, (_v, idx) => {
     const markup = renderToStaticMarkup(
-      createElement(PerformaPrintTemplate, { performa, copyLabel: getCopyLabel(idx, copyCount) })
+      createElement(PerformaPrintTemplate, { performa, copyLabel: getGstInvoiceCopyLabel(idx) })
     );
     const pageBreak = idx < copyCount - 1 ? 'page-break-after: always; break-after: page;' : '';
     return `<div style="${pageBreak}">${markup}</div>`;

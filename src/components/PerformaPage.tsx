@@ -167,15 +167,12 @@ export const PerformaPage: FC<PerformaPageProps> = ({
   const [taxType, setTaxType] = useState<string>('18% GST');
   const [hsnCode, setHsnCode] = useState<string>('3604');
   const [transport, setTransport] = useState<string>('');
-  const [cgstRate, setCgstRate] = useState<string>('9');
-  const [sgstRate, setSgstRate] = useState<string>('9');
-  const [igstRate, setIgstRate] = useState<string>('0');
-  const [lessAdvance, setLessAdvance] = useState<string>('0');
   const [copies, setCopies] = useState<string>('1');
   const [notes, setNotes] = useState<string>('');
   const [discount, setDiscount] = useState<string>('');
   const [packing, setPacking] = useState<string>('');
-  const [tax, setTax] = useState<string>('');
+  const [commission, setCommission] = useState<string>('');
+  const [tax, setTax] = useState<string>('18%');
 
   // Product Requirement Entry Line (Inline Billing Grid)
   const [draftRow, setDraftRow] = useState<SalesDraftRow>(EMPTY_PERFORMA_DRAFT);
@@ -357,21 +354,12 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     return defaults;
   }, [taxSlabs]);
 
-  // Auto-sync CGST / SGST / IGST rates when Tax Type or Sales Type changes
+  // Auto-sync Tax input when Tax Type changes
   useEffect(() => {
     const match = String(taxType || '').match(/[\d.]+/);
     const totalRate = match ? parseFloat(match[0]) || 0 : 0;
-    if (salesType === 'State Sales') {
-      const half = totalRate / 2;
-      setCgstRate(String(half));
-      setSgstRate(String(half));
-      setIgstRate('0');
-    } else {
-      setCgstRate('0');
-      setSgstRate('0');
-      setIgstRate(String(totalRate));
-    }
-  }, [taxType, salesType]);
+    setTax(totalRate > 0 ? `${totalRate}%` : '');
+  }, [taxType]);
 
   const buildProductRowFromDraft = (draft: SalesDraftRow): ProductRowItem | null => {
     const trimmedName = draft.pname.trim();
@@ -515,50 +503,40 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     return num;
   }, [packing, baseAfterDiscount]);
 
-  // Taxable Amount (after discount + packing)
-  const taxableAmount = useMemo(() => {
-    return Number(Math.max(0, baseAfterDiscount + packingVal).toFixed(2));
-  }, [baseAfterDiscount, packingVal]);
-
-  // GST Tax Breakdown (CGST, SGST, IGST)
-  const cgstAmount = useMemo(() => {
-    const r = parseFloat(cgstRate) || 0;
-    return Number(((taxableAmount * r) / 100).toFixed(2));
-  }, [taxableAmount, cgstRate]);
-
-  const sgstAmount = useMemo(() => {
-    const r = parseFloat(sgstRate) || 0;
-    return Number(((taxableAmount * r) / 100).toFixed(2));
-  }, [taxableAmount, sgstRate]);
-
-  const igstAmount = useMemo(() => {
-    const r = parseFloat(igstRate) || 0;
-    return Number(((taxableAmount * r) / 100).toFixed(2));
-  }, [taxableAmount, igstRate]);
-
-  const gstTaxTotal = useMemo(() => {
-    return Number((cgstAmount + sgstAmount + igstAmount).toFixed(2));
-  }, [cgstAmount, sgstAmount, igstAmount]);
-
-  // Tax Calculation (Uses GST breakdown if > 0, else manual fixed tax amount)
-  const taxVal = useMemo(() => {
-    if (gstTaxTotal > 0) return gstTaxTotal;
-    if (!tax) return 0;
-    const cleanTax = String(tax).trim().replace(/[^0-9.]/g, '');
-    const num = parseFloat(cleanTax) || 0;
+  // Commission Calculation (Applied on discounted amount, supports % or flat ₹)
+  const commissionVal = useMemo(() => {
+    if (!commission) return 0;
+    const cleanComm = String(commission).trim();
+    const num = parseFloat(cleanComm.replace(/[^0-9.]/g, '')) || 0;
     if (num <= 0) return 0;
-    return num;
-  }, [gstTaxTotal, tax]);
+    if (cleanComm.endsWith('%') || (num <= 100 && !cleanComm.includes('₹') && !cleanComm.toLowerCase().includes('rs'))) {
+      return Number(((baseAfterDiscount * num) / 100).toFixed(2));
+    }
+    return Number(num.toFixed(2));
+  }, [commission, baseAfterDiscount]);
 
-  const lessAdvanceVal = useMemo(() => {
-    return Math.max(0, Number((parseFloat(lessAdvance) || 0).toFixed(2)));
-  }, [lessAdvance]);
+  // Taxable Base (after discount + packing + commission)
+  const taxableAmount = useMemo(() => {
+    return Number(Math.max(0, baseAfterDiscount + packingVal + commissionVal).toFixed(2));
+  }, [baseAfterDiscount, packingVal, commissionVal]);
+
+  // Tax Calculation (Applied on amount after discount + packing + commission, supports % or flat ₹)
+  const taxVal = useMemo(() => {
+    if (!tax) return 0;
+    const cleanTax = String(tax).trim();
+    const num = parseFloat(cleanTax.replace(/[^0-9.]/g, '')) || 0;
+    if (num <= 0) return 0;
+    if (cleanTax.endsWith('%') || (num <= 100 && !cleanTax.includes('₹') && !cleanTax.toLowerCase().includes('rs'))) {
+      return Number(((taxableAmount * num) / 100).toFixed(2));
+    }
+    return Number(num.toFixed(2));
+  }, [taxableAmount, tax]);
 
   // Final Net Total Allocated Amount
   const finalTotalAllocatedValue = useMemo(() => {
-    const net = Math.max(0, taxableAmount + taxVal - lessAdvanceVal);
+    const net = Math.max(0, baseAfterDiscount + packingVal + commissionVal + taxVal);
     return Number(net.toFixed(2));
-  }, [taxableAmount, taxVal, lessAdvanceVal]);
+  }, [baseAfterDiscount, packingVal, commissionVal, taxVal]);
 
   // Reset Form
   const handleReset = async () => {
@@ -567,12 +545,16 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     setNotes('');
     setDiscount('');
     setPacking('');
-    setTax('');
+    setCommission('');
+    setTax(() => {
+      const match = String(taxType || '').match(/[\d.]+/);
+      const totalRate = match ? parseFloat(match[0]) || 0 : 0;
+      return totalRate > 0 ? `${totalRate}%` : '';
+    });
     setOrderNo('0');
     setAgentName('');
     setHsnCode('3604');
     setTransport('');
-    setLessAdvance('0');
     setCopies('1');
     try {
       const nextRes = await PerformasApi.getNextNumber();
@@ -615,12 +597,14 @@ export const PerformaPage: FC<PerformaPageProps> = ({
           address: selectedCustomer.address || '',
           gst: selectedCustomer.gst || '',
         },
-        advanceAmount: lessAdvanceVal,
+        advanceAmount: 0,
         date: date,
         notes: notes.trim(),
         discount: discount || '0',
         packing: packing || '0',
-        tax: String(taxVal || '0'),
+        commission: commission || '0',
+        commissionAmount: commissionVal,
+        tax: tax || '0',
         taxAmount: taxVal,
         salesType,
         customerState: customerState.trim(),
@@ -629,16 +613,6 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         taxType,
         hsnCode: hsnCode.trim() || '3604',
         transport: transport.trim(),
-        cgstRate: parseFloat(cgstRate) || 0,
-        cgstPercent: parseFloat(cgstRate) || 0,
-        cgstAmount,
-        sgstRate: parseFloat(sgstRate) || 0,
-        sgstPercent: parseFloat(sgstRate) || 0,
-        sgstAmount,
-        igstRate: parseFloat(igstRate) || 0,
-        igstPercent: parseFloat(igstRate) || 0,
-        igstAmount,
-        lessAdvance: lessAdvanceVal,
         copies: requestedCopies,
         preparedBy: getAuthenticatedUserName(),
         createdBy: getAuthenticatedUserName(),
@@ -799,6 +773,8 @@ export const PerformaPage: FC<PerformaPageProps> = ({
       discountAmount: fullPerforma.discountAmount,
       packing: fullPerforma.packing,
       packingAmount: fullPerforma.packingAmount,
+      commission: fullPerforma.commission,
+      commissionAmount: fullPerforma.commissionAmount,
       tax: fullPerforma.tax,
       taxAmount: fullPerforma.taxAmount,
       totalAllocatedAmount: fullPerforma.totalAllocatedAmount,
@@ -1493,7 +1469,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
               </Card>
             </Box>
 
-            {/* Financial Adjustments, Tax Breakdown & Invoice Summary */}
+            {/* Financial Adjustments & Summary (Discount, Packing, Commission, Tax) */}
             <Box
               sx={{
                 mt: 3,
@@ -1504,89 +1480,27 @@ export const PerformaPage: FC<PerformaPageProps> = ({
               }}
             >
               <Typography sx={{ fontSize: '13px', fontWeight: 800, color: '#0F172A', mb: 2, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Invoice Adjustments, Tax & Transport Details
+                Dispatch & Totals Summary
               </Typography>
 
               <Box
                 sx={{
                   display: 'grid',
-                  gridTemplateColumns: { xs: '1fr', lg: '1.4fr 1fr' },
+                  gridTemplateColumns: { xs: '1fr', lg: '1.15fr 1fr' },
                   gap: 3,
                   mb: 2.5,
                   alignItems: 'flex-start',
                 }}
               >
-                {/* Left Column: Disc, Packing, HSN, Transport, Copies, Print Options, Notes */}
+                {/* Left Column: Transport, Copies, HSN Code, Notes */}
                 <Box
                   sx={{
                     display: 'grid',
-                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr 1fr' },
+                    gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
                     gap: 2,
                   }}
                 >
-                  {/* 1. Discount */}
-                  <Box>
-                    <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
-                      Disc. % @
-                    </Typography>
-                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                      <TextField
-                        fullWidth
-                        size="small"
-                        placeholder="e.g. 5% or 500"
-                        value={discount}
-                        onChange={(e) => setDiscount(e.target.value)}
-                      />
-                      <TextField
-                        size="small"
-                        value={`₹${discountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`}
-                        slotProps={{ input: { readOnly: true } }}
-                        sx={{
-                          minWidth: '115px',
-                          backgroundColor: '#FFFFFF',
-                          '& .MuiInputBase-input': {
-                            color: discountVal > 0 ? '#DC2626' : '#0F172A',
-                            fontWeight: 700,
-                            textAlign: 'right',
-                          },
-                        }}
-                      />
-                    </Box>
-                  </Box>
-
-                  {/* 2. Packing */}
-                  <Box>
-                    <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
-                      Packing @ (%)
-                    </Typography>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      placeholder="e.g. 2.5% or 0"
-                      value={packing}
-                      onChange={(e) => setPacking(e.target.value)}
-                      helperText={packingVal > 0 ? `+ ₹${packingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}` : 'On discounted amount'}
-                      slotProps={{
-                        formHelperText: { sx: { color: packingVal > 0 ? '#15803D' : undefined, fontWeight: 600 } },
-                      }}
-                    />
-                  </Box>
-
-                  {/* 3. HSN Code (Non-editable, default 3604) */}
-                  <Box>
-                    <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
-                      HSN Code
-                    </Typography>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      value={hsnCode}
-                      slotProps={{ input: { readOnly: true } }}
-                      sx={{ backgroundColor: '#F1F5F9', borderRadius: '6px' }}
-                    />
-                  </Box>
-
-                  {/* 4. Transport */}
+                  {/* Transport */}
                   <Box sx={{ gridColumn: { xs: 'span 1', sm: 'span 2' } }}>
                     <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
                       Transport
@@ -1603,12 +1517,13 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                           size="small"
                           fullWidth
                           placeholder="Select or type transport..."
+                          sx={{ backgroundColor: '#FFFFFF' }}
                         />
                       )}
                     />
                   </Box>
 
-                  {/* 5. Copies */}
+                  {/* Copies */}
                   <Box>
                     <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
                       Copies
@@ -1620,11 +1535,41 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                       value={copies}
                       onChange={(e) => setCopies(e.target.value)}
                       slotProps={{ htmlInput: { min: 1 } }}
+                      sx={{ backgroundColor: '#FFFFFF' }}
+                    />
+                  </Box>
+
+                  {/* HSN Code (Non-editable, default 3604) */}
+                  <Box>
+                    <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
+                      HSN Code
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      value={hsnCode}
+                      slotProps={{ input: { readOnly: true } }}
+                      sx={{ backgroundColor: '#F1F5F9', borderRadius: '6px' }}
+                    />
+                  </Box>
+
+                  {/* Notes */}
+                  <Box sx={{ gridColumn: { xs: 'span 1', sm: 'span 2' } }}>
+                    <Typography sx={{ fontSize: '12px', fontWeight: 700, color: '#475569', mb: 0.5 }}>
+                      Performa Notes / Terms
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      placeholder="Optional notes or special delivery conditions..."
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      sx={{ backgroundColor: '#FFFFFF' }}
                     />
                   </Box>
                 </Box>
 
-                {/* Right Column: Taxable Amount, CGST, SGST, IGST, Add Tax Amount, Less Advance */}
+                {/* Right Column: Totals (strictly Discount, Packing, Commission, Tax in order) */}
                 <Paper
                   elevation={0}
                   sx={{
@@ -1634,141 +1579,105 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                     backgroundColor: '#FFFFFF',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: 1.3,
+                    gap: 1.4,
                   }}
                 >
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569' }}>
+                  {/* Product Total */}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 1, borderBottom: '1px dashed #E2E8F0' }}>
+                    <Typography sx={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
                       Product Total
                     </Typography>
-                    <Typography sx={{ fontSize: '14px', fontWeight: 800, color: '#0F172A' }}>
+                    <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
                       ₹{subtotalAllocatedValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
                   </Box>
 
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569' }}>
-                      Sub Total (After Disc.)
-                    </Typography>
-                    <Typography sx={{ fontSize: '14px', fontWeight: 800, color: '#0F172A' }}>
-                      ₹{baseAfterDiscount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </Typography>
-                  </Box>
-
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 0.5, borderTop: '1px dashed #E2E8F0' }}>
-                    <Typography sx={{ fontSize: '13px', fontWeight: 800, color: '#0F172A' }}>
-                      Taxable Amount
-                    </Typography>
-                    <Typography sx={{ fontSize: '15px', fontWeight: 900, color: '#15803D' }}>
-                      ₹{taxableAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </Typography>
-                  </Box>
-
-                  {/* CGST @ */}
+                  {/* 1. Discount */}
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569', minWidth: '62px' }}>
-                        CGST @
+                      <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569', minWidth: '88px' }}>
+                        Discount
                       </Typography>
                       <TextField
                         size="small"
-                        type="number"
-                        value={cgstRate}
-                        onChange={(e) => setCgstRate(e.target.value)}
-                        sx={{ width: '78px' }}
-                        slotProps={{
-                          input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
-                        }}
+                        placeholder="e.g. 5% or ₹500"
+                        value={discount}
+                        onChange={(e) => setDiscount(e.target.value)}
+                        sx={{ width: '120px' }}
                       />
                     </Box>
-                    <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
-                      ₹{cgstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: discountVal > 0 ? '#DC2626' : '#0F172A' }}>
+                      - ₹{discountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
                   </Box>
 
-                  {/* SGST @ */}
+                  {/* 2. Packing */}
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569', minWidth: '62px' }}>
-                        SGST @
+                      <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569', minWidth: '88px' }}>
+                        Packing
                       </Typography>
                       <TextField
                         size="small"
-                        type="number"
-                        value={sgstRate}
-                        onChange={(e) => setSgstRate(e.target.value)}
-                        sx={{ width: '78px' }}
-                        slotProps={{
-                          input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
-                        }}
+                        placeholder="e.g. 2.5% or ₹500"
+                        value={packing}
+                        onChange={(e) => setPacking(e.target.value)}
+                        sx={{ width: '120px' }}
                       />
                     </Box>
                     <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
-                      ₹{sgstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      + ₹{packingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
                   </Box>
 
-                  {/* IGST @ */}
+                  {/* 3. Commission */}
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569', minWidth: '62px' }}>
-                        IGST @
+                      <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569', minWidth: '88px' }}>
+                        Commission
                       </Typography>
                       <TextField
                         size="small"
-                        type="number"
-                        value={igstRate}
-                        onChange={(e) => setIgstRate(e.target.value)}
-                        sx={{ width: '78px' }}
-                        slotProps={{
-                          input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
-                        }}
+                        placeholder="e.g. 2% or ₹500"
+                        value={commission}
+                        onChange={(e) => setCommission(e.target.value)}
+                        sx={{ width: '120px' }}
                       />
                     </Box>
                     <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
-                      ₹{igstAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      + ₹{commissionVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
                   </Box>
 
-                  {/* Add Tax Amount */}
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 0.5, borderTop: '1px dashed #E2E8F0' }}>
-                    <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#166534' }}>
-                      Add Tax Amount
-                    </Typography>
-                    <Typography sx={{ fontSize: '14px', fontWeight: 800, color: '#166534' }}>
+                  {/* 4. Tax */}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#475569', minWidth: '88px' }}>
+                        Tax
+                      </Typography>
+                      <TextField
+                        size="small"
+                        placeholder="e.g. 18% or ₹500"
+                        value={tax}
+                        onChange={(e) => setTax(e.target.value)}
+                        sx={{ width: '120px' }}
+                      />
+                    </Box>
+                    <Typography sx={{ fontSize: '13.5px', fontWeight: 700, color: '#166534' }}>
                       + ₹{taxVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
                   </Box>
 
-                  {/* Less Advance */}
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1.5 }}>
-                    <Typography sx={{ fontSize: '12.5px', fontWeight: 700, color: '#DC2626' }}>
-                      Less Advance
+                  {/* Net Total Amount */}
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 1.2, borderTop: '1.5px solid #0F172A' }}>
+                    <Typography sx={{ fontSize: '14px', fontWeight: 900, color: '#0F172A' }}>
+                      Total Amount
                     </Typography>
-                    <TextField
-                      size="small"
-                      type="number"
-                      value={lessAdvance}
-                      onChange={(e) => setLessAdvance(e.target.value)}
-                      sx={{ width: '130px' }}
-                      slotProps={{
-                        input: { startAdornment: <InputAdornment position="start">₹</InputAdornment> },
-                      }}
-                    />
+                    <Typography sx={{ fontSize: '18px', fontWeight: 900, color: '#15803D' }}>
+                      ₹{finalTotalAllocatedValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </Typography>
                   </Box>
                 </Paper>
-              </Box>
-
-              {/* Notes */}
-              <Box sx={{ mb: 2.5 }}>
-                <TextField
-                  fullWidth
-                  size="small"
-                  label="Performa Notes / Terms"
-                  placeholder="Optional notes or special delivery conditions..."
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
               </Box>
 
               {/* Aggregates Summary Box & Action Buttons */}
@@ -1795,26 +1704,35 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   </Box>
 
                   <Box>
-                    <Typography sx={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>
-                      Sub Total
+                    <Typography sx={{ fontSize: '10.5px', color: '#DC2626', fontWeight: 700, textTransform: 'uppercase' }}>
+                      Discount
                     </Typography>
-                    <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
-                      ₹{baseAfterDiscount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#DC2626' }}>
+                      - ₹{discountVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
                   </Box>
 
                   <Box>
                     <Typography sx={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>
-                      Taxable Amount
+                      Packing
                     </Typography>
                     <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
-                      ₹{taxableAmount.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      + ₹{packingVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                    </Typography>
+                  </Box>
+
+                  <Box>
+                    <Typography sx={{ fontSize: '10.5px', color: '#64748B', fontWeight: 700, textTransform: 'uppercase' }}>
+                      Commission
+                    </Typography>
+                    <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#0F172A' }}>
+                      + ₹{commissionVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                     </Typography>
                   </Box>
 
                   <Box>
                     <Typography sx={{ fontSize: '10.5px', color: '#166534', fontWeight: 700, textTransform: 'uppercase' }}>
-                      Add Tax Amount
+                      Tax
                     </Typography>
                     <Typography sx={{ fontSize: '15px', fontWeight: 800, color: '#166534' }}>
                       + ₹{taxVal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -1825,7 +1743,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
 
                   <Box>
                     <Typography sx={{ fontSize: '11px', color: '#15803D', fontWeight: 800, textTransform: 'uppercase' }}>
-                      Net Amount
+                      Total Amount
                     </Typography>
                     <Typography sx={{ fontSize: '20px', fontWeight: 900, color: '#15803D' }}>
                       ₹{finalTotalAllocatedValue.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
@@ -1871,6 +1789,14 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                         companyName: combinedCompanyName,
                         date,
                         copies: Math.max(1, parseInt(copies, 10) || 1),
+                        customerState,
+                        orderNo,
+                        agentName,
+                        salesType,
+                        taxType,
+                        hsnCode,
+                        transport,
+                        notes,
                         customerSnapshot: {
                           name: selectedCustomer.name,
                           phone: selectedCustomer.mobile || selectedCustomer.phone || '',
@@ -1878,14 +1804,17 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                           address: selectedCustomer.address || '',
                           gst: selectedCustomer.gst || '',
                         },
-                        advanceAmount: lessAdvanceVal,
+                        advanceAmount: 0,
                         subtotal: subtotalAllocatedValue,
                         discount: discount || '0',
                         discountAmount: discountVal,
                         packing: packing || '0',
                         packingAmount: packingVal,
-                        tax: String(taxVal || '0'),
+                        commission: commission || '0',
+                        commissionAmount: commissionVal,
+                        tax: tax || '0',
                         taxAmount: taxVal,
+                        totalRequiredCases: totalRequiredCasesCount,
                         totalAllocatedAmount: finalTotalAllocatedValue,
                         products: effectiveProductRows.map((r) => ({
                           productId: r.productId,
