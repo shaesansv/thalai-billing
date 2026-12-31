@@ -17,7 +17,7 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 
-export type BillingGridMode = 'gst-bill' | 'performa';
+export type BillingGridMode = 'gst-bill' | 'pipe-bill' | 'performa';
 export type EditableGridField = 'nos' | 'pcode' | 'pname' | 'unitqty' | 'rate' | 'uom';
 
 export const DEFAULT_UOM_OPTIONS = ['BOX', 'CTN', 'PCS', 'PKT', 'CASE', 'NOS', 'KG', 'SET', 'DOZ', 'BAG'];
@@ -87,6 +87,18 @@ const COLUMNS_BY_MODE: Record<BillingGridMode, ColumnDef[]> = {
     { key: 'amount', label: 'AMOUNT (₹)', width: '126px', align: 'right' },
     { key: 'action', label: '', width: '52px', align: 'center' },
   ],
+  'pipe-bill': [
+    { key: 'sno', label: 'S.NO', width: '48px', align: 'center' },
+    { key: 'nos', label: 'NOS', width: '88px', align: 'center' },
+    { key: 'pcode', label: 'P.CODE', width: '105px', align: 'left' },
+    { key: 'pname', label: 'PRODUCT NAME (P.NAME)', width: 'auto', align: 'left' },
+    { key: 'unitqty', label: 'KG / UNIT', width: '88px', align: 'center' },
+    { key: 'quantity', label: 'TOTAL KG', width: '92px', align: 'center' },
+    { key: 'rate', label: 'RATE (₹/KG)', width: '112px', align: 'right' },
+    { key: 'uom', label: 'UOM', width: '108px', align: 'center' },
+    { key: 'amount', label: 'AMOUNT (₹)', width: '126px', align: 'right' },
+    { key: 'action', label: '', width: '52px', align: 'center' },
+  ],
   performa: [
     { key: 'sno', label: 'S.NO', width: '48px', align: 'center' },
     { key: 'pcode', label: 'P.CODE', width: '105px', align: 'left' },
@@ -103,6 +115,7 @@ const COLUMNS_BY_MODE: Record<BillingGridMode, ColumnDef[]> = {
 
 const EDIT_ORDER_BY_MODE: Record<BillingGridMode, EditableGridField[]> = {
   'gst-bill': ['nos', 'pcode', 'pname', 'unitqty', 'rate', 'uom'],
+  'pipe-bill': ['nos', 'pcode', 'pname', 'unitqty', 'rate', 'uom'],
   performa: ['pcode', 'pname', 'nos', 'unitqty', 'rate', 'uom'],
 };
 
@@ -198,7 +211,7 @@ export const SalesBillingGrid: FC<SalesBillingGridProps> = ({
 
   const buildProductPatch = (prod: any): Partial<SalesDraftRow> => {
     const prodRate =
-      mode === 'gst-bill'
+      mode === 'gst-bill' || mode === 'pipe-bill'
         ? prod.billRate || prod.rate || prod.particularRate || ''
         : prod.particularRate || prod.rate || prod.billRate || '';
     const comp =
@@ -206,7 +219,10 @@ export const SalesBillingGrid: FC<SalesBillingGridProps> = ({
         ? prod.companyName
         : '';
     const caseCont = parseFloat(String(prod.caseContents || prod.pktUnit || '1')) || 1;
-    const resolvedUom = String(prod.rateUm || 'BOX').trim().toUpperCase() || 'BOX';
+    const resolvedUom =
+      mode === 'pipe-bill'
+        ? 'KG'
+        : String(prod.rateUm || 'BOX').trim().toUpperCase() || 'BOX';
     return {
       productId: prod._id,
       pname: prod.name || '',
@@ -267,7 +283,7 @@ export const SalesBillingGrid: FC<SalesBillingGridProps> = ({
     }
 
     const nextField: EditableGridField =
-      mode === 'gst-bill'
+      mode === 'gst-bill' || mode === 'pipe-bill'
         ? (parseFloat(existing?.nos || '') || 0) <= 0
           ? 'nos'
           : 'unitqty'
@@ -343,7 +359,7 @@ export const SalesBillingGrid: FC<SalesBillingGridProps> = ({
         }
         updateRowFields(rowKey, patch);
         const nextAfterMatch: EditableGridField =
-          mode === 'gst-bill'
+          mode === 'gst-bill' || mode === 'pipe-bill'
             ? (parseFloat(current.nos) || 0) <= 0
               ? 'nos'
               : 'unitqty'
@@ -364,7 +380,7 @@ export const SalesBillingGrid: FC<SalesBillingGridProps> = ({
         setActiveAutocompleteRowKey(null);
       }
       const nextAfterName: EditableGridField =
-        mode === 'gst-bill'
+        mode === 'gst-bill' || mode === 'pipe-bill'
           ? (parseFloat(current.nos) || 0) <= 0
             ? 'nos'
             : 'unitqty'

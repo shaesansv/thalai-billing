@@ -28,6 +28,7 @@ import {
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
+import ModeEditOutlineRoundedIcon from '@mui/icons-material/ModeEditOutlineRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import ListAltRoundedIcon from '@mui/icons-material/ListAltRounded';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
@@ -60,6 +61,7 @@ import {
 } from './SalesBillingGrid';
 import { BillPrintModal } from './BillPrintModal';
 import type { BillPrintData } from './BillPrintTemplate';
+import { detectSalesTypeFromGstin } from '../utils/inputValidation';
 
 const GST_BILLS_STORAGE_KEY = 'thalai_gst_bills';
 const EMPTY_DRAFT_ROW: SalesDraftRow = {
@@ -72,7 +74,8 @@ const EMPTY_DRAFT_ROW: SalesDraftRow = {
 };
 
 export const GstBillPage: FC = () => {
-  const [billSubTab, setBillSubTab] = useState<'create' | 'list'>('create');
+  const [billSubTab, setBillSubTab] = useState<'crackers' | 'pipe' | 'list'>('crackers');
+  const currentGridMode = billSubTab === 'pipe' ? 'pipe-bill' : 'gst-bill';
   const [savedBills, setSavedBills] = useState<any[]>(() => {
     try {
       const raw = localStorage.getItem(GST_BILLS_STORAGE_KEY);
@@ -82,6 +85,7 @@ export const GstBillPage: FC = () => {
     }
   });
   const [billSearch, setBillSearch] = useState('');
+  const [billTypeFilter, setBillTypeFilter] = useState<'ALL' | 'Crackers Bill' | 'Pipe Bill'>('ALL');
   const [customers, setCustomers] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [sellerInfo, setSellerInfo] = useState<PrintSellerInfo | undefined>(undefined);
@@ -101,6 +105,7 @@ export const GstBillPage: FC = () => {
   // Product Detail Entry (Inline Billing Grid)
   const [draftRow, setDraftRow] = useState<SalesDraftRow>(EMPTY_DRAFT_ROW);
   const [rows, setRows] = useState<SalesGridRow[]>([]);
+  const [editingBillId, setEditingBillId] = useState<string | null>(null);
 
   // Bottom Charges & Tax
   const [discount, setDiscount] = useState<string>('');
@@ -192,8 +197,9 @@ export const GstBillPage: FC = () => {
     const rateVal = parseFloat(draft.rate) || 0;
     if (!trimmedName || nosVal <= 0 || rateVal <= 0) return null;
     const unitVal = parseFloat(draft.unitqty) || 1;
-    const uomVal = String(draft.uom || 'BOX').trim().toUpperCase() || 'BOX';
-    const metrics = computeRowMetrics('gst-bill', String(nosVal), String(unitVal), String(rateVal));
+    const defaultUom = billSubTab === 'pipe' ? 'KG' : 'BOX';
+    const uomVal = String(draft.uom || defaultUom).trim().toUpperCase() || defaultUom;
+    const metrics = computeRowMetrics(currentGridMode, String(nosVal), String(unitVal), String(rateVal));
     return {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       productId: draft.productId,
@@ -212,14 +218,14 @@ export const GstBillPage: FC = () => {
     const row = buildRowFromDraft(draftRow);
     if (!row) return false;
     setRows((prev) => [...prev, row]);
-    setDraftRow(EMPTY_DRAFT_ROW);
+    setDraftRow({ ...EMPTY_DRAFT_ROW, uom: billSubTab === 'pipe' ? 'KG' : 'BOX' });
     return true;
   };
 
   const effectiveRows = useMemo(() => {
     const pending = buildRowFromDraft(draftRow);
     return pending ? [...rows, pending] : rows;
-  }, [rows, draftRow]);
+  }, [rows, draftRow, currentGridMode]);
 
   // Calculations
   const productTotal = useMemo(
@@ -274,8 +280,9 @@ export const GstBillPage: FC = () => {
   );
 
   const handleClear = () => {
+    setEditingBillId(null);
     setRows([]);
-    setDraftRow(EMPTY_DRAFT_ROW);
+    setDraftRow({ ...EMPTY_DRAFT_ROW, uom: billSubTab === 'pipe' ? 'KG' : 'BOX' });
     setDistance('');
     setAgentName('');
     setDiscount('');
@@ -386,8 +393,10 @@ export const GstBillPage: FC = () => {
         customerGst: selectedCustomer.gst || '',
         customerState: selectedCustomer.stateName || selectedCustomer.state || '',
         companyName: activeCompany,
+        billCategory: billSubTab === 'pipe' ? 'Pipe Bill' : 'Crackers Bill',
         particular: effectiveRows.map((r) => `${r.pname} (${r.nos} ${r.uom || ''})`.trim()).join(', '),
         productTotal,
+        discount,
         discountVal,
         packingPct: parseFloat(packingPct) || 0,
         packingAmount,
@@ -417,13 +426,24 @@ export const GstBillPage: FC = () => {
         items: effectiveRows,
       };
 
-      await ParticularsApi.create(billRecord).catch(() => null);
       const existing = JSON.parse(localStorage.getItem(GST_BILLS_STORAGE_KEY) || '[]');
-      const nextBills = [{ ...billRecord, id: Date.now().toString() }, ...existing];
+      let nextBills: any[];
+      if (editingBillId) {
+        nextBills = existing.map((b: any) =>
+          (b.id || b._id) === editingBillId ? { ...billRecord, id: editingBillId } : b
+        );
+      } else {
+        await ParticularsApi.create(billRecord).catch(() => null);
+        nextBills = [{ ...billRecord, id: Date.now().toString() }, ...existing];
+      }
       localStorage.setItem(GST_BILLS_STORAGE_KEY, JSON.stringify(nextBills));
       setSavedBills(nextBills);
 
-      setToast({ open: true, message: `GST Bill #${billNumber} saved successfully!`, severity: 'success' });
+      setToast({
+        open: true,
+        message: `GST Bill #${billNumber} ${editingBillId ? 'updated' : 'saved'} successfully!`,
+        severity: 'success',
+      });
       handleClear();
       setBillForPrint(printData);
       setPrintModalOpen(true);
@@ -498,6 +518,8 @@ export const GstBillPage: FC = () => {
   const filteredSavedBills = useMemo(() => {
     const q = billSearch.trim().toLowerCase();
     return savedBills.filter((b) => {
+      const category = b.billCategory || 'Crackers Bill';
+      if (billTypeFilter !== 'ALL' && category !== billTypeFilter) return false;
       if (!q) return true;
       return (
         String(b.billNo || '').toLowerCase().includes(q) ||
@@ -506,7 +528,38 @@ export const GstBillPage: FC = () => {
         String(b.vehicleNo || '').toLowerCase().includes(q)
       );
     });
-  }, [savedBills, billSearch]);
+  }, [savedBills, billSearch, billTypeFilter]);
+
+  const handleEditSavedBill = (b: any) => {
+    const id = b.id || b._id || '';
+    setEditingBillId(id);
+    setBillNumber(String(b.billNo || ''));
+    setDate(b.date || new Date().toISOString().slice(0, 10));
+    const custMatch =
+      customers.find(
+        (c: any) => (c.name || '').toLowerCase() === (b.customerName || '').toLowerCase()
+      ) || (b.customerName ? { name: b.customerName } : null);
+    setSelectedCustomer(custMatch);
+    setDistance(String(b.distance || ''));
+    setSalesType(b.salesType === 'Central Sales' ? 'Central Sales' : 'State Sales');
+    setAgentName(b.agentName || '');
+    setTaxType(b.taxType || '18% GST');
+    setDiscount(b.discount !== undefined ? String(b.discount) : '');
+    setTransport(b.transport || '');
+    setLrNo(b.lrNo || '');
+    setVehicleNo(b.vehicleNo || '');
+    setEwayBill(b.ewayBill || '');
+    setCopies(String(b.copies ?? 1));
+    setPackingPct(String(b.packingPct ?? 0));
+    setMahamaiPct(String(b.mahamaiPct ?? 0));
+    if (b.cgstRate !== undefined) setCgstRate(String(b.cgstRate));
+    if (b.sgstRate !== undefined) setSgstRate(String(b.sgstRate));
+    if (b.igstRate !== undefined) setIgstRate(String(b.igstRate));
+    setRows(Array.isArray(b.items) ? b.items : []);
+    const targetTab = b.billCategory === 'Pipe Bill' ? 'pipe' : 'crackers';
+    setDraftRow({ ...EMPTY_DRAFT_ROW, uom: targetTab === 'pipe' ? 'KG' : 'BOX' });
+    setBillSubTab(targetTab);
+  };
 
   const handleDeleteSavedBill = (id: string) => {
     const next = savedBills.filter((b) => (b.id || b._id) !== id);
@@ -516,7 +569,7 @@ export const GstBillPage: FC = () => {
 
   return (
     <Box sx={{ width: '100%', p: { xs: 1.5, sm: 2, md: 2.5 }, boxSizing: 'border-box' }}>
-      {/* Sub-tabs: GST Bill | All GST Bill */}
+      {/* Sub-tabs: Crackers Bill | Pipe Bill | All GST Bill */}
       <Box
         sx={{
           display: 'flex',
@@ -530,7 +583,8 @@ export const GstBillPage: FC = () => {
       >
         {(
           [
-            { key: 'create', label: 'GST Bill', icon: <ReceiptLongRoundedIcon sx={{ fontSize: 18 }} /> },
+            { key: 'crackers', label: 'Crackers Bill', icon: <ReceiptLongRoundedIcon sx={{ fontSize: 18 }} /> },
+            { key: 'pipe', label: 'Pipe Bill', icon: <ReceiptLongRoundedIcon sx={{ fontSize: 18 }} /> },
             { key: 'list', label: 'All GST Bill', icon: <ListAltRoundedIcon sx={{ fontSize: 18 }} /> },
           ] as const
         ).map((tab) => {
@@ -538,7 +592,27 @@ export const GstBillPage: FC = () => {
           return (
             <Box
               key={tab.key}
-              onClick={() => setBillSubTab(tab.key)}
+              onClick={() => {
+                setBillSubTab(tab.key);
+                if (tab.key === 'crackers' || tab.key === 'pipe') {
+                  const nextMode = tab.key === 'pipe' ? 'pipe-bill' : 'gst-bill';
+                  setDraftRow((prev) => ({
+                    ...prev,
+                    uom: tab.key === 'pipe' ? 'KG' : 'BOX',
+                  }));
+                  setRows((prev) =>
+                    prev.map((r) => {
+                      const m = computeRowMetrics(nextMode, r.nos, r.unitqty, r.rate);
+                      return {
+                        ...r,
+                        uom: tab.key === 'pipe' ? 'KG' : r.uom || 'BOX',
+                        quantity: m.quantity,
+                        amount: m.amount,
+                      };
+                    })
+                  );
+                }
+              }}
               sx={{ position: 'relative', pb: 1.2, cursor: 'pointer' }}
             >
               <Typography
@@ -599,7 +673,19 @@ export const GstBillPage: FC = () => {
                 View, search, and manage saved GST Bills
               </Typography>
             </Box>
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+              <TextField
+                select
+                size="small"
+                label="Bill Type"
+                value={billTypeFilter}
+                onChange={(e) => setBillTypeFilter(e.target.value as 'ALL' | 'Crackers Bill' | 'Pipe Bill')}
+                sx={{ minWidth: '150px' }}
+              >
+                <MenuItem value="ALL">All Bills</MenuItem>
+                <MenuItem value="Crackers Bill">Crackers Bill</MenuItem>
+                <MenuItem value="Pipe Bill">Pipe Bill</MenuItem>
+              </TextField>
               <TextField
                 size="small"
                 placeholder="Search bill no, customer, vehicle..."
@@ -619,7 +705,7 @@ export const GstBillPage: FC = () => {
                 variant="contained"
                 disableElevation
                 startIcon={<AddRoundedIcon />}
-                onClick={() => setBillSubTab('create')}
+                onClick={() => setBillSubTab('crackers')}
                 sx={{ backgroundColor: '#15803D', fontWeight: 700, textTransform: 'none', borderRadius: '8px' }}
               >
                 New GST Bill
@@ -632,6 +718,7 @@ export const GstBillPage: FC = () => {
               <TableHead sx={{ backgroundColor: '#F8FAFC' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>BILL NO</TableCell>
+                  <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>TYPE</TableCell>
                   <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>DATE</TableCell>
                   <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>CUSTOMER</TableCell>
                   <TableCell sx={{ fontWeight: 800, fontSize: '11.5px' }}>SALES TYPE</TableCell>
@@ -645,16 +732,30 @@ export const GstBillPage: FC = () => {
               <TableBody>
                 {filteredSavedBills.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} align="center" sx={{ py: 5, color: '#64748B' }}>
+                    <TableCell colSpan={10} align="center" sx={{ py: 5, color: '#64748B' }}>
                       No GST Bills found. Save a GST Bill to see its history here.
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredSavedBills.map((b, idx) => {
                     const id = b.id || b._id || String(idx);
+                    const category = b.billCategory || 'Crackers Bill';
                     return (
                       <TableRow key={id} hover>
                         <TableCell sx={{ fontWeight: 800, color: '#15803D' }}>#{b.billNo}</TableCell>
+                        <TableCell>
+                          <Chip
+                            label={category}
+                            size="small"
+                            sx={{
+                              height: '22px',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              backgroundColor: category === 'Pipe Bill' ? '#E0F2FE' : '#F0FDF4',
+                              color: category === 'Pipe Bill' ? '#0369A1' : '#15803D',
+                            }}
+                          />
+                        </TableCell>
                         <TableCell>{b.date || '-'}</TableCell>
                         <TableCell sx={{ fontWeight: 700 }}>{b.customerName || '-'}</TableCell>
                         <TableCell>{b.salesType || 'State Sales'}</TableCell>
@@ -665,6 +766,11 @@ export const GstBillPage: FC = () => {
                           ₹{Number(b.total || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                         </TableCell>
                         <TableCell align="center">
+                          <Tooltip title="Edit">
+                            <IconButton size="small" onClick={() => handleEditSavedBill(b)} sx={{ color: '#2563EB' }}>
+                              <ModeEditOutlineRoundedIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
                           <Tooltip title="Print">
                             <IconButton size="small" onClick={() => handlePrintSavedBill(b)} sx={{ color: '#15803D' }}>
                               <PrintOutlinedIcon fontSize="small" />
@@ -718,10 +824,12 @@ export const GstBillPage: FC = () => {
           </Box>
           <Box>
             <Typography variant="h6" sx={{ fontWeight: 800, color: '#0F172A', fontSize: '20px' }}>
-              GST Bill
+              {billSubTab === 'pipe' ? 'Pipe Bill (KG)' : 'Crackers Bill'}
             </Typography>
             <Typography variant="body2" sx={{ color: '#64748B', fontSize: '13px' }}>
-              Invoice details, product entry, transport &amp; GST tax summary
+              {billSubTab === 'pipe'
+                ? 'Pipe invoice details, KG measurement entry, transport & GST tax summary'
+                : 'Crackers invoice details, product entry, transport & GST tax summary'}
             </Typography>
           </Box>
         </Box>
@@ -753,7 +861,15 @@ export const GstBillPage: FC = () => {
               options={customers}
               getOptionLabel={(option) => (typeof option === 'string' ? option : option?.name || '')}
               value={selectedCustomer}
-              onChange={(_e, val) => setSelectedCustomer(val)}
+              onChange={(_e, val) => {
+                setSelectedCustomer(val);
+                if (val && typeof val !== 'string') {
+                  const detected = detectSalesTypeFromGstin(val, sellerInfo?.gstin);
+                  setSalesType(detected.salesType);
+                  if (val.agentName) setAgentName(val.agentName);
+                  if (val.transport) setTransport(val.transport);
+                }
+              }}
               renderInput={(params) => (
                 <TextField {...params} label="Select Customer" placeholder="Type customer name..." size="small" fullWidth />
               )}
@@ -866,7 +982,7 @@ export const GstBillPage: FC = () => {
         </Typography>
 
         <SalesBillingGrid
-          mode="gst-bill"
+          mode={currentGridMode}
           rows={rows}
           draftRow={draftRow}
           products={products}
@@ -1090,7 +1206,7 @@ export const GstBillPage: FC = () => {
             startIcon={<CheckCircleOutlineRoundedIcon />}
             sx={{ backgroundColor: '#15803D', fontWeight: 700, textTransform: 'none', px: 3, '&:hover': { backgroundColor: '#166534' } }}
           >
-            {saving ? 'Saving...' : 'Save GST Bill'}
+            {saving ? 'Saving...' : editingBillId ? 'Update GST Bill' : 'Save GST Bill'}
           </Button>
         </Box>
       </Paper>
