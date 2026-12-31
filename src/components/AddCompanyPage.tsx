@@ -63,9 +63,7 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
 }) => {
   const [formData, setFormData] = useState({
     companyName: '',
-    street: '',
-    additionalAddress: '',
-    place: '',
+    address: '',
     gstin: '',
     accountYear: '2026-2027',
     dateFrom: '2026-04-01',
@@ -87,6 +85,16 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
     shortName: '',
   });
   const [loading, setLoading] = useState(false);
+  const [companyTypeOptions, setCompanyTypeOptions] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('thalai_company_types');
+      return raw ? JSON.parse(raw) : ['REGULAR', 'COMPOSITION', 'UNREGISTERED', 'SEZ'];
+    } catch {
+      return ['REGULAR', 'COMPOSITION', 'UNREGISTERED', 'SEZ'];
+    }
+  });
+  const [addingCompanyType, setAddingCompanyType] = useState(false);
+  const [newCompanyTypeInput, setNewCompanyTypeInput] = useState('');
 
   const handleChange =
     (field: keyof typeof formData) =>
@@ -95,6 +103,7 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
       if (field === 'mobileNo' || field === 'phoneNos') nextVal = sanitizeMobile(nextVal);
       if (field === 'panNo') nextVal = sanitizePan(nextVal);
       if (field === 'gstin') nextVal = sanitizeGstin(nextVal);
+      if (field === 'ifsc') nextVal = nextVal.toUpperCase();
       setFormData((prev) => ({
         ...prev,
         [field]: nextVal,
@@ -102,13 +111,10 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
     };
 
   const handleSubmit = async () => {
-    const combinedAddress = [formData.street, formData.additionalAddress, formData.place]
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .join(', ');
+    const combinedAddress = formData.address.trim();
 
     if (!formData.companyName.trim() || !combinedAddress) {
-      alert('Please fill in required fields (Company Name and at least one Address field such as Street or Place)');
+      alert('Please fill in required fields (Company Name and Address)');
       return;
     }
 
@@ -116,9 +122,6 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
       setLoading(true);
       await CompaniesApi.create({
         name: formData.companyName.trim(),
-        street: formData.street.trim(),
-        additionalAddress: formData.additionalAddress.trim(),
-        place: formData.place.trim(),
         address: combinedAddress,
         gstin: formData.gstin.trim() || 'N/A',
         accountYear: formData.accountYear.trim(),
@@ -196,26 +199,10 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <LabeledInput
-                label="Street *"
-                value={formData.street}
-                onChange={handleChange('street')}
-                placeholder="Street / Door No."
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <LabeledInput
-                label="Addl. Address"
-                value={formData.additionalAddress}
-                onChange={handleChange('additionalAddress')}
-                placeholder="Landmark / Area"
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <LabeledInput
-                label="Place *"
-                value={formData.place}
-                onChange={handleChange('place')}
-                placeholder="City / Town"
+                label="Address *"
+                value={formData.address}
+                onChange={handleChange('address')}
+                placeholder="Full Company Address"
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -379,19 +366,64 @@ export const AddCompanyPage: FC<AddCompanyPageProps> = ({
             <Grid size={{ xs: 12, sm: 6 }}>
               <Box>
                 <Typography sx={FIELD_LABEL_SX}>Company Type</Typography>
-                <TextField
-                  select
-                  fullWidth
-                  size="small"
-                  value={formData.companyType}
-                  onChange={handleChange('companyType')}
-                  sx={COMPACT_FIELD_SX}
-                >
-                  <MenuItem value="REGULAR">REGULAR</MenuItem>
-                  <MenuItem value="COMPOSITION">COMPOSITION</MenuItem>
-                  <MenuItem value="UNREGISTERED">UNREGISTERED</MenuItem>
-                  <MenuItem value="SEZ">SEZ</MenuItem>
-                </TextField>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                    <TextField
+                      select
+                      fullWidth
+                      size="small"
+                      value={formData.companyType}
+                      onChange={handleChange('companyType')}
+                      sx={COMPACT_FIELD_SX}
+                    >
+                      {!companyTypeOptions.includes(formData.companyType) && formData.companyType && (
+                        <MenuItem value={formData.companyType}>{formData.companyType}</MenuItem>
+                      )}
+                      {companyTypeOptions.map((ct) => (
+                        <MenuItem key={ct} value={ct}>
+                          {ct}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      onClick={() => setAddingCompanyType((prev) => !prev)}
+                      sx={{ whiteSpace: 'nowrap', height: '38px' }}
+                    >
+                      + Add
+                    </Button>
+                  </Box>
+                  {addingCompanyType && (
+                    <Box sx={{ display: 'flex', gap: 1 }}>
+                      <TextField
+                        size="small"
+                        fullWidth
+                        placeholder="Enter company type"
+                        value={newCompanyTypeInput}
+                        onChange={(e) => setNewCompanyTypeInput(e.target.value.toUpperCase())}
+                      />
+                      <Button
+                        variant="contained"
+                        size="small"
+                        onClick={() => {
+                          const trimmed = newCompanyTypeInput.trim().toUpperCase();
+                          if (!trimmed) return;
+                          if (!companyTypeOptions.includes(trimmed)) {
+                            const next = [...companyTypeOptions, trimmed];
+                            setCompanyTypeOptions(next);
+                            localStorage.setItem('thalai_company_types', JSON.stringify(next));
+                          }
+                          setFormData((prev) => ({ ...prev, companyType: trimmed }));
+                          setNewCompanyTypeInput('');
+                          setAddingCompanyType(false);
+                        }}
+                      >
+                        Save
+                      </Button>
+                    </Box>
+                  )}
+                </Box>
               </Box>
             </Grid>
           </Grid>

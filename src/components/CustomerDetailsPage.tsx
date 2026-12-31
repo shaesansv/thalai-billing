@@ -87,6 +87,16 @@ export const CustomerDetailsPage: FC = () => {
   const [editingCustomer, setEditingCustomer] = useState<CustomerRecord | null>(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
+  const [companyTypeOptions, setCompanyTypeOptions] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('thalai_company_types');
+      return raw ? JSON.parse(raw) : ['REGULAR', 'COMPOSITION', 'UNREGISTERED', 'SEZ'];
+    } catch {
+      return ['REGULAR', 'COMPOSITION', 'UNREGISTERED', 'SEZ'];
+    }
+  });
+  const [addingCompanyType, setAddingCompanyType] = useState(false);
+  const [newCompanyTypeInput, setNewCompanyTypeInput] = useState('');
 
   const fetchCustomers = async () => {
     try {
@@ -480,18 +490,63 @@ export const CustomerDetailsPage: FC = () => {
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Company Type
               </Typography>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                value={formData.companyType}
-                onChange={(e) => setFormData({ ...formData, companyType: e.target.value })}
-              >
-                <MenuItem value="REGULAR">REGULAR</MenuItem>
-                <MenuItem value="COMPOSITION">COMPOSITION</MenuItem>
-                <MenuItem value="UNREGISTERED">UNREGISTERED</MenuItem>
-                <MenuItem value="SEZ">SEZ</MenuItem>
-              </TextField>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    value={formData.companyType}
+                    onChange={(e) => setFormData({ ...formData, companyType: e.target.value })}
+                  >
+                    {!companyTypeOptions.includes(formData.companyType) && formData.companyType && (
+                      <MenuItem value={formData.companyType}>{formData.companyType}</MenuItem>
+                    )}
+                    {companyTypeOptions.map((ct) => (
+                      <MenuItem key={ct} value={ct}>
+                        {ct}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={() => setAddingCompanyType((prev) => !prev)}
+                    sx={{ whiteSpace: 'nowrap', height: '38px' }}
+                  >
+                    + Add
+                  </Button>
+                </Box>
+                {addingCompanyType && (
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      placeholder="Enter company type"
+                      value={newCompanyTypeInput}
+                      onChange={(e) => setNewCompanyTypeInput(e.target.value.toUpperCase())}
+                    />
+                    <Button
+                      variant="contained"
+                      size="small"
+                      onClick={() => {
+                        const trimmed = newCompanyTypeInput.trim().toUpperCase();
+                        if (!trimmed) return;
+                        if (!companyTypeOptions.includes(trimmed)) {
+                          const next = [...companyTypeOptions, trimmed];
+                          setCompanyTypeOptions(next);
+                          localStorage.setItem('thalai_company_types', JSON.stringify(next));
+                        }
+                        setFormData({ ...formData, companyType: trimmed });
+                        setNewCompanyTypeInput('');
+                        setAddingCompanyType(false);
+                      }}
+                    >
+                      Save
+                    </Button>
+                  </Box>
+                )}
+              </Box>
             </Grid>
           </Grid>
 

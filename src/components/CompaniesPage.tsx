@@ -113,6 +113,16 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
     shortName: '',
   });
   const [editLoading, setEditLoading] = useState(false);
+  const [companyTypeOptions, setCompanyTypeOptions] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('thalai_company_types');
+      return raw ? JSON.parse(raw) : ['REGULAR', 'COMPOSITION', 'UNREGISTERED', 'SEZ'];
+    } catch {
+      return ['REGULAR', 'COMPOSITION', 'UNREGISTERED', 'SEZ'];
+    }
+  });
+  const [addingCompanyType, setAddingCompanyType] = useState(false);
+  const [newCompanyTypeInput, setNewCompanyTypeInput] = useState('');
   const autoOpenedActiveRef = useRef(false);
 
   const fetchCompanies = async () => {
@@ -194,10 +204,11 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
     if (!id) return;
 
     const combinedAddress =
+      editFormData.address.trim() ||
       [editFormData.street, editFormData.additionalAddress, editFormData.place]
         .map((s) => s.trim())
         .filter(Boolean)
-        .join(', ') || editFormData.address.trim();
+        .join(', ');
 
     if (!editFormData.name.trim() || !combinedAddress) {
       alert('Please fill in Company Name and Address');
@@ -342,35 +353,13 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Street
+                Address *
               </Typography>
               <TextField
                 fullWidth
                 size="small"
-                value={editFormData.street}
-                onChange={(e) => setEditFormData({ ...editFormData, street: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Addl. Address
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.additionalAddress}
-                onChange={(e) => setEditFormData({ ...editFormData, additionalAddress: e.target.value })}
-              />
-            </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
-                Place
-              </Typography>
-              <TextField
-                fullWidth
-                size="small"
-                value={editFormData.place}
-                onChange={(e) => setEditFormData({ ...editFormData, place: e.target.value })}
+                value={editFormData.address}
+                onChange={(e) => setEditFormData({ ...editFormData, address: e.target.value })}
               />
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}>
@@ -493,7 +482,8 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
                 fullWidth
                 size="small"
                 value={editFormData.ifsc}
-                onChange={(e) => setEditFormData({ ...editFormData, ifsc: e.target.value })}
+                onChange={(e) => setEditFormData({ ...editFormData, ifsc: e.target.value.toUpperCase() })}
+                placeholder="e.g. SBIN0001234"
               />
             </Grid>
           </Grid>
@@ -580,22 +570,63 @@ export const CompaniesPage: FC<CompaniesPageProps> = ({
               <Typography sx={{ fontSize: '13px', fontWeight: 700, color: '#1E293B', mb: 0.75 }}>
                 Company Type
               </Typography>
-              <TextField
-                select
-                fullWidth
-                size="small"
-                value={editFormData.companyType}
-                onChange={(e) => setEditFormData({ ...editFormData, companyType: e.target.value })}
-              >
-                {!['REGULAR', 'COMPOSITION', 'UNREGISTERED', 'SEZ'].includes(editFormData.companyType) &&
-                  editFormData.companyType && (
-                    <MenuItem value={editFormData.companyType}>{editFormData.companyType}</MenuItem>
-                  )}
-                <MenuItem value="REGULAR">REGULAR</MenuItem>
-                <MenuItem value="COMPOSITION">COMPOSITION</MenuItem>
-                <MenuItem value="UNREGISTERED">UNREGISTERED</MenuItem>
-                <MenuItem value="SEZ">SEZ</MenuItem>
-              </TextField>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                  <TextField
+                    select
+                    fullWidth
+                    size="small"
+                    value={editFormData.companyType}
+                    onChange={(e) => setEditFormData({ ...editFormData, companyType: e.target.value })}
+                  >
+                    {!companyTypeOptions.includes(editFormData.companyType) && editFormData.companyType && (
+                      <MenuItem value={editFormData.companyType}>{editFormData.companyType}</MenuItem>
+                    )}
+                    {companyTypeOptions.map((ct) => (
+                      <MenuItem key={ct} value={ct}>
+                        {ct}
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={() => setAddingCompanyType((prev) => !prev)}
+                    sx={{ whiteSpace: 'nowrap', height: '38px' }}
+                  >
+                    + Add
+                  </Button>
+                </Box>
+                {addingCompanyType && (
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    <TextField
+                      size="small"
+                      fullWidth
+                      placeholder="Enter company type"
+                      value={newCompanyTypeInput}
+                      onChange={(e) => setNewCompanyTypeInput(e.target.value.toUpperCase())}
+                    />
+                    <Button
+                      variant="contained"
+                      size="small"
+                      onClick={() => {
+                        const trimmed = newCompanyTypeInput.trim().toUpperCase();
+                        if (!trimmed) return;
+                        if (!companyTypeOptions.includes(trimmed)) {
+                          const next = [...companyTypeOptions, trimmed];
+                          setCompanyTypeOptions(next);
+                          localStorage.setItem('thalai_company_types', JSON.stringify(next));
+                        }
+                        setEditFormData({ ...editFormData, companyType: trimmed });
+                        setNewCompanyTypeInput('');
+                        setAddingCompanyType(false);
+                      }}
+                    >
+                      Save
+                    </Button>
+                  </Box>
+                )}
+              </Box>
             </Grid>
           </Grid>
 
