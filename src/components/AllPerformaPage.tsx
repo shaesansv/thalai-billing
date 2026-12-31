@@ -66,9 +66,14 @@ interface EditProductItem {
 interface AllPerformaPageProps {
   onAddNewPerforma?: () => void;
   onSelectCustomerForBill?: (customerName: string, subTab?: any) => void;
+  onEditPerforma?: (performa: any) => void;
 }
 
-export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, onSelectCustomerForBill: _onSelectCustomerForBill }) => {
+export const AllPerformaPage: FC<AllPerformaPageProps> = ({
+  onAddNewPerforma,
+  onSelectCustomerForBill: _onSelectCustomerForBill,
+  onEditPerforma,
+}) => {
   const [performas, setPerformas] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -314,8 +319,17 @@ export const AllPerformaPage: FC<AllPerformaPageProps> = ({ onAddNewPerforma, on
     setPrintModalOpen(true);
   };
 
-  // Open Edit Performa Modal
+  // Open Edit Performa (in-page if onEditPerforma provided, otherwise modal)
   const handleOpenEditModal = async (performa: any) => {
+    if (onEditPerforma) {
+      try {
+        const res = await PerformasApi.getById(performa._id).catch(() => null);
+        onEditPerforma(res || performa);
+      } catch {
+        onEditPerforma(performa);
+      }
+      return;
+    }
     try {
       setEditLoading(true);
       setEditModalOpen(true);

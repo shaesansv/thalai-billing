@@ -163,6 +163,257 @@ export const BillPrintTemplate: React.FC<BillPrintTemplateProps> = ({ bill, copy
   const docTitle = bill.isGstBill ? 'TAX INVOICE' : 'ESTIMATE / PARTICULAR BILL';
   const colCount = bill.isGstBill ? 8 : 7;
 
+  if (bill.isGstBill) {
+    const items = bill.products || [];
+    const fillerCount = Math.max(0, 14 - items.length);
+    return (
+      <div
+        className="thalai-bill-container"
+        style={{
+          width: '100%',
+          maxWidth: '794px',
+          margin: '0 auto',
+          backgroundColor: '#FFFFFF',
+          color: '#000000',
+          fontFamily: 'Arial, Helvetica, sans-serif',
+          fontSize: '12px',
+          lineHeight: 1.35,
+          padding: '14px',
+          boxSizing: 'border-box',
+        }}
+      >
+        <div style={{ border: '1.5px solid #000000' }}>
+          {/* Top Header */}
+          <div style={{ padding: '6px 10px 10px 10px', borderBottom: '1px solid #000000' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '11.5px', fontWeight: 700 }}>
+              <span>{sellerGstin ? `GSTIN:${sellerGstin}` : ''}</span>
+              <span style={{ fontSize: '13px', fontWeight: 800, letterSpacing: '0.5px' }}>TAX INVOICE</span>
+              <span style={{ minWidth: '120px', textAlign: 'right' }} />
+            </div>
+            <div style={{ textAlign: 'center', marginTop: '6px' }}>
+              <div style={{ fontSize: '21px', fontWeight: 900, letterSpacing: '0.5px' }}>{sellerName}</div>
+              {sellerAddress && <div style={{ fontSize: '11.5px', marginTop: '2px' }}>{sellerAddress}</div>}
+            </div>
+          </div>
+
+          {/* To & Invoice Meta */}
+          <table style={{ width: '100%', borderCollapse: 'collapse', borderBottom: '1px solid #000000' }}>
+            <tbody>
+              <tr>
+                <td style={{ width: '66%', verticalAlign: 'top', padding: '6px 10px', borderRight: '1px solid #000000' }}>
+                  <div style={{ fontSize: '11.5px' }}>To</div>
+                  <div style={{ fontSize: '12.5px', fontWeight: 800, marginTop: '2px' }}>
+                    M/s.{bill.customerName || '-'}
+                  </div>
+                  {bill.customerAddress && (
+                    <div style={{ fontSize: '11.5px', whiteSpace: 'pre-line', marginTop: '2px' }}>
+                      {bill.customerAddress}
+                    </div>
+                  )}
+                  {bill.customerGst && (
+                    <div style={{ fontSize: '12px', fontWeight: 800, marginTop: '6px' }}>
+                      GSTIN:{bill.customerGst}
+                    </div>
+                  )}
+                </td>
+                <td style={{ width: '34%', verticalAlign: 'top', padding: 0 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px' }}>
+                    <tbody>
+                      <tr style={{ borderBottom: '1px solid #000000' }}>
+                        <td colSpan={2} style={{ padding: '4px 8px', fontWeight: 700, textTransform: 'uppercase' }}>
+                          {copyLabel || 'ORIGINAL'}
+                        </td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid #000000' }}>
+                        <td style={{ padding: '4px 8px', borderRight: '1px solid #000000', width: '42%' }}>Number</td>
+                        <td style={{ padding: '4px 8px', fontWeight: 700, textAlign: 'center' }}>{bill.billNo || '-'}</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid #000000' }}>
+                        <td style={{ padding: '4px 8px', borderRight: '1px solid #000000' }}>Date</td>
+                        <td style={{ padding: '4px 8px', textAlign: 'center' }}>{bill.date || '-'}</td>
+                      </tr>
+                      <tr>
+                        <td style={{ padding: '4px 8px', borderRight: '1px solid #000000' }}>HSN Code</td>
+                        <td style={{ padding: '4px 8px', textAlign: 'center' }}>{bill.hsnCode || '3604'}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          {/* Items Table */}
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid #000000', backgroundColor: '#FAFAFA' }}>
+                <th style={{ borderRight: '1px solid #000000', padding: '5px 4px', width: '38px', textAlign: 'center' }}>Sl.</th>
+                <th style={{ borderRight: '1px solid #000000', padding: '5px 8px', textAlign: 'left' }}>Particulars</th>
+                <th style={{ borderRight: '1px solid #000000', padding: '5px 6px', width: '54px', textAlign: 'center' }}>Case</th>
+                <th style={{ borderRight: '1px solid #000000', padding: '5px 6px', width: '62px', textAlign: 'center' }}>Content</th>
+                <th style={{ borderRight: '1px solid #000000', padding: '5px 6px', width: '68px', textAlign: 'center' }}>Quantity</th>
+                <th style={{ borderRight: '1px solid #000000', padding: '5px 6px', width: '78px', textAlign: 'right' }}>Rate</th>
+                <th style={{ borderRight: '1px solid #000000', padding: '5px 6px', width: '64px', textAlign: 'center' }}>Per</th>
+                <th style={{ padding: '5px 8px', width: '96px', textAlign: 'right' }}>Amount ₹</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item, idx) => {
+                const nosVal = parseFloat(String(item.quantity)) || 0;
+                const contentVal = parseFloat(String(item.pktUnit)) || 1;
+                const qtyVal = nosVal * contentVal;
+                const rateVal = parseFloat(String(item.rate)) || 0;
+                const numAmt = parseFloat(String(item.amount).replace(/,/g, '')) || 0;
+                const perLabel = `${contentVal}${item.uom || 'BOX'}`;
+                return (
+                  <tr key={idx} style={{ borderBottom: '1px solid #D1D5DB' }}>
+                    <td style={{ borderRight: '1px solid #000000', padding: '4px', textAlign: 'center' }}>{idx + 1}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '4px 8px' }}>{item.particular || '-'}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '4px 6px', textAlign: 'right' }}>{nosVal}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '4px 6px', textAlign: 'right' }}>{contentVal}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '4px 6px', textAlign: 'right' }}>{qtyVal}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '4px 6px', textAlign: 'right' }}>{fmt(rateVal)}</td>
+                    <td style={{ borderRight: '1px solid #000000', padding: '4px 6px', textAlign: 'center' }}>{perLabel}</td>
+                    <td style={{ padding: '4px 8px', textAlign: 'right' }}>{fmt(numAmt)}</td>
+                  </tr>
+                );
+              })}
+              {Array.from({ length: fillerCount }).map((_, fIdx) => (
+                <tr key={`filler-${fIdx}`} style={{ height: '22px' }}>
+                  <td style={{ borderRight: '1px solid #000000' }} />
+                  <td style={{ borderRight: '1px solid #000000' }} />
+                  <td style={{ borderRight: '1px solid #000000' }} />
+                  <td style={{ borderRight: '1px solid #000000' }} />
+                  <td style={{ borderRight: '1px solid #000000' }} />
+                  <td style={{ borderRight: '1px solid #000000' }} />
+                  <td style={{ borderRight: '1px solid #000000' }} />
+                  <td />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {/* Lower Summary Box */}
+          <table style={{ width: '100%', borderCollapse: 'collapse', borderTop: '1px solid #000000', fontSize: '11.5px' }}>
+            <tbody>
+              <tr>
+                {/* Left: Total Cases, Destination, Transport, Vehicle, Bank Details */}
+                <td style={{ width: '58%', verticalAlign: 'top', borderRight: '1px solid #000000', padding: 0 }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px' }}>
+                    <tbody>
+                      <tr style={{ borderBottom: '1px solid #000000' }}>
+                        <td style={{ width: '100px', padding: '3px 8px', borderRight: '1px solid #000000' }}>Total Cases</td>
+                        <td style={{ padding: '3px 10px' }}>{computedCases} Cases</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid #000000' }}>
+                        <td style={{ padding: '3px 8px', borderRight: '1px solid #000000' }}>Destination</td>
+                        <td style={{ padding: '3px 10px' }}>{bill.customerState || bill.customerAddress || '-'}</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid #000000' }}>
+                        <td style={{ padding: '3px 8px', borderRight: '1px solid #000000' }}>Transport</td>
+                        <td style={{ padding: '3px 10px' }}>{transportName}</td>
+                      </tr>
+                      <tr style={{ borderBottom: '1px solid #000000' }}>
+                        <td style={{ padding: '3px 8px', borderRight: '1px solid #000000' }}>Vehicle</td>
+                        <td style={{ padding: '3px 10px' }}>{bill.vehicleNo || ''}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <div style={{ padding: '8px 10px', fontSize: '11.5px' }}>
+                    <div style={{ fontWeight: 800, marginBottom: '3px' }}>Bank Details</div>
+                    <div>Bank Name : {seller.bankName || '-'}</div>
+                    <div>Account No.: {seller.bankAccountNo || '-'}</div>
+                    <div>IFSC &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: {seller.ifsc || '-'}</div>
+                  </div>
+                </td>
+
+                {/* Right: Goods Value, Charges, GST, Total Amount */}
+                <td style={{ width: '42%', verticalAlign: 'top', padding: '8px 10px' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+                    <tbody>
+                      <tr>
+                        <td style={{ padding: '2px 0' }}>Goods Value</td>
+                        <td style={{ padding: '2px 0', textAlign: 'right' }}>{fmt(subtotal)}</td>
+                      </tr>
+                      {discountAmt > 0 && (
+                        <tr>
+                          <td style={{ padding: '2px 0' }}>{discountLabel}</td>
+                          <td style={{ padding: '2px 0', textAlign: 'right' }}>-{fmt(discountAmt)}</td>
+                        </tr>
+                      )}
+                      {packingAmt > 0 && (
+                        <tr>
+                          <td style={{ padding: '2px 0' }}>{packingLabel}</td>
+                          <td style={{ padding: '2px 0', textAlign: 'right' }}>{fmt(packingAmt)}</td>
+                        </tr>
+                      )}
+                      {mahamaiAmt > 0 && (
+                        <tr>
+                          <td style={{ padding: '2px 0' }}>{mahamaiLabel}</td>
+                          <td style={{ padding: '2px 0', textAlign: 'right' }}>{fmt(mahamaiAmt)}</td>
+                        </tr>
+                      )}
+                      {cgstAmt > 0 && (
+                        <tr>
+                          <td style={{ padding: '2px 0' }}>CGST @ {bill.cgstRate || 0}%</td>
+                          <td style={{ padding: '2px 0', textAlign: 'right' }}>{fmt(cgstAmt)}</td>
+                        </tr>
+                      )}
+                      {sgstAmt > 0 && (
+                        <tr>
+                          <td style={{ padding: '2px 0' }}>SGST @ {bill.sgstRate || 0}%</td>
+                          <td style={{ padding: '2px 0', textAlign: 'right' }}>{fmt(sgstAmt)}</td>
+                        </tr>
+                      )}
+                      {igstAmt > 0 && (
+                        <tr>
+                          <td style={{ padding: '2px 0' }}>IGST @ {bill.igstRate || 0}%</td>
+                          <td style={{ padding: '2px 0', textAlign: 'right' }}>{fmt(igstAmt)}</td>
+                        </tr>
+                      )}
+                      <tr>
+                        <td style={{ padding: '6px 0 2px 0', borderTop: '1px solid #000000', fontWeight: 700 }}>Total Amount</td>
+                        <td style={{ padding: '6px 0 2px 0', borderTop: '1px solid #000000', textAlign: 'right', fontWeight: 800 }}>
+                          {fmt(finalTotalNum)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          {/* Amount in Words */}
+          <div style={{ padding: '5px 10px', borderTop: '1px solid #000000', borderBottom: '1px solid #000000', fontSize: '11.5px' }}>
+            {amountInWords(finalTotalNum)}
+          </div>
+
+          {/* Terms & Signature Footer */}
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '10px' }}>
+            <tbody>
+              <tr>
+                <td style={{ width: '50%', padding: '6px 10px', borderRight: '1px solid #000000', verticalAlign: 'top' }}>
+                  <div>1. Certified that the particulars given above are true and correct.</div>
+                  <div>2. Goods once sold cannot be taken back on any account.</div>
+                  <div>3. Our responsibility ceases at the goods leaves our godown and we are not responsible for any loss or damage during transit.</div>
+                  <div>4. Rate Quoted are EX-FACTORY</div>
+                  <div>5. Subject to Sivakasi Jurisdiction.</div>
+                  <div style={{ textAlign: 'right', marginTop: '4px', fontWeight: 700 }}>E.&amp;O.E.</div>
+                </td>
+                <td style={{ width: '50%', padding: '8px 10px', textAlign: 'center', verticalAlign: 'space-between' }}>
+                  <div style={{ fontWeight: 800, fontSize: '11.5px' }}>For {sellerName}</div>
+                  <div style={{ marginTop: '36px', fontSize: '11px' }}>{signatoryLabel}</div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className="thalai-bill-container"

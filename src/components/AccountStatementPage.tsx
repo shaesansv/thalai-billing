@@ -20,8 +20,11 @@ import {
 import PrintOutlinedIcon from '@mui/icons-material/PrintOutlined';
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded';
 import AccountBalanceRoundedIcon from '@mui/icons-material/AccountBalanceRounded';
+import BusinessRoundedIcon from '@mui/icons-material/BusinessRounded';
+import PersonOutlineRoundedIcon from '@mui/icons-material/PersonOutlineRounded';
 import {
   CompaniesApi,
+  CustomersApi,
   AccountsApi,
   ParticularsApi,
   PerformasApi,
@@ -50,13 +53,16 @@ const normalizeDate = (raw?: string): string => {
 };
 
 export const AccountStatementPage: FC = () => {
+  const [historyTab, setHistoryTab] = useState<'company' | 'customer'>('company');
   const [fromDate, setFromDate] = useState<string>('2026-04-01');
   const [toDate, setToDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [selectedCompany, setSelectedCompany] = useState<string>(() => {
     return localStorage.getItem('thalai_active_company') || 'ALL';
   });
+  const [selectedCustomer, setSelectedCustomer] = useState<string>('ALL');
 
   const [companies, setCompanies] = useState<string[]>([]);
+  const [customers, setCustomers] = useState<string[]>([]);
   const [accountsData, setAccountsData] = useState<any[]>([]);
   const [particularsData, setParticularsData] = useState<any[]>([]);
   const [performasData, setPerformasData] = useState<any[]>([]);
@@ -68,19 +74,26 @@ export const AccountStatementPage: FC = () => {
     setLoading(true);
     Promise.all([
       CompaniesApi.getAll().catch(() => []),
+      CustomersApi.getAll().catch(() => []),
       AccountsApi.getAll().catch(() => []),
       ParticularsApi.getAll().catch(() => []),
       PerformasApi.getAll().catch(() => []),
       DaybookApi.getAll().catch(() => []),
     ])
-      .then(([compRes, accRes, partRes, perfRes, dayRes]) => {
+      .then(([compRes, custRes, accRes, partRes, perfRes, dayRes]) => {
         if (!mounted) return;
         const compNames = Array.isArray(compRes)
           ? Array.from(new Set(compRes.map((c: any) => (c.name || '').trim()).filter(Boolean))).sort((a, b) =>
               a.localeCompare(b, undefined, { sensitivity: 'base' })
             )
           : [];
+        const custNames = Array.isArray(custRes)
+          ? Array.from(new Set(custRes.map((c: any) => (c.name || '').trim()).filter(Boolean))).sort((a, b) =>
+              a.localeCompare(b, undefined, { sensitivity: 'base' })
+            )
+          : [];
         setCompanies(compNames);
+        setCustomers(custNames);
         setAccountsData(Array.isArray(accRes) ? accRes : []);
         setParticularsData(Array.isArray(partRes) ? partRes : []);
         setPerformasData(Array.isArray(perfRes) ? perfRes : perfRes?.data || []);
@@ -165,23 +178,33 @@ export const AccountStatementPage: FC = () => {
     }
 
     const compFilter = selectedCompany.trim().toLowerCase();
+    const custFilter = selectedCustomer.trim().toLowerCase();
 
     return rows
       .filter((r) => {
         if (fromDate && r.date && r.date < fromDate) return false;
         if (toDate && r.date && r.date > toDate) return false;
 
-        if (selectedCompany !== 'ALL') {
-          const matchesCompany =
-            r.companyName.toLowerCase().includes(compFilter) ||
-            r.partyName.toLowerCase().includes(compFilter) ||
-            r.details.toLowerCase().includes(compFilter);
-          if (!matchesCompany) return false;
+        if (historyTab === 'company') {
+          if (selectedCompany !== 'ALL') {
+            const matchesCompany =
+              r.companyName.toLowerCase().includes(compFilter) ||
+              r.partyName.toLowerCase().includes(compFilter) ||
+              r.details.toLowerCase().includes(compFilter);
+            if (!matchesCompany) return false;
+          }
+        } else {
+          if (selectedCustomer !== 'ALL') {
+            const matchesCustomer =
+              r.partyName.toLowerCase().includes(custFilter) ||
+              r.details.toLowerCase().includes(custFilter);
+            if (!matchesCustomer) return false;
+          }
         }
         return true;
       })
       .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  }, [accountsData, particularsData, performasData, daybookData, fromDate, toDate, selectedCompany]);
+  }, [accountsData, particularsData, performasData, daybookData, fromDate, toDate, selectedCompany, selectedCustomer, historyTab]);
 
   // Compute running balance and totals
   const { rowsWithBalance, totalDebit, totalCredit, netBalance } = useMemo(() => {
@@ -206,6 +229,7 @@ export const AccountStatementPage: FC = () => {
     setFromDate('2026-04-01');
     setToDate(new Date().toISOString().slice(0, 10));
     setSelectedCompany('ALL');
+    setSelectedCustomer('ALL');
   };
 
   return (
@@ -237,10 +261,12 @@ export const AccountStatementPage: FC = () => {
           </Box>
           <Box>
             <Typography variant="h2" sx={{ fontSize: '20px', fontWeight: 800, color: '#0F172A' }}>
-              Account Statement
+              Account Statement — {historyTab === 'company' ? 'Company History' : 'Customer History'}
             </Typography>
             <Typography sx={{ fontSize: '13px', color: '#64748B' }}>
-              View complete transaction history filtered by date range and company
+              {historyTab === 'company'
+                ? 'View complete transaction history filtered by date range and company'
+                : 'View complete transaction history filtered by date range and customer'}
             </Typography>
           </Box>
         </Box>
@@ -261,7 +287,65 @@ export const AccountStatementPage: FC = () => {
         </Button>
       </Box>
 
-      {/* Filters Card: From Date, To Date, Company Dropdown */}
+      {/* Sub-Tabs: Company History | Customer History */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 3,
+          mb: 2.5,
+          borderBottom: '1px solid #E2E8F0',
+          pb: 0.5,
+        }}
+      >
+        {(
+          [
+            { key: 'company', label: 'Company History', icon: <BusinessRoundedIcon sx={{ fontSize: 18 }} /> },
+            { key: 'customer', label: 'Customer History', icon: <PersonOutlineRoundedIcon sx={{ fontSize: 18 }} /> },
+          ] as const
+        ).map((tab) => {
+          const isActive = historyTab === tab.key;
+          return (
+            <Box
+              key={tab.key}
+              onClick={() => setHistoryTab(tab.key)}
+              sx={{ position: 'relative', pb: 1.2, cursor: 'pointer' }}
+            >
+              <Typography
+                sx={{
+                  fontSize: '14px',
+                  fontWeight: isActive ? 800 : 600,
+                  color: isActive ? '#15803D' : '#64748B',
+                  px: 0.5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.8,
+                  '&:hover': { color: '#15803D' },
+                }}
+              >
+                {tab.icon}
+                {tab.label}
+              </Typography>
+              {isActive && (
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: '2.5px',
+                    backgroundColor: '#15803D',
+                    borderTopLeftRadius: '2px',
+                    borderTopRightRadius: '2px',
+                  }}
+                />
+              )}
+            </Box>
+          );
+        })}
+      </Box>
+
+      {/* Filters Card: From Date, To Date, Company OR Customer Dropdown */}
       <Paper
         elevation={0}
         sx={{
@@ -300,21 +384,39 @@ export const AccountStatementPage: FC = () => {
             slotProps={{ inputLabel: { shrink: true } }}
           />
 
-          <TextField
-            select
-            label="Company"
-            size="small"
-            fullWidth
-            value={selectedCompany}
-            onChange={(e) => setSelectedCompany(e.target.value)}
-          >
-            <MenuItem value="ALL">All Companies</MenuItem>
-            {companies.map((comp) => (
-              <MenuItem key={comp} value={comp}>
-                {comp}
-              </MenuItem>
-            ))}
-          </TextField>
+          {historyTab === 'company' ? (
+            <TextField
+              select
+              label="Company"
+              size="small"
+              fullWidth
+              value={selectedCompany}
+              onChange={(e) => setSelectedCompany(e.target.value)}
+            >
+              <MenuItem value="ALL">All Companies</MenuItem>
+              {companies.map((comp) => (
+                <MenuItem key={comp} value={comp}>
+                  {comp}
+                </MenuItem>
+              ))}
+            </TextField>
+          ) : (
+            <TextField
+              select
+              label="Customer"
+              size="small"
+              fullWidth
+              value={selectedCustomer}
+              onChange={(e) => setSelectedCustomer(e.target.value)}
+            >
+              <MenuItem value="ALL">All Customers</MenuItem>
+              {customers.map((cust) => (
+                <MenuItem key={cust} value={cust}>
+                  {cust}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
 
           <Button
             variant="outlined"

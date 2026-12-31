@@ -61,6 +61,7 @@ import {
 import { PerformaPrintModal } from './PerformaPrintModal';
 import type { PerformaPrintData } from './PerformaPrintTemplate';
 import { AllPerformaPage } from './AllPerformaPage';
+import { detectSalesTypeFromGstin } from '../utils/inputValidation';
 import { sharePerformaOnWhatsApp } from '../utils/whatsappUtils';
 import {
   buildSellerInfoFromCompany,
@@ -182,6 +183,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
 
   // Product Rows
   const [productRows, setProductRows] = useState<ProductRowItem[]>([]);
+  const [editingPerformaId, setEditingPerformaId] = useState<string | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
 
   // Customer Performa List Sub-page State
@@ -562,6 +564,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
 
   // Reset Form
   const handleReset = async () => {
+    setEditingPerformaId(null);
     setProductRows([]);
     setDraftRow(EMPTY_PERFORMA_DRAFT);
     setNotes('');
@@ -662,11 +665,13 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         })),
       };
 
-      const created = await PerformasApi.create(payload);
+      const saved = editingPerformaId
+        ? await PerformasApi.update(editingPerformaId, payload)
+        : await PerformasApi.create(payload);
 
       setToast({
         open: true,
-        message: `Performa ${created.performaNumber || performaNumber} created successfully!`,
+        message: `Performa ${saved.performaNumber || performaNumber} ${editingPerformaId ? 'updated' : 'created'} successfully!`,
         severity: 'success',
       });
 
@@ -678,7 +683,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
         await fetchCustomerPerformaData(selectedCustomer);
       }
       handleReset();
-      await handleOpenPrintModal({ ...created, copies: created?.copies ?? requestedCopies });
+      await handleOpenPrintModal({ ...saved, copies: saved?.copies ?? requestedCopies });
     } catch (err: any) {
       console.error('Failed to create performa:', err);
       setToast({
@@ -689,6 +694,68 @@ export const PerformaPage: FC<PerformaPageProps> = ({
     } finally {
       setSubmitLoading(false);
     }
+  };
+
+  const handleLoadPerformaForEdit = (performa: any) => {
+    setEditingPerformaId(performa._id || null);
+    setPerformaNumber(performa.performaNumber || '');
+    setDate(performa.date || new Date().toISOString().split('T')[0]);
+    const custMatch =
+      customers.find(
+        (c: any) =>
+          c._id === performa.customerId ||
+          (c.name || '').toLowerCase() === (performa.customerSnapshot?.name || '').toLowerCase()
+      ) ||
+      (performa.customerSnapshot?.name
+        ? { _id: performa.customerId, ...performa.customerSnapshot }
+        : null);
+    setSelectedCustomer(custMatch);
+    setCustomerState(performa.customerState || 'Tamil Nadu-33');
+    setSalesType(performa.salesType === 'Central Sales' ? 'Central Sales' : 'State Sales');
+    setOrderNo(String(performa.orderNo ?? '0'));
+    setAgentName(performa.agentName || '');
+    setTaxType(performa.taxType || '18% GST');
+    setTransport(performa.transport || '');
+    setDiscount(performa.discount ? String(performa.discount) : '');
+    setPacking(performa.packing ? String(performa.packing) : '');
+    if (performa.cgstRate !== undefined) setCgstRate(String(performa.cgstRate));
+    if (performa.sgstRate !== undefined) setSgstRate(String(performa.sgstRate));
+    if (performa.igstRate !== undefined) setIgstRate(String(performa.igstRate));
+    setLessAdvance(String(performa.lessAdvance ?? performa.advanceAmount ?? 0));
+    setCopies(String(performa.copies ?? 1));
+    setNotes(performa.notes || '');
+
+    const mappedRows: ProductRowItem[] = (performa.products || []).map((p: any, idx: number) => {
+      const nos = String(p.requiredCases ?? 0);
+      const unitqty = String(p.pktPerUnit ?? 1);
+      const rateVal = String(p.rate ?? 0);
+      const qtyVal = String(p.totalQuantity ?? (parseFloat(nos) || 0) * (parseFloat(unitqty) || 1));
+      const amtVal = String(p.allocatedAmount ?? 0);
+      return {
+        id: `${Date.now()}-${idx}`,
+        productId: p.productId,
+        productCode: p.productSnapshot?.productCode || '',
+        productName: p.productSnapshot?.productName || '',
+        companyName: p.productSnapshot?.companyName || '',
+        category: p.productSnapshot?.category || 'Trading',
+        requiredCases: nos,
+        rate: rateVal,
+        pktUnit: unitqty,
+        perUnit: '1',
+        totalQuantity: qtyVal,
+        allocatedAmount: amtVal,
+        nos,
+        pcode: p.productSnapshot?.productCode || '',
+        pname: p.productSnapshot?.productName || '',
+        unitqty,
+        quantity: qtyVal,
+        uom: p.uom || 'BOX',
+        amount: amtVal,
+      };
+    });
+    setProductRows(mappedRows);
+    setDraftRow(EMPTY_PERFORMA_DRAFT);
+    setActiveSubTab('Create Performa');
   };
 
   // Open View Performa Modal
@@ -1196,7 +1263,18 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   options={customers}
                   getOptionLabel={(option) => (typeof option === 'string' ? option : option?.name || '')}
                   value={selectedCustomer}
-                  onChange={(_e, val) => setSelectedCustomer(val)}
+                  onChange={(_e, val) => {
+                    setSelectedCustomer(val);
+                    if (val && typeof val !== 'string') {
+                      const activeSeller = findActiveCompanyRecord(
+                        companies,
+                        localStorage.getItem('thalai_active_company') || ''
+                      );
+                      const detected = detectSalesTypeFromGstin(val, activeSeller?.gstin);
+                      setSalesType(detected.salesType);
+                      setCustomerState(detected.stateLabel);
+                    }
+                  }}
                   renderInput={(params) => (
                     <TextField
                       {...params}
@@ -1934,7 +2012,7 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                       },
                     }}
                   >
-                    {submitLoading ? 'Saving...' : 'Save Proforma Invoice'}
+                    {submitLoading ? 'Saving...' : editingPerformaId ? 'Update Proforma Invoice' : 'Save Proforma Invoice'}
                   </Button>
                 </Box>
               </Box>
@@ -1944,7 +2022,9 @@ export const PerformaPage: FC<PerformaPageProps> = ({
       )}
 
       {/* SUB-TAB 2: ALL PROFORMA */}
-      {activeSubTab === 'Customer Performa List' && <AllPerformaPage />}
+      {activeSubTab === 'Customer Performa List' && (
+        <AllPerformaPage onEditPerforma={handleLoadPerformaForEdit} />
+      )}
 
       {/* Hidden legacy placeholder removed */}
       {false && (
@@ -1985,7 +2065,18 @@ export const PerformaPage: FC<PerformaPageProps> = ({
                   options={customers}
                   getOptionLabel={(option) => (typeof option === 'string' ? option : option?.name || '')}
                   value={selectedCustomer}
-                  onChange={(_e, val) => setSelectedCustomer(val)}
+                  onChange={(_e, val) => {
+                    setSelectedCustomer(val);
+                    if (val && typeof val !== 'string') {
+                      const activeSeller = findActiveCompanyRecord(
+                        companies,
+                        localStorage.getItem('thalai_active_company') || ''
+                      );
+                      const detected = detectSalesTypeFromGstin(val, activeSeller?.gstin);
+                      setSalesType(detected.salesType);
+                      setCustomerState(detected.stateLabel);
+                    }
+                  }}
                   renderInput={(params) => (
                     <TextField
                       {...params}
